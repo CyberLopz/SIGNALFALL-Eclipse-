@@ -24,7 +24,8 @@ const button=(op,label,ic='',cls='')=>'<button data-op="'+op+'" class="'+cls+'">
 const emblem='<svg viewBox="0 0 100 120" class="emblem" fill="currentColor"><path d="m50 1 41 58-41 60L9 59zm0 6L14 59l36 53 36-53Z" fill-rule="evenodd"/><path d="m50 15 12 18-12-6-12 6zm-32 42 12-15 20-10 21 10 10 15-20-9-11 7-11-7zM23 62l18-7 9 8 9-8 18 7-19 6-8 26-8-26Z"/><path d="M7 35 0 59l23 30L6 59zm86 0 7 24-23 30 17-30z"/></svg>';
 let game, B, myDeck='bulwark',theirDeck='requiem', busy=false, sel=null, aiTimer, matchID=0, showcase=true;
 const finisherDemo=new URLSearchParams(location.search).has('finishers');
-const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('eclipse2-'+k))??f}catch{return f}},write=(k,v)=>{if(finisherDemo)return;try{localStorage.setItem('eclipse2-'+k,JSON.stringify(v))}catch{}};
+const summonDemo=!finisherDemo&&new URLSearchParams(location.search).has('summons');
+const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('eclipse2-'+k))??f}catch{return f}},write=(k,v)=>{if(finisherDemo||summonDemo)return;try{localStorage.setItem('eclipse2-'+k,JSON.stringify(v))}catch{}};
 let prefs=read('preferences',{sound:true,fx:94,music:82,motion:true,movies:true,speed:1}),custom=read('deck',[]), record=read('record',[0,0,0]);
 let bridge;
 try{bridge=window.parent.eclipseView}catch{}
@@ -32,8 +33,9 @@ const academy=bridge?.academy;
 const isDraft=bridge?.mode==='draft',career=!!academy||isDraft||bridge?.mode==='career';
 if(bridge){
  const p=bridge.settings;
- Object.assign(prefs,{sound:!p.mute,fx:p.sfx,music:p.music,motion:p.motion,movies:p.cine,speed:p.speed,fast:p.speed===2,animated:p.animatedArt,haptics:p.haptics})
+ Object.assign(prefs,{sound:!p.mute,fx:p.sfx,music:p.music,motion:p.motion,movies:p.cine,summons:p.summons,speed:p.speed,fast:p.speed===2,animated:p.animatedArt,haptics:p.haptics})
 }
+if(!['full','quick','off'].includes(prefs.summons))prefs.summons=prefs.movies===false?'off':'full';
 if(matchMedia('(prefers-reduced-motion:reduce)').matches)prefs.motion=false;
 const leave=()=>bridge?bridge.leave(false):location.assign('./');
 const attackVideos=vids.filter(n=>![38,62,63,86,133].includes(n));
@@ -239,6 +241,7 @@ function acceptsExercise(a){
 
 function render(){
  B.fractureEnabled=true;
+ if(!summonDemo&&prefs.summons!=='off')for(const n of B.sides[0].hand)if(legends[n])audio.prepare('summon-'+n);
  B.sides.forEach(refreshSide);
  updateHand($('#enemyhand'),B.sides[1].hand.map((n,i,h)=>'<div class="back" style="--r:'+(i-(h.length-1)/2)*6+'deg;--x:'+(i-(h.length-1)/2)*Math.min(69,335/h.length)+'%">'+emblem+'</div>').join(''));
  updateHand($('#hand'),B.sides[0].hand.map((n,i,h)=>{let x=i-(h.length-1)/2,gap=Math.min(102,530/h.length);return '<button class="held" data-idx="'+i+'" data-n="'+n+'" aria-label="'+D[n].name+'" style="--r:'+x*Math.min(4,22/h.length)+'deg;--x:'+x*gap+'%;--y:'+Math.pow(x*gap/95,2)*1.55+'%">'+card(n,null,true)+'</button>'}).join(''));
@@ -249,7 +252,7 @@ function render(){
  document.body.classList.toggle('calm',!prefs.motion);document.body.classList.toggle('champion',!!prefs.gilded);if(B.over){$('#end').disabled=false;$('#end').textContent='Results'}
  updateCoach()
 }
-const saved=finisherDemo?null:read('match',null);
+const saved=finisherDemo||summonDemo?null:read('match',null);
 if(career){
  game=bridge.engine;B=game.state;myDeck=bridge.deck;theirDeck=B.aiDeckId;showcase=false;B.stage=-1;
  B.sides[0].name='Relay';B.sides[1].name=academy?'Trainer':enemy()||'Rival'
@@ -402,10 +405,10 @@ async function execute(a,preferred){
    await pulse.sequence('fracture',n,i);
    say(s.name+' · '+d.name+' shattered',1250);
   }else if(isPlay){
-   if(d.r==='L')await pulse.sequence('summon',n,i);
    let field=d.t==='C';let t=field?$('#row'+i+' [data-slot="'+getUnit(deploy?.uid)?.seat+'"]'):a.targetUid?victim:$('#reactor'+(impacts.find(imp=>imp.uid==null)?.side??i)),pt=center(t)||[innerWidth/2,innerHeight*.46];
    const origin=center(i?$('#enemyhand'):$('[data-idx="'+a.handIndex+'"]'))||pt;
-   if(move){
+   const entrance=d.r==='L'&&await Summons.play(n,i,origin,t,prefs.summons);
+   if(move&&!entrance){
     if(field)VFX.cast(pt,col);
     let splash=document.createElement('div');splash.className='arrival';splash.innerHTML=card(n,null,true);document.body.append(splash);
     let key=(p,k,rot)=>({transform:'translate(-50%,-50%) translate3d('+p[0]+'px,'+p[1]+'px,0) perspective(620px) rotateY('+rot+'deg) scale('+k+')'});
@@ -413,7 +416,7 @@ async function execute(a,preferred){
     audio.play('draw',pan(origin));await wait(i?650:350);splash.remove()
    }
    if(!field)say(s.name+'  ·  '+d.name,1020);
-   audio.play(field?'deploy':'magic',pan(pt),d.r==='L'?.74:1);VFX.burst(pt,col,field?1.2:.85)
+   audio.play(field?'deploy':'magic',pan(pt),d.r==='L'?.74:1);VFX.burst(entrance&&t?center(t):pt,entrance?Summons.byId[n].light:col,entrance?1.9:field?1.2:.85)
   }else if(a.type==='end'){
    audio.play('turn',0,i?1:.78);
    const counter=academy&&out.events.find(e=>e.type==='attack'&&e.actor===1);
@@ -457,7 +460,7 @@ async function execute(a,preferred){
  }
 }
 function schedule(){
- if(academy)return;
+ if(academy||summonDemo)return;
  clearTimeout(aiTimer);
  if(B.active===1&&!B.over&&B.phase==='battle'&&!busy&&$('#shade').hidden)aiTimer=setTimeout(()=>execute(game.chooseAI(1,career?(B.trialDeck||B.tutorial?'trial':'standard'):prefs.level||'standard')||{type:'end'}),prefs.speed===2?160:620)
 }
@@ -465,7 +468,7 @@ function finish(){
  if(career&&!isDraft){
   busy=true;bridge.leave(true);return
  }
- if(!isDraft&&!finisherDemo){
+ if(!isDraft&&!finisherDemo&&!summonDemo){
   record[B.winner===0?0:B.winner===1?1:2]++;write('record',record);
   if(B.winner===0&&B.stage===3){prefs.gilded=true;prefs.unlocked=true;write('preferences',prefs)}
  }
@@ -553,9 +556,10 @@ function mulligan(){
 function settings(){
  const range=(k,t)=>'<label>'+t+' <input type="range" data-key="'+k+'" min="0" max="100" value="'+prefs[k]+'"><output>'+prefs[k]+'</output></label>';
  const toggle=(k,t)=>'<label>'+t+'<input type="checkbox" data-key="'+k+'" '+(prefs[k]?'checked':'')+'></label>';
- openPanel('Settings',toggle('sound','Audio')+range('music','Music')+range('fx','Sound effects')+toggle('movies','Legendary cinematics')+toggle('motion','Motion and particles')+toggle('fast','Fast AI turns')+(prefs.unlocked?toggle('gilded','Gold card back'):'')+'<div class="buttons">'+button('sample','Test impact','sound','small')+button('close','Done','','primary')+'</div><p class="note">Music · Collapse, 148 BPM in Drop C<br>Progress saves on this device.</p>');
+ openPanel('Settings',toggle('sound','Audio')+range('music','Music')+range('fx','Sound effects')+toggle('movies','Attack & Core cinematics')+'<label>Legendary summons<select data-key="summons"><option value="full">Full</option><option value="quick">Quick</option><option value="off">Off</option></select></label>'+toggle('motion','Motion and particles')+toggle('fast','Fast AI turns')+(prefs.unlocked?toggle('gilded','Gold card back'):'')+'<div class="buttons">'+button('sample','Test impact','sound','small')+button('close','Done','','primary')+'</div><p class="note">Music · Collapse, 148 BPM in Drop C<br>Progress saves on this device.</p>');
+ $('[data-key=summons]').value=prefs.summons;
  $$('[data-key]').forEach(el=>el.oninput=()=>{
-  let key=el.dataset.key;prefs[key]=el.type==='checkbox'?el.checked:+el.value;if(el.nextElementSibling)el.nextElementSibling.textContent=el.value;
+  let key=el.dataset.key;prefs[key]=key==='summons'?el.value:el.type==='checkbox'?el.checked:+el.value;if(el.nextElementSibling)el.nextElementSibling.textContent=el.value;
   prefs.speed=prefs.fast?2:1;write('preferences',prefs);bridge?.sync(prefs);audio.volumes();tools();if(academy)updateCoach();if(key==='motion'||key==='gilded'){reset();render()}
  })
 }
@@ -698,6 +702,8 @@ function drop(e){
 }
 document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
 document.addEventListener('keydown',e=>{
+ if($('#summoning')){if(e.key==='Escape')Summons.skip();return}
+ if(summonDemo){if(e.key==='Escape'&&$('#sm-dock'))Summons.menu();return}
  if($('#core-break')){if(e.key==='Escape')$('#core-break button').click();return}
  if($('#break-preview'))return;
  if(document.body.classList.contains('showing-verdict')){if(e.key==='Escape'&&!isDraft)finisherDemo?CoreBreak.menu():closePanel();return}
@@ -707,7 +713,8 @@ document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='e')operation('end');
  if(/^[1-9]$/.test(e.key))press($('[data-idx="'+(+e.key-1)+'"]'));
 });
-if(finisherDemo){prefs.movies=true;CoreBreak.menu()}
+if(summonDemo)Summons.menu();
+else if(finisherDemo){prefs.movies=true;CoreBreak.menu()}
 else if(bridge?.mode==='gauntlet'){duel();aboutRun()}
 else if(bridge?.mode==='lab')operation('lab');
 else if(!academy){if(B.phase==='mulligan')enterMatch();else if(B.over){audio.result(B.winner,false);results()}else schedule()}
