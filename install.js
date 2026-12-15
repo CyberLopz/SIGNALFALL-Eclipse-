@@ -29,7 +29,7 @@
    channel.port1.close();running=false;bar.hidden=true;
    save.disabled=state==='ready';
    save.textContent=state==='ready'?'Saved for offline play':state==='error'?'Retry download':'Download game · '+Math.ceil(bytes/1e6)+' MB';
-   note.textContent=state==='ready'?'This version is ready for offline solo play.':state==='error'?'Download incomplete. Check your connection and free space, then retry.':''
+   note.textContent=state==='ready'?'This version is ready for offline solo play.':state==='error'?('Download incomplete. Check your connection and free space, then retry. '+(data.detail||'')):''
   };
   worker.postMessage({type},[channel.port2])
  }
