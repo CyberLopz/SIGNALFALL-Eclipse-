@@ -2,14 +2,15 @@
 const pulse=(()=>{
  const palette={FIREWALL:'#56eeff',GLITCH:'#ff458d',DEEP:'#53acff',REWRITTEN:'#bb8aff',CHOIR:'#ffd78b',SYSTEM:'#a9ffef'};
  const level=hp=>hp<=5?3:hp<=10?2:hp<=20?1:0;
- function impact(){
-  Cores.update(B.sides,matchID,prefs.motion,(i,loss,dead)=>{
+ function impact(settled=false){
+  Cores.update(B.sides,matchID,prefs.motion&&!settled,(i,loss,dead)=>{
+   if(settled)return;
    const pos=i?-.42:.56;
    if(loss>0){
     audio.play('shatter',pos,dead?.72:1.22-Math.min(loss,.8)*.46,dead?.97:.52);
     audio.play('break',pos,.78,dead?.72:.38)
    }else audio.play('heal',pos,1.32,.36)
-  },bridge?.core)
+  },finisherDemo?CoreBreak.selection():[bridge?.core,null])
  }
  function sync(){
   const levels=B.sides.map(s=>level(30*s.core/(s.maxCore||30)));
@@ -46,15 +47,15 @@ const pulse=(()=>{
   'M45 4A46 46 0 1 0 96 55Q25 80 45 4ZM58 8V45M74 8V45'
  ];
  async function sequence(kind,n,i){
-  const summon=kind==='summon',finish=kind==='finish',breaks=kind==='fracture',impl=kind==='implode',d=D[n];
-  const [line,j,ms]=legends[n]||[],tint=impl?'#ff602a':palette[d.f];
+  const summon=kind==='summon',finish=kind==='finish',breaks=kind==='fracture',d=D[n];
+  const [line,j,ms]=legends[n]||[],tint=palette[d.f];
   if(!prefs.movies&&(summon||finish))return;
   const sound=audio.play(line?kind+'-'+n:kind,0,1,finish?.68:1);
-  const title=impl?'Core collapse':d.name,sub=impl?(i?'Enemy':'Your')+' core · 0 HP':breaks?'Core Fracture':finish?d.an+' · Finisher':d.f+' / Legendary';
+  const title=d.name,sub=breaks?'Core Fracture':finish?d.an+' · Finisher':d.f+' / Legendary';
   if(!prefs.motion){say(title+(summon?' · “'+line+'”':''),ms||1100);return}
   const stage=document.createElement('div');stage.id='surge';stage.className=kind;
   const dur=summon?Math.max(ms,2120):finish?1050:1630;
-  stage.style.cssText='--tint:'+tint+';--span:'+dur+'ms;--scene:url('+(impl?'arena.webp':art(n))+')';
+  stage.style.cssText='--tint:'+tint+';--span:'+dur+'ms;--scene:url('+art(n)+')';
   const mark=line?'<svg viewBox="0 0 100 100"><path pathLength="1" d="'+sigil[j]+'"/></svg>':'';
   stage.innerHTML='<div class="aura"></div><div class="lens">'+mark+'</div>'+(line?'<video autoplay muted playsinline loop poster="'+art(n)+'" src="art/'+(finish&&attackVideos.includes(n)?'hit':'')+n+'.mp4"></video>':'')+'<div class="rune">'+mark+'</div><div class="nameplate"><small>'+sub+'</small><b>'+title+'</b>'+(summon?'<span>“'+line+'”</span>':breaks?'<span>'+SFEngine.fractureText(n)+'</span>':'')+'</div><button class="small">Skip</button>';
   document.body.append(stage);
@@ -62,10 +63,6 @@ const pulse=(()=>{
   if(line){
    const a=(j%2?1:-1)*(24+j*4);
    stage.querySelector('video').animate([{transform:'perspective(900px) translateX('+a+'%) rotateY('+a+'deg) scale(1.6)',opacity:0},{transform:'scale(1)',opacity:1,offset:.28},{transform:'scale(1.12)',opacity:1,offset:.84},{transform:'scale(1.5)',opacity:0}],{duration:dur,fill:'both'})
-  }
-  if(impl){
-   let [x,y]=center($('#reactor'+i));
-   stage.querySelector('.lens').animate([{transform:'translate('+(x-innerWidth/2)+'px,'+(y-innerHeight/2)+'px) scale(.18)'},{transform:'scale(1.2)',offset:.34},{transform:'scale(.02)',offset:.48},{transform:'scale(5)',opacity:0}],{duration:dur,fill:'both'})
   }
   if(breaks)for(let k=0;k<24;k++){
    let el=document.createElement('i'),x=k%4*25,y=Math.floor(k/4)*100/6;
@@ -76,7 +73,7 @@ const pulse=(()=>{
   for(let k=0;k<44;k++){
    const mote=document.createElement('em'),r=k*2.4;
    stage.append(mote);
-   mote.animate([{opacity:0},{transform:'rotate('+r+'rad) scale(1)',opacity:1,offset:impl||breaks?.45:finish?.25:.14},{transform:'translate('+Math.cos(r)*75+'vw,'+Math.sin(r)*77+'vh) rotate('+r+'rad) scaleX(8)',opacity:0}],{duration:dur,fill:'both',delay:k*2})
+   mote.animate([{opacity:0},{transform:'rotate('+r+'rad) scale(1)',opacity:1,offset:breaks?.45:finish?.25:.14},{transform:'translate('+Math.cos(r)*75+'vw,'+Math.sin(r)*77+'vh) rotate('+r+'rad) scaleX(8)',opacity:0}],{duration:dur,fill:'both',delay:k*2})
   }
   await new Promise(done=>{const timer=setTimeout(done,dur);btn.onclick=()=>{clearTimeout(timer);sound.then(src=>src?.stop());done()}});
   stage.remove()

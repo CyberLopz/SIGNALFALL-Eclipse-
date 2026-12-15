@@ -197,7 +197,7 @@ const Cores=(()=>{
   poly(ctx,[[0,66],[5,72],[0,80],[-5,72]],p[3],p[5]);
   light(ctx,0,73,17,p[3],.68)
  }
- function glass(ctx,p,d,t,burst,death){
+ function glass(ctx,p,d,t,burst,death,breakup){
   const angle=t*.36+.35,tilt=.14+.045*sin(t),roll=.054*sin(t*1.31);
   const rotate=v=>turn(v,angle,tilt,roll);
   const view=[0,0,490],hot=d>.64?'#ff802d':p[3];
@@ -206,13 +206,13 @@ const Cores=(()=>{
    if(dot(n,sub(view,v[0]))<=0)return;
    visible.push({v:v.map(project),n,id:f.id,cut:f.cut,depth:mean(v)[2],strength})
   }
-  if(!d&&!burst&&!death){
+  if(!d&&!burst&&!death&&!breakup){
    for(const f of solid)face(f,rotate(f.n),f.v.map(rotate),0)
   }else for(const chunk of chunks){
-   const m=pose(chunk,d,t,burst,death);
+   const m=breakup?breakup(chunk):pose(chunk,d,t,burst,death);
    if(m.size<.01)continue;
    for(const f of chunk.faces){
-    if(f.cut&&d<.015&&!burst)continue;
+    if(f.cut&&d<.015&&!burst&&!breakup)continue;
     face(f,rotate(m.rotate(f.n)),f.v.map(v=>rotate(m.point(v))),m.loose)
    }
   }
@@ -350,7 +350,7 @@ const Cores=(()=>{
   raf=0;
   if(!enabled||document.hidden)return;
   const active=states.some(s=>now-s.hit<920);
-  if(document.body?.classList.contains('showing-verdict')||document.getElementById('movie')?.hidden===false){raf=requestAnimationFrame(tick);return}
+  if(document.body?.classList.contains('showing-verdict')||document.body?.classList.contains('core-breaking')||document.body?.classList.contains('core-browsing')||document.getElementById('movie')?.hidden===false){raf=requestAnimationFrame(tick);return}
   if(now-last>(active?12:30)){
    last=now;
    for(const s of states)if(!s.still)draw(s,now)
@@ -363,8 +363,12 @@ const Cores=(()=>{
   enabled=!!motion;
   sides.forEach(({core,maxCore=30},side)=>{
    const el=document.getElementById('reactor'+side),canvas=el.querySelector('canvas');
-   const p=side?colors[1]:Object.hasOwn(finishes,finish)?finishes[finish]:colors[0];
+   const skin=Array.isArray(finish)?finish[side]:side?null:finish;
+   const p=skin==='void'?colors[1]:Object.hasOwn(finishes,skin)?finishes[skin]:colors[side];
    const s=states[side]??={side,p,el,canvas,ctx:canvas.getContext('2d')};
+   if(p!==s.p){
+    s.p=p;s.back=layer(canvas.width,p,false);s.front=layer(canvas.width,p,true)
+   }
    const to=damage(core,maxCore),fresh=s.id!==id;
    if(fresh||!enabled||s.to!==to){
     s.from=fresh||!enabled?to:s.to;
@@ -383,7 +387,7 @@ const Cores=(()=>{
   run()
  }
  function preview(canvas,id,animate=false){
-  const p=Object.hasOwn(finishes,id)?finishes[id]:colors[0],size=animate?520:224;
+  const p=id==='void'?colors[1]:Object.hasOwn(finishes,id)?finishes[id]:colors[0],size=animate?520:224;
   canvas.width=canvas.height=size;
   const s={side:0,p,ctx:canvas.getContext('2d'),canvas,back:layer(size,p,false),front:layer(size,p,true),from:0,to:0,hit:-Infinity};
   draw(s,0);
@@ -400,5 +404,28 @@ const Cores=(()=>{
   }
   requestAnimationFrame(paint)
  }
- return {update,damage,pose,solid,chunks,preview}
+ // Capture the actual last visible HP and rotation before the engine updates the
+ // socket. Each cell keeps its existing position and spin until the impact.
+ function closeup(side,now){
+  const {p,to:d}=states[side],clock=now*.001+side*2.17;
+  const back=layer(760,p,false),front=layer(760,p,true);
+  return {
+   p,style:Object.keys(finishes).find(k=>finishes[k]===p)||'void',
+   mount(ctx,near){ctx.drawImage(near?front:back,-120,-120,240,240)},
+   pieces(ctx,seconds,spread,pull,twist){
+    const t=clock+seconds*.18,turns=spread*.38+pull*twist;
+    const breakup=chunk=>{
+     const {j,c,dir}=chunk,m=pose(chunk,d,t);
+     const dist=spread*(38+18*sin(j*7)),k=1-pull;
+     const at=scale(turn(add(m.point(c),scale(dir,dist)),turns,.25*spread,turns*.52),k);
+     const size=(m.size+(1-m.size)*spread*.24)*k;
+     const rotate=v=>turn(m.rotate(v),turns+spread*sin(j*11),spread*cos(j*4),turns*.52);
+     return {size,loose:max(m.loose,spread),rotate,point:v=>add(at,scale(rotate(sub(v,c)),size))}
+    };
+    ctx.save();ctx.translate(0,-4+sin(2*t)*2.6);
+    glass(ctx,p,d*(1-spread*.55),t,0,pull,breakup);ctx.restore()
+   }
+  }
+ }
+ return {update,damage,pose,solid,chunks,preview,closeup}
 })();
