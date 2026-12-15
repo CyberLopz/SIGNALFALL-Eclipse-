@@ -1,0 +1,15 @@
+#install-game img{width:1.6em;height:1.6em;border-radius:22%}
+#install-panel{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(440px,92vw);max-height:91dvh;overscroll-behavior:contain;overflow:auto;padding:clamp(18px,4vw,30px);border:1px solid #81f3ff69;border-radius:18px;background:radial-gradient(ellipse at 17% 0,#143b55,transparent 49%),linear-gradient(145deg,#0a1a30,#050818);color:#ecf6ff;box-shadow:0 30px 110px #000b;text-align:left;font:16px/1.42 DM,sans-serif}
+#install-panel::backdrop{background:#030716dc;backdrop-filter:blur(7px)}
+#install-panel header{display:flex;align-items:center;gap:16px;margin-right:22px}
+#install-panel header img{width:min(19vw,80px);border-radius:22%;box-shadow:0 4px 21px #010819}
+#install-panel h2{font:clamp(22px,6vw,32px)/1.04 Bar,sans-serif;text-transform:uppercase;margin:4px 0 0}
+#install-panel small{text-transform:uppercase;color:#8af6ff;font:12px Space,sans-serif;letter-spacing:.13em}
+#install-panel p{font-size:15px;margin:1.1em 0;color:#cee0f5}
+#install-panel strong{font-family:Space,sans-serif;display:block;color:white;margin-bottom:3px}
+#install-panel hr{border:0;border-top:1px solid #77a8d449}
+#install-panel .install-exit{position:absolute;right:6px;top:6px;color:white;background:none;border:0;font:26px DM;width:44px;height:44px;cursor:pointer}
+#install-panel .m-btn{margin:12px auto 0;width:100%;font:20px Bar,sans-serif;text-transform:uppercase;min-height:44px}
+#install-panel progress{width:100%;height:8px;margin-top:10px;accent-color:#78edff}
+#offline-note{color:#7cf6fc;font:14px DM;margin-top:8px}
+#offline-note:empty{margin:0}

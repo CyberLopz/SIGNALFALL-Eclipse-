@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base href="./lobby/">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SIGNALFALL • Eclipse</title>
+<meta name="description" content="SIGNALFALL — an original cyber-creature trading card game. Rogue programs battling in a collapsed network.">
+<meta name="theme-color" content="#07060f">
+<link rel="preload" as="image" href="key.webp">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/eclipse-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/eclipse-180.png">
+<meta name="apple-mobile-web-app-title" content="Eclipse">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="../install.css">
+<script src="../install.js" defer></script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="arena.css">
+<link rel="stylesheet" href="academy.css">
+<link rel="stylesheet" href="eclipse.css">
+<link rel="stylesheet" href="foil.css">
+<link rel="stylesheet" href="relic.css">
+<link rel="stylesheet" href="archive.css">
+</head>
+<body>
+<dialog id="install-panel" aria-labelledby="install-title">
+ <form method="dialog"><button aria-label="Close install guide" class="install-exit">×</button></form>
+ <header><img src="../icons/eclipse-180.png" alt=""><div><small>Mobile playtest</small><h2 id="install-title">SIGNALFALL Eclipse</h2></div></header>
+ <div id="home-steps">
+  <p><strong>iPhone or iPad</strong> Open this page in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App if shown, then tap Add.</p>
+  <p><strong>Android</strong> In Chrome, open the ⋮ menu and choose Install app or Add to Home screen. Follow the install prompt.</p>
+  <button id="native-install" class="m-btn primary" hidden>Install Eclipse</button>
+ </div>
+ <p id="is-installed" hidden>Eclipse is running as an installed app.</p>
+ <hr>
+ <p><strong>Play solo offline</strong>Download the game on Wi-Fi. Progress is saved on this device. Friend matches need internet access.</p>
+ <button class="m-btn" id="offline-save" disabled>Download game</button>
+ <progress hidden id="offline-bar" aria-label="Game files saved"></progress>
+ <div id="offline-note" role="status"></div>
+</dialog>
+<div id="app">
+  <!-- wallet / top bar -->
+<header id="topbar">
+ <button id="btn-home" class="tb-logo" aria-label="Main menu">SIGNAL<span>FALL</span></button>
+ <button id="m-profile" aria-label="Player profile"></button>
+ <nav id="e-nav" aria-label="Main navigation">
+  <button data-lobby-panel="play" aria-pressed="true">Play</button>
+  <button data-lobby-panel="progress" aria-pressed="false">Progress &amp; Account</button>
+ </nav>
+ <div class="tb-wallet">
+  <button class="w-chip" id="w-credits" title="Signal Credits"></button>
+  <button class="w-chip shard" id="w-shards" title="Signal Shards"></button>
+  <button class="w-chip pack" id="w-packs" title="Unopened packs"></button>
+  <button id="e-audio" aria-label="Toggle sound"></button>
+  <button id="btn-settings" class="tb-gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9"><path d="m9 4 1-2h4l1 2 2 1 2.4-.2L22 9l-1.8 2v2l1.8 2-2.6 4.2L17 19l-2 1-1 2h-4l-1-2-2-1-2.4.2L2 15l1.8-2v-2L2 9l2.6-4.2L7 5Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+ </div>
+</header>
+<section id="screen-title" class="screen" data-panel="play">
+ <div class="home-art"></div><canvas id="flecks"></canvas>
+ <section id="operations">
+  <div id="left-rail">
+   <div class="title-lockup"><h1>SIGNAL<span>FALL</span></h1><div><i></i>ECLIPSE<i></i></div></div>
+   <nav id="op-list" aria-label="Game modes">
+    <button id="m-resume" hidden><span data-icon="battle"></span>Resume battle</button>
+    <button id="m-battle"><span data-icon="battle"></span>Quick Battle</button>
+    <button id="m-campaign"><span data-icon="route"></span>Network Recovery</button>
+    <button id="m-draft"><span data-icon="pack"></span>Relic Draft</button>
+    <button id="m-gauntlet"><span data-icon="trophy"></span>Eclipse Gauntlet</button>
+    <button id="m-trials"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.65"><path d="m12 2 9 4v5q0 6-9 11-9-5-9-11V6zM12 7l-3 4 3 4 3-4z"/></svg></span>Faction Trials</button>
+    <button id="m-tutorial"><span data-icon="training"></span>Training Academy</button>
+    <button id="m-guide"><span data-icon="book"></span>How to Play</button>
+   </nav>
+  </div>
+  <div class="side-links">
+   <button id="m-vault"><span data-icon="cards"></span>Collector’s Vault</button>
+   <button id="sandbox"><span data-icon="signal"></span>Free Play</button>
+   <button id="objectives"><span data-icon="trophy"></span>Daily Objectives <b id="q-total"></b></button>
+  </div>
+  <nav id="arsenal" aria-label="Your arsenal">
+   <button id="m-collection"><div class="tileart fan"><img src="../art/35.webp"><img src="../art/61.webp"><img src="../art/85.webp"></div><div class="tilecap"><span data-icon="cards"></span><b>Collection</b></div><small id="col-count"></small></button>
+   <button id="m-decks"><div class="tileart boxart"><img src="../art/10.webp"></div><div class="tilecap"><span data-icon="deck"></span><b>Deck Builder</b></div><small id="deck-hint"></small></button>
+   <button id="m-packs"><div class="tileart packets"><img src="pack-ft.webp"><img src="pack-rw.webp"><img src="pack-art.webp"></div><div class="tilecap"><span data-icon="pack"></span><b>Booster Packs</b></div><small id="pack-badge"></small></button>
+  </nav>
+ </section>
+ <section id="progress-panel">
+  <h2 class="scr-title">Progress &amp; Account</h2>
+  <div class="progress-cols">
+   <div>
+    <div id="active-loadout" class="active-loadout"></div>
+    <div id="next-unlock-strip"></div>
+    <div class="panel quests" id="quest-panel"><h3>Daily objectives <span class="q-note">30 credits each</span></h3><div id="quest-list"></div></div>
+    <details class="panel stats-panel" open><summary>Command record</summary><div class="record-detail"><div id="record-line" class="record-line"></div><p id="mastery-line" class="fineprint"></p><p id="save-status" class="save-status"></p></div></details>
+   </div>
+   <nav class="progress-options">
+    <button class="m-btn" id="install-game" aria-haspopup="dialog"><img src="../icons/eclipse-180.png" alt="">Install &amp; offline play</button>
+    <button class="m-btn" id="m-profile-menu"><span data-icon="people"></span>Player profile</button>
+    <button class="m-btn" id="m-online"><span data-icon="battle"></span>Friend matches &amp; trading</button>
+    <button class="m-btn" id="m-account"><span data-icon="home"></span>Account &amp; sync</button>
+    <button class="m-btn" id="m-announce"><span data-icon="signal"></span>Transmissions <span id="announce-badge"></span></button>
+    <button class="m-btn" id="help-open"><span data-icon="book"></span>How to play · Keywords</button>
+    <button class="m-btn" id="lab-open"><span data-icon="deck"></span>Free Play Deck Lab</button>
+    <button class="m-btn" id="guest-resume" hidden><span data-icon="battle"></span>Resume Free Play</button>
+   </nav>
+  </div>
+ </section>
+</section>
+  <!-- STARTER PICK / TRIALS -->
+  <section id="screen-decks" class="screen hidden">
+    <h2 class="scr-title" id="decks-title">CHOOSE YOUR STARTER DECK</h2>
+    <p class="scr-sub" id="decks-sub">Pick one deck to start. Unlock the rest by winning Trial battles against them.</p>
+    <div id="deck-grid" class="deck-grid"></div>
+    <button class="m-btn ghost back-btn" data-back>← BACK</button>
+  </section>
+
+  <section id="screen-academy" class="screen hidden">
+    <header class="academy-heading"><span class="eyebrow">TRAINING NETWORK</span><h2>Learn. Experiment. Master.</h2><p id="academy-progress"></p></header>
+    <div id="academy-tabs" role="tablist"><button class="m-btn" data-atab="learn">Learn</button><button class="m-btn" data-atab="trials">Tactical Trials</button></div>
+    <div id="academy-grid"></div>
+    <div class="academy-footer"><button class="m-btn primary" id="academy-resume" hidden>Resume exercise</button><button class="m-btn" id="academy-skirmish">Full training match</button><button class="m-btn ghost" data-back>Home</button></div>
+  </section>
+
+  <!-- BATTLE SETUP -->
+  <section id="screen-setup" class="screen hidden">
+    <h2 class="scr-title">BATTLE</h2>
+    <p class="scr-sub" id="setup-yours"></p>
+    <h3 class="setup-h">CHOOSE YOUR OPPONENT</h3>
+    <div id="opp-grid" class="deck-grid"></div>
+    <button class="m-btn ghost back-btn" data-back>← BACK</button>
+  </section>
+
+  <!-- BATTLE -->
+  <section id="screen-battle" class="screen hidden">
+    <div id="battle-root"></div>
+  </section>
+
+  <!-- PACKS -->
+  <section id="screen-packs" class="screen hidden">
+    <h2 class="scr-title">RELIC VAULT</h2>
+    <p class="scr-sub">Choose one of five packs from a relic box. Each pack holds 6 cards with at least one Rare or better.</p>
+    <div class="pack-stage" id="pack-stage">
+      <div class="pack-shelf">
+        <div class="pack-product" data-case="e1">
+          <div class="pack-visual" id="pack-visual"><img src="pack-art.webp" alt="SIGNALFALL Edition 1 booster pack"></div>
+          <button class="view-prints" type="button" aria-haspopup="dialog">View covers</button>
+          <div class="pack-pname">EDITION 1</div>
+          <div class="pack-psub">The original signal</div>
+          <div class="pack-actions">
+            <button class="m-btn primary" id="btn-buy-pack">BUY PACK — 100 ⬡</button>
+            <button class="m-btn" id="btn-open-pack">OPEN RELIC BOX</button>
+            <p class="pack-info" id="pack-info"></p>
+          </div>
+        </div>
+        <div class="pack-product" data-case="ft">
+          <div class="pack-visual" id="pack-visual-ft"><img src="pack-ft.webp" alt="SIGNALFALL First Transmission booster pack"></div>
+          <button class="view-prints" type="button" aria-haspopup="dialog">View covers</button>
+          <div class="pack-pname">FIRST TRANSMISSION</div>
+          <div class="pack-psub">The successor stirs · 12 new cards over an Edition 1 bench</div>
+          <div class="pack-actions">
+            <button class="m-btn primary" id="btn-buy-pack-ft">BUY PACK — 150 ⬡</button>
+            <button class="m-btn" id="btn-open-pack-ft">OPEN RELIC BOX</button>
+            <p class="pack-info" id="pack-info-ft"></p>
+          </div>
+        </div>
+        <div class="pack-product" data-case="rw">
+          <div class="pack-visual" id="pack-visual-rw"><img src="pack-rw.webp" alt="SIGNALFALL The Rewritten booster pack"></div>
+          <button class="view-prints" type="button" aria-haspopup="dialog">View covers</button>
+          <div class="pack-pname">THE REWRITTEN</div>
+          <div class="pack-psub">Recovered from the deleted record · all 18 cards are Rewritten</div>
+          <div class="pack-actions">
+            <button class="m-btn primary" id="btn-buy-pack-rw">BUY PACK — 200 ⬡</button>
+            <button class="m-btn" id="btn-open-pack-rw">OPEN RELIC BOX</button>
+            <p class="pack-info" id="pack-info-rw"></p>
+          </div>
+        </div>
+      </div>
+      <div id="pack-reveal" class="pack-reveal"></div>
+    </div>
+    <button class="m-btn ghost back-btn" data-back>← BACK</button>
+  </section>
+
+  <!-- COLLECTION -->
+  <section id="screen-collection" class="screen hidden">
+    <h2 class="scr-title">COLLECTION</h2>
+    <div class="col-tools">
+      <input id="col-search" type="search" placeholder="Search name, ability or faction…" aria-label="Search collection">
+      <div class="col-filters" id="col-filters">
+        <button data-f="ALL" class="cf on">All</button><button data-f="OWNED" class="cf">Owned</button>
+        <button data-f="FIREWALL" class="cf">Firewall</button><button data-f="GLITCH" class="cf">Glitch</button>
+        <button data-f="DEEP" class="cf">Deep</button><button data-f="CHOIR" class="cf">Choir</button>
+        <button data-f="SYSTEM" class="cf">System</button><button data-f="REWRITTEN" class="cf">Rewritten</button><button data-f="L" class="cf">Legendary</button><button data-f="FT" class="cf">First Transmission</button><button data-f="RW" class="cf">The Rewritten</button>
+      </div>
+      <label class="sort-control">Sort cards<select id="col-sort"><option value="number">Set number</option><option value="cost">Bandwidth cost</option><option value="name">Card name</option><option value="rarity">Rarity</option></select></label>
+      <p class="col-progress" id="col-progress" role="status"></p>
+    </div>
+    <div id="col-grid" class="col-grid"></div>
+    <button class="m-btn ghost back-btn" data-back>← BACK</button>
+  </section>
+
+  <!-- DECK BUILDER -->
+  <section id="screen-builder" class="screen hidden">
+    <h2 class="scr-title">DECK BUILDER</h2>
+    <p class="scr-sub">Build your own 20-card deck from your collection. Your starter deck is always ready to play — or load it as a template below and make it yours.</p>
+    <div class="builder-bar">
+      <select id="builder-select"></select>
+      <button class="mini-btn" id="btn-deck-new">+ New</button>
+      <button class="mini-btn" id="btn-deck-dup">Duplicate</button>
+      <button class="mini-btn danger" id="btn-deck-del">Delete</button>
+    </div>
+    <div class="builder-meta">
+      <input id="builder-name" type="text" maxlength="24" placeholder="Deck name">
+      <span id="builder-count" class="b-count">0 / 20</span>
+      <div id="builder-curve" class="b-curve"></div>
+    </div>
+    <div class="builder-actions">
+      <button class="mini-btn" id="btn-deck-template">Load starter template</button>
+      <button class="mini-btn primary" id="btn-deck-activate">Set ACTIVE</button>
+    </div>
+    <div class="builder-share">
+      <button class="mini-btn" id="btn-deck-code">Copy deck code</button>
+      <input id="deck-code-out" readonly placeholder="Your deck code appears here" aria-label="Deck code for this deck">
+    </div>
+    <div class="builder-share">
+      <input id="deck-code-in" placeholder="Paste a friend's deck code…" aria-label="Deck code to import">
+      <button class="mini-btn" id="btn-deck-import">Import code</button>
+    </div>
+    <p class="builder-msg" id="import-report" role="status"></p>
+    <div id="import-preview" class="hidden"></div>
+    <p class="builder-msg" id="builder-msg"></p>
+    <p id="builder-legality" role="status"></p><div id="builder-composition" class="deck-composition"></div>
+    <h3 class="setup-h">IN DECK — tap to remove</h3>
+    <div id="builder-deck" class="builder-list"></div>
+    <h3 class="setup-h">YOUR CARDS — tap to add</h3>
+    <input id="builder-search" type="search" placeholder="Search owned cards…" aria-label="Search deck-building pool">
+    <div id="builder-pool" class="builder-list"></div>
+    <button class="m-btn ghost back-btn" data-back>← BACK</button>
+  </section>
+<section id="screen-campaign" class="screen hidden"><h2 class="scr-title">NETWORK RECOVERY</h2><div id="campaign-content"></div><button class="m-btn ghost" data-back>HOME</button></section>
+<section id="screen-account" class="screen hidden"><h2 class="scr-title">ACCOUNT & SYNC</h2><p id="account-status" role="status"></p><form id="auth-form"><label>Username<input id="auth-name" autocomplete="username" minlength="3" maxlength="24" required pattern="[A-Za-z0-9_]+"></label><label>Password · at least 12 characters<input id="auth-password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></label><div class="auth-actions"><button class="m-btn primary" value="login">SIGN IN</button><button class="m-btn" value="register">CREATE ACCOUNT</button></div></form><button class="m-btn" id="account-resume-online" hidden>RESUME SERVER MATCH</button><button class="m-btn" id="account-logout" hidden>SIGN OUT</button><p class="fineprint">Keep your password somewhere safe. This self-hosted version has no email password reset.</p><button class="m-btn ghost" data-back>HOME</button></section>
+<section id="screen-profile" class="screen hidden"><h2 class="scr-title">PLAYER PROFILE</h2><div id="profile-content"></div><button class="m-btn ghost" data-back>HOME</button></section>
+<section id="screen-online" class="screen hidden"><h2 class="scr-title">PLAY TOGETHER</h2><div id="online-content"></div><button class="m-btn ghost" data-back>HOME</button></section>
+</div>
+
+<nav id="hub-nav" class="hub-nav" aria-label="Main navigation">
+  <button data-hub="home" aria-current="page"><span data-icon="home"></span><b>Home</b></button>
+  <button data-hub="collection"><span data-icon="cards"></span><b>Cards</b></button>
+  <button data-hub="decks"><span data-icon="deck"></span><b>Decks</b></button>
+  <button data-hub="packs"><span data-icon="pack"></span><b>Packs</b></button>
+</nav>
+
+<!-- INSPECT MODAL -->
+<div id="inspect" class="modal hidden" role="dialog" aria-modal="true" aria-label="Card inspection">
+  <div class="modal-shade" data-close-inspect></div>
+  <div class="inspect-box">
+    <div id="inspect-card"></div>
+    <div class="inspect-side">
+      <div id="inspect-meta"></div><p id="inspect-rules"></p><div id="inspect-keywords"></div><label>Battle print<select id="inspect-print"></select></label>
+      <div class="inspect-btns">
+        <button class="mini-btn" id="btn-craft">Craft</button>
+        <button class="mini-btn primary" id="inspect-play" hidden>PLAY CARD</button><button id="inspect-use" hidden>USE</button><button class="mini-btn ghost" id="inspect-close" data-close-inspect>Close</button>
+      </div>
+      <p class="inspect-note" id="inspect-note"></p>
+    </div>
+  </div>
+</div>
+
+<!-- ANNOUNCEMENT OVERLAY (boot transmissions) -->
+<div id="result-flash" class="hidden" role="status" aria-label="Battle result">
+  <div class="rf-strobe" aria-hidden="true"></div>
+  <div class="rf-particles" id="rf-particles" aria-hidden="true"></div>
+  <div class="rf-inner">
+    <div class="rf-ring" aria-hidden="true"></div>
+    <div class="rf-word" id="rf-word">VICTORY</div>
+    <svg class="rf-line" viewBox="0 0 300 44" preserveAspectRatio="none" aria-hidden="true"><polyline id="rf-poly" pathLength="100" points="" fill="none"/></svg>
+    <div class="rf-sub" id="rf-sub"></div>
+    <div class="rf-hint">TAP TO CONTINUE</div>
+  </div>
+</div>
+<div id="announce" class="modal hidden" role="dialog" aria-modal="true" aria-label="Announcement">
+  <div class="modal-shade"></div>
+  <div class="ann-card">
+    <p class="ann-kicker" id="ann-kicker"></p>
+    <img class="ann-art" id="ann-art" alt="">
+    <h3 class="ann-title" id="ann-title"></h3>
+    <p class="ann-body" id="ann-body"></p>
+    <div class="ann-actions">
+      <button class="m-btn primary" id="ann-cta"></button>
+      <button class="m-btn ghost" id="ann-close">DISMISS</button>
+    </div>
+  </div>
+</div>
+
+<!-- CINEMATIC OVERLAY -->
+<div id="cine" class="hidden" role="dialog" aria-modal="true" aria-label="Legendary attack animation">
+  <div class="cine-frame">
+    <video id="cine-video" playsinline muted preload="auto"></video>
+    <div id="duel-stage" class="hidden" aria-hidden="true">
+      <div class="duel-fighter duel-a"><div class="duel-media"></div><div class="duel-name"></div></div>
+      <div class="duel-fighter duel-b"><div class="duel-media"></div><div class="duel-name"></div></div>
+      <div class="duel-fx"></div>
+      <div class="duel-flash"></div>
+    </div>
+    <img id="cine-poster" alt="">
+    <div class="cine-banner" id="cine-banner">LEGENDARY ATTACK</div>
+    <p id="cine-status" role="status"></p><button id="cine-retry" hidden>PLAY ANIMATION / RETRY</button><button id="cine-skip">TAP TO SKIP ▸</button>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="settings" class="modal hidden" role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="modal-shade" data-close-settings></div>
+  <div class="settings-box panel">
+    <h3>SETTINGS</h3>
+    <fieldset class="display-settings"><legend>DISPLAY · THIS DEVICE</legend>
+      <label class="set-row chk">Larger interface text <input type="checkbox" data-display="largeText"></label>
+      <label class="set-row chk">High contrast <input type="checkbox" data-display="contrast"></label>
+      <label class="set-row chk">Reduce board motion <input type="checkbox" data-display="motion"></label>
+    </fieldset>
+    <label class="set-row">Music volume <input type="range" id="set-music" min="0" max="100"></label>
+    <label class="set-row">SFX volume <input type="range" id="set-sfx" min="0" max="100"></label>
+    <label class="set-row chk">Mute all <input type="checkbox" id="set-mute"></label>
+    <label class="set-row chk">Animated card art <input type="checkbox" id="set-art"></label>
+    <label class="set-row chk">Attack cinematics <input type="checkbox" id="set-cine"></label>
+    <label class="set-row chk">Haptic feedback <input type="checkbox" id="set-haptics"></label>
+    <label class="set-row">Game speed
+      <select id="set-speed"><option value="1">1×</option><option value="2">2×</option></select></label>
+    <button class="mini-btn ghost" data-close-settings>Close</button>
+    <hr>
+    <button class="mini-btn" id="btn-export">Export backup</button><button class="mini-btn" id="btn-import">Import guest backup</button><input id="save-import" type="file" accept="application/json,.json" hidden>
+    <button class="mini-btn danger" id="btn-wipe">Erase saved game</button>
+  </div>
+</div>
+
+<div id="help" class="modal hidden" role="dialog" aria-modal="true" aria-label="How to play"><div class="settings-box panel guide-box"><h2>HOW TO PLAY</h2><div id="guide-body"></div><button class="m-btn" id="help-close">CLOSE</button></div></div>
+<div id="academy-notes" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="coach-title"><div class="settings-box panel"><p class="eyebrow">TACTICAL BRIEFING</p><h2 id="coach-title"></h2><p id="coach-explanation"></p><button class="m-btn primary" id="coach-close">Back to the field</button><button class="m-btn" id="coach-reset">Retry exercise</button></div></div>
+<div id="p2p-lost" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="p2p-lost-title"><div class="settings-box panel"><p class="eyebrow">FRIEND DUEL</p><h2 id="p2p-lost-title">CONNECTION LOST</h2><p id="p2p-lost-text"></p><button class="m-btn primary" id="p2p-reconnect">RESTART DUEL</button><button class="m-btn" id="p2p-leave">LEAVE DUEL</button></div></div>
+<div id="feedback" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="fb-title"><div class="modal-shade" data-close-feedback></div><div class="settings-box panel"><p class="eyebrow">FEEDBACK</p><h2 id="fb-title">Report a problem</h2><p id="fb-context" class="fineprint"></p><label class="fb-label" for="fb-text">What happened?</label><textarea id="fb-text" rows="4" maxlength="500" placeholder="What went wrong — and what did you expect instead?"></textarea><p class="fineprint">Downloads a small file with the match recording and build info (no account details, no names). Send that file with your message.</p><button class="m-btn primary" id="fb-send">Download report</button><button class="m-btn" id="fb-cancel">Cancel</button></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<audio id="bgm" loop preload="auto"></audio>
+
+  <dialog id="cover-gallery" aria-labelledby="print-set">
+    <button type="button" class="print-x" aria-label="Close cover gallery">×</button>
+    <div class="print-stage"><div class="print-foil"><img alt="" draggable="false"></div></div>
+    <div class="print-details">
+      <small id="print-set"></small>
+      <h2 aria-live="polite"></h2>
+      <div class="print-seal"></div>
+      <div class="print-strip" aria-label="Cover art" role="group"></div>
+      <p>Cover art is cosmetic. All five packs have the same odds.</p>
+    </div>
+  </dialog>
+  <dialog id="pack-cine" aria-label="Open booster pack">
+    <div class="vault">
+      <canvas class="atmos" aria-hidden="true"></canvas>
+      <header class="v-head">
+        <div class="v-brand">SIGNAL<span>FALL</span><small>ECLIPSE</small></div>
+        <div class="v-title"><b></b><div class="v-count"></div></div>
+        <div class="v-tools">
+          <button class="v-sound" aria-label="Mute sound"></button>
+          <button class="v-exit" aria-label="Back to packs"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+        </div>
+      </header>
+      <section class="relic loading" aria-label="Relic box" hidden>
+        <canvas class="r-fx" aria-hidden="true"></canvas>
+        <div class="r-chest" aria-hidden="true">
+          <div class="r-base"></div><div class="r-rays"></div>
+          <div class="r-lid"></div><div class="r-front"></div><div class="r-heart"></div>
+        </div>
+        <div class="r-flash" aria-hidden="true"></div>
+        <div class="r-hand" role="group" aria-label="Five sealed packs"></div>
+        <div class="r-hero" aria-hidden="true"></div>
+        <div class="r-heading" aria-live="polite"><small></small><b>Choose a pack</b></div>
+        <div class="r-notice"><b>6 cards</b><i>◆</i>Same odds in every pack</div>
+      </section>
+      <div class="v-object">
+        <div class="v-stack" aria-hidden="true"></div>
+        <button class="v-pack" aria-label="Rip open pack">
+          <canvas aria-hidden="true"></canvas>
+          <span class="v-seam"><i></i><i></i></span>
+        </button>
+        <button class="v-turn" aria-label="Reveal next card" hidden></button>
+      </div>
+      <div class="v-legend" hidden><i></i>Legendary<i></i></div>
+      <section class="v-recap" hidden><h2></h2><div class="v-grid"></div></section>
+      <footer class="v-footer">
+        <div class="v-copy" aria-live="polite" aria-atomic="true"></div>
+        <div class="v-actions">
+          <button class="v-prev" hidden>Previous</button>
+          <button class="v-prev r-again" hidden>Open another</button>
+          <button class="v-main" autofocus>Tear open</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+<script src="../cards.js"></script>
+<script src="artmap.js"></script>
+<canvas id="fx" aria-hidden="true"></canvas><script src="../effects.js"></script>
+<script src="../engine.js"></script>
+<script src="deckcode.js"></script>
+<script src="profile.js"></script>
+<script src="cinematics.js"></script>
+<script src="battle-fx.js"></script>
+<script src="ui.js"></script>
+<script src="arena.js"></script>
+<script src="academy.js"></script>
+<!-- PeerJS 1.5.4 (MIT License) \u2014 vendored locally so duels work from the installed app, no CDN dependency. -->
+<script src="peerjs.min.js"></script>
+<script src="covers.js"></script>
+<script src="relic.js"></script>
+<script src="foil.js"></script>
+<script src="game.js"></script>
+<script src="draft.js"></script><script src="archive.js"></script>
+<script src="hub.js"></script>
+</body>
+</html>

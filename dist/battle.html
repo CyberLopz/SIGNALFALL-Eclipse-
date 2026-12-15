@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SIGNALFALL • Eclipse</title>
+<meta name="theme-color" content="#090d1e"><link rel="stylesheet" href="arena.css">
+<link rel="preload" href="arena.webp" as="image">
+<link rel="stylesheet" href="pulse.css"><link rel="stylesheet" href="dice.css"></head>
+<body>
+<main id="arena" aria-label="SIGNALFALL battle arena">
+<div class="world" aria-hidden="true"><canvas id="foundation" width="1672" height="941"></canvas></div><canvas id="sky"></canvas>
+<header><div class="brand"><svg viewBox="0 0 48 50"><path d="M4 37 21 5h24l-5 9H26l-4 7h14L20 47l3-17H17l-4 7Z"/></svg><div>SIGNAL<span>FALL</span><small>ECLIPSE</small></div></div><nav id="tools"></nav></header>
+<div id="enemyhand" class="foe"></div>
+<section id="board"></section>
+<div id="hand"></div>
+<div class="turn"><small id="round"></small><button id="end" data-op="end">End turn</button></div>
+<button id="fracture" data-op="fracture" hidden>Fracture</button><div id="foot"></div><div id="action"></div><div id="tooltip"></div>
+</main>
+<canvas id="fx"></canvas><div id="toast" role="status"></div>
+<div id="shade" hidden><article id="modal" role="dialog" aria-modal="true"></article></div><div id="movie" hidden></div>
+<script src="cards.js"></script><script src="engine.js"></script><script src="sound.js"></script><script src="effects.js"></script><script src="legends.js"></script><script src="foundation.js"></script><script src="pulse.js"></script><script src="dice.js"></script><script src="arena.js"></script>
+</body></html>
