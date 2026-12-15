@@ -1,28 +1,55 @@
 'use strict';
-const assert=require('node:assert/strict');
-const fs=require('fs'),vm=require('vm');
+// Exercise the actual fracture geometry, health normalization and event lifecycle.
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync('dist/foundation.js','utf8');
-const f=vm.runInNewContext(source+'\nFoundation');
-for(const i of [0,1]){
- const mesh=f.mesh(i),copy=f.mesh(i);
- assert.deepEqual(mesh,copy);
- let prev=0;
- for(let hp=30;hp>=0;hp--){
-  let active=0,fallen=0;
-  for(const p of mesh){
-   const q=f.pose(p,f.damage(hp));
-   assert(Object.values(q).every(Number.isFinite));
-   assert(q.a*q.d-q.b*q.c>0,'inverted plate');
-   if(q.s>.009)active++;
-   if(q.drop>.97)fallen++;
-   assert(p.points.every(a=>i?a[1]<434:a[1]>434),'crossed the horizon')
-  }
-  if(hp>20)assert.equal(active,0);
-  else assert(active>0);
-  if(hp===5)assert(fallen>0&&fallen<active/2);
-  assert(active>=prev);
-  prev=active;
-  if([20,10,5,0].includes(hp))console.log({i,hp,active,fallen})
+const fake=()=>{},labels=[],changes=[];
+const ctx=new Proxy({createRadialGradient:()=>({addColorStop:fake}),createLinearGradient:()=>({addColorStop:fake})},{get:(t,k)=>t[k]||fake});
+const canvas=()=>({clientWidth:160,getContext:()=>ctx});
+const nodes=[0,1].map(i=>{const c=canvas();return {querySelector:()=>c,setAttribute:(key,val)=>labels[i]=val}});
+let now=100,anim;
+const C=vm.runInNewContext(source+'\nCores',{performance:{now:()=>now},document:{getElementById:id=>nodes[+id.slice(-1)],createElement:canvas,addEventListener:fake},window:{addEventListener:fake},devicePixelRatio:1,requestAnimationFrame:cb=>{anim=cb;return 1}});
+function volume(faces){
+ let v=0;
+ for(const {n,v:p} of faces)for(let j=2;j<p.length;j++){
+  const [a,b,c]=p[0],[d,e,f]=p[j-1],[g,h,i]=p[j];
+  const A=e*i-h*f,B=g*f-i*d,D=d*h-e*g;
+  const z=(e-b)*(i-c)-(h-b)*(f-c),y=(f-c)*(g-a)-(i-c)*(d-a),x=(d-a)*(h-b)-(g-a)*(e-b);
+  v+=(a*A+b*B+c*D)*Math.sign(z*n[0]+y*n[1]+x*n[2])/6
+ }
+ return v
+}
+assert.equal(C.chunks.length,14);
+const sizes=C.chunks.map(c=>volume(c.faces));
+assert(sizes.every(n=>n>0));
+assert(Math.abs(sizes.reduce((a,b)=>a+b)-volume(C.solid))<1e-6,'fracture changed volume');
+for(const hpMax of [30,40,60]){
+ let loose=0;
+ for(let hp=hpMax;hp>=0;hp--){
+  const d=C.damage(hp,hpMax);
+  const poses=C.chunks.map(c=>C.pose(c,d,1.5));
+  const current=poses.reduce((n,m)=>n+m.loose,0);
+  assert(current>=loose);loose=current;
+  if(hp===hpMax)assert.equal(loose,0);
+  if(hp===5)assert(poses.some(m=>m.size<.5));
+  C.chunks.forEach((c,j)=>{
+   for(const p of c.faces.flatMap(f=>f.v)){
+    const q=poses[j].point(p);assert(q.every(Number.isFinite));
+    if(hp===hpMax)assert(q.every((x,k)=>Math.abs(x-p[k])<1e-6))
+   }
+   assert.equal(C.pose(c,1,0,0,1).size,0)
+  })
  }
 }
-assert(!/\.fault|alarmGrid|strobeGrid/.test(fs.readFileSync('dist/pulse.css','utf8')));
+assert.equal(C.damage(-20),1);assert.equal(C.damage(60,40),0);
+const sync=(a,b,id=1,motion=true)=>C.update([{core:a},{core:b,maxCore:40}],id,motion,(...args)=>changes.push(args));
+sync(30,40);sync(30,22);sync(30,22);
+assert.equal(changes.length,1);assert.equal(changes[0][0],1);
+assert(labels[1].includes('22 of 40'));
+for(now=125;now<950;now+=30)anim(now);
+sync(3,30,2);assert.equal(changes.length,1);
+sync(11,30,2);assert(changes[1][1]<0);
+sync(11,-4,2);assert.equal(changes[2][2],true);
+for(;now<2000;now+=30)anim(now);
+sync(15,15,3,false);assert.equal(changes.length,3);
+assert(!fs.readFileSync('dist/battle.html','utf8').includes('id="foundation"'));
+console.log('Verified solid volume, 14 fragments, HP scaling, overkill, healing, independent hits, motion settings and match resets.');

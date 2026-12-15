@@ -38,12 +38,13 @@ Free Play has its own eclipse2- save and unrestricted Deck Lab. With no suspende
 
 ## Controls
 
-Drag to deploy or attack. Tap a card to show actions and target predictions. Use the info button or right-click to inspect a card. Select the enlarged card to flip it. E ends a turn, Escape cancels targeting and number keys select cards. Settings control music, effects, cinematics, animation and AI speed.
+Drag to deploy or attack. When the rival has no defenders, drag a ready creature onto the violet crystal, or select your attacker and tap the crystal. The enemy portrait remains a shortcut. Tap your cyan Core to inspect your status. Tap a card to show actions and target predictions. Use the info button or right-click to inspect a card. Select the enlarged card to flip it. E ends a turn, Escape cancels targeting and number keys select cards. Settings control music, effects, cinematics, animation and AI speed.
 
 ## Assets and checks
 
 - dist/engine.js and dist/cards.js contain the shared rules and card database.
 - dist/arena.js manages input, presentation, AI turns, deck editing and save state. Physical slot selection is independent of engine field order.
+- dist/foundation.js renders both 3D crystals in the Eclipse arena. Each breaks into 14 Voronoi cells based on current HP relative to maximum HP. Repairs reverse that damage. Reduced motion shows the current state immediately. Run `node tools/foundation-test.cjs` to check the solids and damage transitions.
 - dist/effects.js projects 3D facets and renders combat particles. dist/sound.js mixes the soundtrack and effects in Web Audio.
 - Run `node tools/academy-test.cjs` to exercise the 21 solutions, saved checkpoints and clean clears.
 - Run node tools/validate.cjs from this directory with FFprobe available. It checks art and media and simulates all starter pairings with snapshot restores and damage preview assertions.

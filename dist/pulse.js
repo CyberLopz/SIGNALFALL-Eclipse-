@@ -3,10 +3,16 @@ const pulse=(()=>{
  const palette={FIREWALL:'#56eeff',GLITCH:'#ff458d',DEEP:'#53acff',REWRITTEN:'#bb8aff',CHOIR:'#ffd78b',SYSTEM:'#a9ffef'};
  const level=hp=>hp<=5?3:hp<=10?2:hp<=20?1:0;
  function impact(){
-  Foundation.update(B.sides.map(s=>s.core),matchID,prefs.motion)
+  Cores.update(B.sides,matchID,prefs.motion,(i,loss,dead)=>{
+   const pos=i?-.42:.56;
+   if(loss>0){
+    audio.play('shatter',pos,dead?.72:1.22-Math.min(loss,.8)*.46,dead?.97:.52);
+    audio.play('break',pos,.78,dead?.72:.38)
+   }else audio.play('heal',pos,1.32,.36)
+  })
  }
  function sync(){
-  const levels=B.sides.map(s=>level(s.core));
+  const levels=B.sides.map(s=>level(30*s.core/(s.maxCore||30)));
   audio.danger(B.over?0:Math.max(...levels));
   impact();
   levels.forEach((k,i)=>{if(k)$('#core'+i).dataset.alert=['','Unstable','Breach','Critical'][k]});
@@ -58,7 +64,7 @@ const pulse=(()=>{
    stage.querySelector('video').animate([{transform:'perspective(900px) translateX('+a+'%) rotateY('+a+'deg) scale(1.6)',opacity:0},{transform:'scale(1)',opacity:1,offset:.28},{transform:'scale(1.12)',opacity:1,offset:.84},{transform:'scale(1.5)',opacity:0}],{duration:dur,fill:'both'})
   }
   if(impl){
-   let [x,y]=center($('#core'+i));
+   let [x,y]=center($('#reactor'+i));
    stage.querySelector('.lens').animate([{transform:'translate('+(x-innerWidth/2)+'px,'+(y-innerHeight/2)+'px) scale(.18)'},{transform:'scale(1.2)',offset:.34},{transform:'scale(.02)',offset:.48},{transform:'scale(5)',opacity:0}],{duration:dur,fill:'both'})
   }
   if(breaks)for(let k=0;k<24;k++){

@@ -8,10 +8,12 @@
 <link rel="stylesheet" href="pulse.css"><link rel="stylesheet" href="dice.css"><link rel="stylesheet" href="lobby/learn.css"></head>
 <body>
 <main id="arena" aria-label="SIGNALFALL battle arena">
-<div class="world" aria-hidden="true"><canvas id="foundation" width="1672" height="941"></canvas></div><canvas id="sky"></canvas>
+<div class="world" aria-hidden="true"></div><canvas id="sky"></canvas>
 <header><div class="brand"><svg viewBox="0 0 48 50"><path d="M4 37 21 5h24l-5 9H26l-4 7h14L20 47l3-17H17l-4 7Z"/></svg><div>SIGNAL<span>FALL</span><small>ECLIPSE</small></div></div><nav id="tools"></nav></header>
 <div id="enemyhand" class="foe"></div>
 <section id="board"></section>
+<button id="reactor1" class="reactor" data-op="pilot:1"><canvas aria-hidden="true"></canvas></button>
+<button id="reactor0" class="reactor" data-op="pilot:0"><canvas aria-hidden="true"></canvas></button>
 <div id="hand"></div>
 <div class="turn"><small id="round"></small><button id="end" data-op="end">End turn</button></div>
 <button id="fracture" data-op="fracture" hidden>Fracture</button><div id="foot"></div><div id="action"></div><div id="tooltip"></div>

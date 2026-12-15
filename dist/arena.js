@@ -114,7 +114,7 @@ function guideMatch(){
  else if(legal.some(a=>a.type==='clearCorruption'))tip='Select a creature with 3 Corruption to clear it. This uses its action.';
  else if(!B.lesson?.play&&play)tip='Deploy '+D[player.hand[play.handIndex]].name+' by dragging it to an empty slot.';
  else if(legal.some(a=>a.overclock))tip='Overclock is ready. Select a creature and choose Overclock to spend Signal.';
- else if(legal.some(a=>a.type==='attack'))tip=B.sides[1].field.length?'Tap a ready attacker to preview damage, then choose a defender.':'Their Core is exposed. Drag a ready creature to the enemy portrait.';
+ else if(legal.some(a=>a.type==='attack'))tip=B.sides[1].field.length?'Tap a ready attacker to preview damage, then choose a defender.':'Their Core is exposed. Drag a ready creature to the enemy crystal.';
  else if(play)tip='You can deploy '+D[player.hand[play.handIndex]].name+'. It will be ready on your next turn.';
  else if(legal.some(a=>a.type==='play'))tip='You still have playable cards. Inspect their effects or end your turn.';
  $('#coach').innerHTML='<div class="instruction"><b>Training match &nbsp; / &nbsp; Turn '+player.turn+'</b><span>'+tip+'</span></div>'+button('guide','Rules','','coach-key')
@@ -142,7 +142,7 @@ function updateCoach(){
     cue('#u'+a.targetUid);prompt='Tap '+D[getUnit(a.targetUid).n].name+' to '+(a.type==='play'?'apply the effect.':a.overclock?'unleash Overclock.':'strike.')
    }else{
     if(a.type==='attack'){
-     cue('#core1');cue('[data-op=resolve]');prompt='Tap the enemy portrait or choose Strike Core.'
+     cue('#reactor1');cue('[data-op=resolve]');prompt='Tap the enemy crystal or choose Strike Core.'
     }else{
      cue('[data-op=resolve]');prompt='Tap '+($('#action [data-op=resolve]')?.textContent||'the highlighted command')+' to play your card.'
     }
@@ -272,7 +272,7 @@ function selectCard(el,mode='basic',partial=null){
  if(split)bar+=button('single','One target');
  $('#action').innerHTML=bar+button('cancel','','close','plain');$('#action .plain').ariaLabel='Inspect card';$('#action .plain:last-child').ariaLabel='Cancel';
  if(hand&&direct)$$('.ally .empty').forEach(e=>e.classList.add('valid'));
- if(core)$('#core1').classList.add('valid');
+ if(core)for(const target of $$('#reactor1,#core1'))target.classList.add('valid');
  const unique=new Set();
  for(let opt of opts){
   if(unique.has(opt.aim)||opt.aim==null)continue;unique.add(opt.aim);
@@ -290,9 +290,10 @@ function chooseTarget(el,dropped=false){
  if(!sel)return false;
  let {opts,hand,mode,partial,n}=sel,uid=Number(el?.dataset.uid),a=opts.find(x=>x.aim===uid);
  if(!a&&opts[0]?.aim==null){
+  if(hand&&el?.matches('.reactor'))return false;
   if(hand&&D[sel.n].t==='C'&&el?.closest('.foe'))return false;
   if(hand&&(el?.matches('.ally .empty')||dropped))a=opts[0];
-  if(!hand&&(el?.closest('.foe')||el?.id==='core1')&&opts[0].type==='attack')a=opts[0];
+  if(!hand&&(el?.closest('.foe')||el?.id==='reactor1'&&el.classList.contains('valid'))&&opts[0].type==='attack')a=opts[0];
  }
  if(!a)return false;
  if(!partial&&(a.allyUid!=null||a.targetUid2!=null||((D[n].fx==='splitHit'||(a.overclock&&D[n].oc?.k==='ocGriever'))&&a.targetUid!=null&&B.sides[1].field.length>1)))selectCard(sel.el,mode,a);
@@ -323,12 +324,12 @@ async function execute(a,preferred){
  if(deploy)seatField(s,preferred,deploy.uid);
  busy=true;bridge?.commit(i,a,out,n);$('#end').disabled=true;$('#fracture').hidden=true;persist();
  const impacts=out.events.flatMap(e=>e.impacts||[]),id=matchID;
- let source=center(src),victim=a.targetUid?$('#u'+a.targetUid):$('#core'+(1-i));
+ let source=center(src),victim=a.targetUid?$('#u'+a.targetUid):$('#reactor'+(1-i));
  try{
   if(leg&&vids.includes(n)&&prefs.movies&&move&&(!seen.has(n)||a.overclock)){seen.add(n);await cinematic(n,d,i)}
   if(isAtk){
    const strong=leg||a.overclock||B.over, power=strong?1.43:1, duration=strong?465:330;
-   const p=center(victim)||[innerWidth/2,innerHeight*.46],v=impacts.length>1&&a.targetUid==null?[innerWidth/2,innerHeight*(i?.63:.29)]:p;
+   const p=center(victim)||[innerWidth/2,innerHeight*.46],v=impacts.length>1&&a.targetUid==null&&!impacts.some(imp=>imp.side!==i&&imp.uid==null)?[innerWidth/2,innerHeight*(i?.63:.29)]:p;
    const color=a.overclock?'#ffc14b':({FIREWALL:'#24daff',GLITCH:'#fd387f',DEEP:'#3b7cff',CHOIR:'#ffb947',REWRITTEN:'#b675ff'}[d.f]||col);
    audio.play('slice',pan(source),strong?.82:1.11,.94);
    if(move&&src){
@@ -362,7 +363,7 @@ async function execute(a,preferred){
    say(s.name+' · '+d.name+' shattered',1250);
   }else if(isPlay){
    if(d.r==='L')await pulse.sequence('summon',n,i);
-   let field=d.t==='C';let t=field?$('#row'+i+' [data-slot="'+getUnit(deploy?.uid)?.seat+'"]'):a.targetUid?victim:$('#core'+i),pt=center(t)||[innerWidth/2,innerHeight*.46];
+   let field=d.t==='C';let t=field?$('#row'+i+' [data-slot="'+getUnit(deploy?.uid)?.seat+'"]'):a.targetUid?victim:$('#reactor'+(impacts.find(imp=>imp.uid==null)?.side??i)),pt=center(t)||[innerWidth/2,innerHeight*.46];
    const origin=center(i?$('#enemyhand'):$('[data-idx="'+a.handIndex+'"]'))||pt;
    if(move){
     if(field)VFX.cast(pt,col);
@@ -377,7 +378,7 @@ async function execute(a,preferred){
    audio.play('turn',0,i?1:.78);
    const counter=academy&&out.events.find(e=>e.type==='attack'&&e.actor===1);
    if(counter){
-    const from=$('#u'+counter.uid),to=counter.targetUid?$('#u'+counter.targetUid):$('#core0');
+    const from=$('#u'+counter.uid),to=counter.targetUid?$('#u'+counter.targetUid):$('#reactor0');
     const begin=center(from),end=center(to);
     if(begin&&end&&move){
      from.animate([{transform:'translateY(0)'},{transform:'translateY(-10%)'},{transform:'translateY(36%)'},{transform:'translateY(0)'}],{duration:440});
@@ -390,18 +391,18 @@ async function execute(a,preferred){
   if(!isAtk)pulse.impact();
   let ko=false;
   for(let imp of impacts){
-   let el=imp.uid==null?$('#core'+imp.side):$('#u'+imp.uid);if(!el)continue;
+   let el=imp.uid==null?$('#reactor'+imp.side):$('#u'+imp.uid);if(!el)continue;
    const p=center(el),v=imp.hpDelta??(imp.kind==='damage'?-imp.amount:imp.kind==='heal'?imp.amount:0);
    const kill=imp.destroyed||(imp.uid!=null&&!getUnit(imp.uid));
    let msg=(v?(v>0?'+':'')+v:imp.shieldLost?'Shield −'+imp.shieldLost:imp.kind||'')+(kill?' KO':'');
    if(msg)floating(el,msg,v<0?'#ffae86':'#99fff1');
    if(isAtk&&move&&imp.side!==i)VFX.bolt(source,p,col);
-   VFX.burst(p,v>0?'#64ffb5':col,leg?1.4:.82);
-   if(kill){ko=true;if(move)el.animate([{opacity:1},{transform:'scale(1.08)',filter:'brightness(5)'},{transform:'translateY(10%) scale(.2) rotateY(80deg)',opacity:0}],{duration:330,fill:'forwards'})}
-   else if(move&&v<0)el.animate([{filter:'brightness(3.2)'},{filter:'brightness(1)'}],{duration:420})
+   if(imp.uid!=null||move)VFX.burst(p,v>0?'#64ffb5':col,imp.uid==null?.54:leg?1.4:.82);
+   if(kill&&imp.uid!=null){ko=true;if(move)el.animate([{opacity:1},{transform:'scale(1.08)',filter:'brightness(5)'},{transform:'translateY(10%) scale(.2) rotateY(80deg)',opacity:0}],{duration:330,fill:'forwards'})}
+   else if(move&&v<0&&imp.uid!=null)el.animate([{filter:'brightness(3.2)'},{filter:'brightness(1)'}],{duration:420})
   }
   if(ko)setTimeout(()=>audio.play('shatter',0,1,.85),100);
-  if(isAtk||impacts.length)await wait(move?(leg||a.overclock?575:415):160);
+  if(isAtk||impacts.length||B.over)await wait(move?(B.over&&B.sides.some(s=>s.core<=0)?940:leg||a.overclock?575:415):160);
   if(leg&&(impacts.some(imp=>imp.side!==i&&imp.uid!=null&&!getUnit(imp.uid))||B.over&&B.winner===i))await pulse.sequence('finish',n,i);
   if(B.over&&B.sides.some(s=>s.core<=0))await pulse.sequence('implode',null,B.sides.findIndex(s=>s.core<=0));
  }finally{
@@ -569,6 +570,7 @@ function operation(str){
 function press(el){
  if(busy)return;
  if(sel&&$('#shade').hidden&&chooseTarget(el))return;
+ if(sel&&el?.id==='reactor1')return say('Choose a highlighted target.');
  if(el?.dataset.op){
   if(el.dataset.op==='close'&&$('.cardDetail'))return operation('backLab');
   return operation(el.dataset.op);
@@ -617,7 +619,7 @@ function drop(e){
  if(!drag||e.pointerId!==drag.id)return;let a=drag;drag=null;if(!a.active)return;
  suppress=true;a.ghost?.remove();VFX.aim(null);
  const dest=document.elementFromPoint(e.clientX,e.clientY)?.closest('button');
- if(e.type!=='pointercancel'&&e.clientY>innerHeight*.095&&e.clientY<innerHeight*.78&&(!a.hand||!dest?.matches('.held'))&&chooseTarget(dest,a.hand))return;
+ if(e.type!=='pointercancel'&&(dest?.id==='reactor1'&&!a.hand||e.clientY>innerHeight*.095&&e.clientY<innerHeight*.78)&&(!a.hand||!dest?.matches('.held'))&&chooseTarget(dest,a.hand))return;
  reset()
 }
 document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);

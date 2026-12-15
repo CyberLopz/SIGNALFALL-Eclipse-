@@ -1,247 +1,339 @@
 'use strict';
-// Coordinates are anchored to arena.webp. The horizon, city and rails are never part of the mesh.
-const Foundation=(()=>{
- const W=1672,H=941,mid=434;
- const clamp=v=>Math.min(1,Math.max(0,v));
- const smooth=v=>(v=clamp(v),v*v*(3-2*v));
- function random(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
- function damage(hp){
-  if(hp>20)return 0;
-  if(hp>10)return .29+.022*(20-hp);
-  if(hp>5)return .62+.032*(10-hp);
-  return .84+.032*(5-Math.max(0,hp))
+// A small software 3D renderer shared by both sides. No GPU context or model
+// download needed. World Y points down, Z toward the camera. Units are local.
+const Cores=(()=>{
+ const {cos,sin,abs,min,max,sqrt,PI}=Math, TAU=PI*2,clamp=x=>max(0,min(x,1));
+ const mix=(a,b,t)=>a+(b-a)*t, smooth=t=>(t=clamp(t),t*t*(3-2*t));
+ const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],scale=(a,t)=>[a[0]*t,a[1]*t,a[2]*t];
+ const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const unit=a=>scale(a,1/(sqrt(dot(a,a))||1)),mean=a=>scale(a.reduce(add,[0,0,0]),1/a.length);
+ const project=([x,y,z])=>[x*490/(490-z),y*490/(490-z)];
+ const turn=(p,angle,tilt,roll)=>{
+  let [x,y,z]=p,X=x*cos(angle)+z*sin(angle),Z=z*cos(angle)-x*sin(angle),Y=y*cos(tilt)+Z*sin(tilt);
+  return [X*cos(roll)-Y*sin(roll),X*sin(roll)+Y*cos(roll),Z*cos(tilt)-y*sin(tilt)]
+ };
+ // Bisect a convex solid and wind a new polygon over the exposed cut.
+ function clip(faces,n,h){
+  const next=[],cap=[];
+  for(const f of faces){
+   const v=[],p=f.v;
+   for(let j=0;j<p.length;j++){
+    const a=p[j],b=p[(j+1)%p.length],u=dot(a,n)-h,w=dot(b,n)-h;
+    if(u<=0)v.push(a);
+    if((u<=0)!==(w<=0)){
+     const q=add(a,scale(sub(b,a),u/(u-w)));
+     v.push(q);
+     if(!cap.some(c=>dot(sub(c,q),sub(c,q))<1e-8))cap.push(q)
+    }
+   }
+   if(v.length>=3)next.push({...f,v})
+  }
+  if(cap.length>=3){
+   const c=mean(cap),x=unit(sub(cap[0],c)),y=cross(n,x),angle=p=>Math.atan2(dot(sub(p,c),y),dot(sub(p,c),x));
+   cap.sort((a,b)=>angle(a)-angle(b));next.push({v:cap,n,cut:true})
+  }
+  return next
  }
- // The major breaks start at different structural weak points on each deck.
- const sites=[
-  [[432,699,305,205,0],[1230,550,282,178,.33],[1024,747,254,170,.6],[694,508,258,119,.67]],
-  [[1148,231,240,186,0],[512,323,218,156,.33],[718,144,228,144,.6],[976,364,215,105,.67]]
+ function crystal(){
+  const faces=[];
+  const facet=(id,...v)=>{
+   let n=unit(cross(sub(v[1],v[0]),sub(v[2],v[0])));
+   if(dot(n,mean(v))<0)n=scale(n,-1);
+   faces.push({id,v,n})
+  };
+  const pt=(j,r,y)=>[r*cos(j*TAU/8),y,r*sin(j*TAU/8)];
+  for(let j=0;j<8;j++){
+   const a=pt(j,26,-18),b=pt(j+1,26,-18),c=pt(j+.5,32,7),d=pt(j-.5,32,7);
+   facet(j,[0,-61,0],a,b);facet(8+j,a,b,c);facet(16+j,a,c,d);facet(24+j,d,c,[0,52,0])
+  }
+  return faces
+ }
+ const solid=crystal();
+ // Stable 3D Voronoi cells ensure the same pieces slot back into the same
+ // sockets on repair, rematch and restore. Neither side consumes gameplay RNG.
+ const seeds=[[2,-44,1],[-9,-24,6],[10,-25,-7],[7,-16,14],[-12,-11,-11],
+  [-16,4,11],[18,1,6],[4,-1,-17],[-2,4,1],[4,11,20],[-14,14,-9],
+  [16,16,-10],[-4,25,7],[2,38,-1]];
+ const chunks=seeds.map((s,j)=>{
+  let faces=solid;
+  for(const other of seeds)if(s!==other){
+   const n=unit(sub(other,s));
+   faces=clip(faces,n,dot(n,scale(add(s,other),.5)))
+  }
+  const c=mean(faces.flatMap(f=>f.v)),dir=unit([c[0],c[1]*.53,c[2]]);
+  return {faces,c,dir,j,at:[.42,.08,.6,.27,.53,.01,.32,.14,.9,.16,.69,.04,.49,.23][j]}
+ });
+ function pose(chunk,d,clock,burst=0,death=0){
+  const {c,dir,j,at}=chunk;
+  const loose=smooth((d-at)/.42),shed=smooth((d-.47-at*.64)/.38);
+  const spread=loose*(3+d*10+2*sin(clock*2+j))+shed*10+burst*6+death*76;
+  const spin=loose*(.25+.14*sin(clock*1.8+j))+shed*.75+death*3;
+  const local=add(c,scale(dir,spread));
+  const size=(1-shed*.79)*(1-death);
+  const rotate=p=>turn(p,spin*sin(j*7),spin*cos(j*4),spin*cos(j*5));
+  return {size,loose,rotate,point:p=>add(local,scale(rotate(sub(p,c)),size))}
+ }
+ const colors=[
+  ['#061447','#0a399d','#007bff','#00dcff','#81ffff','#f4ffff'],
+  ['#1d063e','#471791','#9837ff','#f04eff','#ffb4fc','#fff7ff']
  ];
- function plateBoundary(i){
-  return i?[[451,0],[1221,0],[1379,413],[292,413]]:[[288,456],[1384,456],[1550,H],[122,H]]
+ function grad(g,...stops){
+  stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s));return g
  }
- // Intersect with the half-plane closer to this seed. Neighbouring plates share their edges.
- function bisect(poly,point,other){
-  const dx=other[0]-point[0],dy=other[1]-point[1],mx=point[0]+dx/2,my=point[1]+dy/2;
-  const signed=p=>(p[0]-mx)*dx+(p[1]-my)*dy;
-  const out=[];let a=poly.at(-1),u=signed(a);
-  for(const b of poly){
-   const v=signed(b);
-   if((u<=0)!==(v<=0)){
-    const t=u/(u-v);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])
+ function poly(ctx,v,fill,stroke,width=.65){
+  ctx.beginPath();ctx.moveTo(...v[0]);
+  for(let i=1;i<v.length;i++)ctx.lineTo(...v[i]);
+  ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill()}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}
+ }
+ function light(ctx,x,y,r,col,a=1,aspect=1){
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.translate(x,y);ctx.scale(1,aspect);
+  ctx.globalAlpha*=a;ctx.fillStyle=grad(ctx.createRadialGradient(0,0,0,0,0,r),col,col+'59',col+'12',col+'00');
+  ctx.fillRect(-r,-r,r*2,r*2);ctx.restore()
+ }
+ const steel=['#071126','#2a3550','#90abc2','#edf9ff','#374867','#0b1026','#50668a','#10162d','#92b1ce','#28364c','#050815'];
+ const gold=['#442520','#d09656','#ffefba','#a56941','#51261e','#ffe7ab','#b17545','#fff1ce','#684125'];
+ // Lathed stepped socket, metal knurling, inset light pipes and engraved
+ // astrolabe. Its stationary surfaces are rasterized only on resize.
+ function mount(ctx,p,front){
+  const metal=(w,trim=false)=>grad(ctx.createLinearGradient(-w,-5,w,9),...(trim?gold:steel));
+  const ellipse=(r,y,h,fill,stroke,lw=1)=>{
+   ctx.beginPath();ctx.ellipse(0,y,r,h,0,0,TAU);
+   if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}
+  };
+  const arc=(r,y,q,a,b,color,w)=>{
+   ctx.beginPath();ctx.ellipse(0,y,r,q*r,0,a,b);ctx.lineWidth=w;ctx.strokeStyle=color;ctx.stroke()
+  };
+  if(!front){
+   ellipse(103,66,36,grad(ctx.createRadialGradient(0,65,25,0,65,97),'#01000cef','#01000aaa','#01000b00'));
+   light(ctx,0,63,103,p[2],.83,.34);light(ctx,0,4,106,p[2],.34);
+   for(let i=0;i<60;i++)arc(81,58,.335,i*TAU/60,(i+.52)*TAU/60,i%5?p[3]+'ad':p[4],i%5?1:2.8);
+   for(let i=0;i<8;i++)arc(87,58,.34,i*PI/4+.05,(i+1)*PI/4-.05,p[3]+'6f',.7);
+   for(const [r,y,h,c] of [[69,60,23,'#04071b'],[69,57,23,metal(69)],[68,54,23,'#070d22'],[66,52,23,p[3]],[67,50,23,'#07132a'],[66,48,22,metal(66)],[64,44,22,'#12172e'],[61,43,20,metal(61,true)],[58,43,19,'#050e24'],[49,43,16,metal(49)],[46,43,15,'#080a25'],[37,43,12,p[2]],[34,43,11,p[4]],[31,43,10,'#172868']])ellipse(r,y,h,c);
+   for(let i=0;i<32;i++){
+    const a=TAU*i/32;
+    arc(54,43,.33,a,a+.14,i%4===0?p[4]:'#43516a',i%4===0?2:1.2);
+    if(i<16)arc(66,49,.34,a,a+.15,'#00091aba',3.4)
    }
-   if(v<=0)out.push(b);
-   a=b;u=v
+   for(let i=0;i<6;i++){
+    const a=i*PI/3+.06,b=(i+1)*PI/3-.06;
+    arc(63,-5,1,a,b,'#06091d',6);arc(63,-5,1,a,b,metal(65,true),3.6);
+    arc(59,-5,1,a+.03,b-.03,p[3],1.2);
+    arc(68,-5,1,a+.05,b-.05,'#becdec77',.65)
+   }
+   for(let i=0;i<84;i++){
+    const a=i*TAU/84;
+    arc(66,-5,1,a,a+.012,i%7===0?'#ffedc8':p[4]+'88',i%7===0?5:1.5)
+   }
+   light(ctx,0,44,59,p[3],.9,.35);
+   return
   }
-  return out
- }
- // Displace a shared edge identically from either winding, preserving the fit at rest.
- function tear(a,b){
-  const reverse=a[0]>b[0]||(a[0]===b[0]&&a[1]>b[1]);
-  if(reverse)[a,b]=[b,a];
-  const rand=random(Math.round(a[0]*11)*397+Math.round(b[1]*13)*61+Math.round(b[0]*19));
-  function split(p,q){
-   const dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy);
-   if(l<10)return [];
-   const t=.36+rand()*.28,k=(rand()-.5)*Math.min(.41,14/l);
-   const m=[p[0]+dx*t+dy*k,p[1]+dy*t-dx*k];
-   return [...split(p,m),m,...split(m,q)]
+  for(const s of [-1,1]){
+   ctx.save();ctx.scale(s,1);
+   // Gilt ridges, dark interior and a polished outer bevel on each claw.
+   for(const [x,y,f,t] of [[57,43,.88,.06],[34,70,.66,-.24]]){
+    ctx.save();ctx.translate(x,y);ctx.rotate(t);ctx.scale(f,f);
+    const a=[8,-86],b=[21,-43],c=[11,3],d=[-14,9],e=[0,-35],m=[10,-39];
+    poly(ctx,[a,b,c,d,e],'#040717','#060d21',4);
+    poly(ctx,[a,b,m],grad(ctx.createLinearGradient(8,-85,9,-40),'#fffbea','#9e865e','#342830','#d69b61'),'#ffe7b4');
+    poly(ctx,[a,m,d,e],grad(ctx.createLinearGradient(0,-85,2,6),'#ccdbee','#456083','#101b38','#040923','#516488'),'#788eae');
+    poly(ctx,[b,c,d,m],grad(ctx.createLinearGradient(6,-45,10,4),'#a3b7cf','#283550','#0a0c18','#6c4760','#f2d398'),'#aa8868');
+    poly(ctx,[[7,-65],[6,-37],[-10,1],[1,-36]],p[3],p[4],1);
+    poly(ctx,[[17,-37],[12,-14],[4,-6],[10,-29]],'#080c1e','#a1b2d0');
+    light(ctx,4,-34,14,p[3],.51);ctx.restore()
+   }
+   ctx.restore()
   }
-  const parts=split(a,b);return reverse?parts.reverse():parts
+  poly(ctx,[[-19,63],[0,67],[19,63],[12,78],[0,86],[-12,78]],metal(20,true),'#080a20',1.5);
+  poly(ctx,[[-13,65],[0,68],[13,65],[0,83]],'#090b21','#e2c59d');
+  poly(ctx,[[0,66],[5,72],[0,80],[-5,72]],p[3],p[5]);
+  light(ctx,0,73,17,p[3],.68)
  }
- function mesh(i){
-  const rand=random(97231+i*5441),seeds=[],pieces=[];
-  for(let y=i?16:483;y<(i?427:960);y+=83)
-   for(let x=162;x<1560;x+=107)seeds.push([x+rand()*85,y+rand()*67-28]);
-  for(const [x,y,w,h] of sites[i]){
-   for(let j=0;j<32;j++){
-    const a=j*2.39996,r=.06+.82*Math.pow(j/32,1.27);
-    const p=[x+Math.cos(a)*w*r,y+Math.sin(a)*h*r];
-    if(seeds.every(q=>Math.hypot(p[0]-q[0],p[1]-q[1])>14))seeds.push(p)
+ function glass(ctx,p,d,t,burst,death){
+  const angle=t*.36+.35,tilt=.14+.045*sin(t),roll=.054*sin(t*1.31);
+  const rotate=v=>turn(v,angle,tilt,roll);
+  const view=[0,0,490],hot=d>.64?'#ff802d':p[3];
+  const visible=[];
+  function face(f,n,v,strength){
+   if(dot(n,sub(view,v[0]))<=0)return;
+   visible.push({v:v.map(project),n,id:f.id,cut:f.cut,depth:mean(v)[2],strength})
+  }
+  if(!d&&!burst&&!death){
+   for(const f of solid)face(f,rotate(f.n),f.v.map(rotate),0)
+  }else for(const chunk of chunks){
+   const m=pose(chunk,d,t,burst,death);
+   if(m.size<.01)continue;
+   for(const f of chunk.faces){
+    if(f.cut&&d<.015&&!burst)continue;
+    face(f,rotate(m.rotate(f.n)),f.v.map(v=>rotate(m.point(v))),m.loose)
    }
   }
-  for(const p of seeds){
-   let poly=plateBoundary(i);
-   for(const q of seeds){
-    if(q!==p)poly=bisect(poly,p,q);
-    if(poly.length<3)break
+  // Paint back to front. All fragments are convex, with flat optical normals.
+  visible.sort((a,b)=>a.depth-b.depth);
+  const shine=clamp(1-death*1.5);
+  light(ctx,0,0,64,hot,shine*.97,1.3);
+  light(ctx,0,1,20,'#fff4cd',shine*(.6+d),2);
+  for(const f of visible){
+   const {v,n:[x,y,z],cut,id,strength}=f;
+   const refl=sin(6*x+3*y+1.2*cos(t*.75)),fresnel=(1-z)**2;
+   const band=clamp(.34+refl*.31-y*.36+fresnel*.37);
+   let color,edge;
+   if(cut){
+    const g=ctx.createLinearGradient(...v[0],...v[Math.floor(v.length/2)]);
+    color=grad(g,hot,p[1],p[0],p[2]);edge=strength>.4?hot:p[1]
+   }else{
+    const g=ctx.createLinearGradient(0,-62,x*30,52);
+    color=grad(g,p[5],band>.64?p[4]:p[2],p[band>.76?4:band>.4?2:1],p[band>.56?3:0],p[band>.58?4:2],p[1],p[4]);
+    edge=p[4]+'bb';
    }
-   if(poly.length<3)continue;
-   const mean=k=>poly.reduce((s,p)=>s+p[k],0)/poly.length;
-   const x=mean(0),y=mean(1);
-   const points=poly.flatMap((v,k)=>[v,...tear(v,poly[(k+1)%poly.length])]);
-   const influences=sites[i].map(([a,b,w,h,on])=>{
-    const dx=x-a,dy=y-b,dist=Math.hypot(dx/w,dy/h),theta=Math.atan2(dy,dx);
-    const jag=1+Math.sin(5*theta+x*.005)*.16+Math.cos(theta*9)*.12;
-    return {dist:dist*jag,on,theta}
-   });
-   pieces.push({points,x,y,influences,bias:rand(),roll:rand()-.5,lean:rand()-.5,grain:rand()})
+   poly(ctx,v,color,cut?edge:color,1.04);
+   if(!cut){
+    // Reflection of a narrow light strip moving over each polished facet.
+    const r=cos(x*5.2-y*3+t*.52),k=sin(id*8.1)*4;
+    const gl=ctx.createLinearGradient(-27,-42,28,39);
+    const u=.5+.31*r+k*.008;
+    gl.addColorStop(0,'#ffffff00');gl.addColorStop(u-.11,'#ffffff00');gl.addColorStop(u,'#f5ffff99');gl.addColorStop(u+.024,'#dcffff28');gl.addColorStop(1,'#fffffe00');
+    poly(ctx,v,gl);
+    if(d===0||strength>.07||death)poly(ctx,v,null,edge,.77);
+    if(r>.93)poly(ctx,v,'#ddffff'+Math.round(900*(r-.93)).toString(16).padStart(2,'0'))
+   }
   }
-  return pieces.sort((a,b)=>a.y-b.y)
+  if(d>0&&d<.74){
+   const seam=clamp(1-d*1.35);
+   for(const f of solid){
+    const q=f.v.map(rotate),n=rotate(f.n);
+    if(dot(n,sub(view,q[0]))>0){
+     ctx.globalAlpha=seam;poly(ctx,q.map(project),null,p[4],.65);ctx.globalAlpha=1
+    }
+   }
+  }
+  const energy=shine*(.78+.15*sin(t*3));
+  light(ctx,0,-1,36,p[3],energy,1.46);
+  light(ctx,0,0,17,d>.63?'#ff9a4f':p[4],energy,1.7);
+  light(ctx,0,0,6,'#ffffff',energy,3.4);
+  light(ctx,0,0,42,p[4],energy,.055);
+  if(d>.38){
+   light(ctx,0,0,27,hot,shine*clamp((d-.38)*1.6),1.3)
+  }
+  const tip=project(rotate([0,-61,0]));
+  light(ctx,...tip,19,p[3],shine);light(ctx,...tip,13,'#fffafa',energy,.09);
+  light(ctx,...tip,6,'#ffffff',energy,1.6)
  }
- if(typeof document==='undefined')return {mesh,damage,plateBoundary,sites,pose};
- const surface=document.querySelector('#foundation'),c=surface.getContext('2d');
- const photo=new Image(),parts=[],under=[],limits=[];
- function polygon(points){
-  const path=new Path2D();path.moveTo(...points[0]);
-  for(let k=1;k<points.length;k++)path.lineTo(...points[k]);
-  path.closePath();return path
+ function sparks(ctx,p,progress,heal,dead){
+  const col=heal?'#78ffac':p[4],k=dead?43:21;
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1-progress;
+  for(let j=0;j<k;j++){
+   const a=j*2.39996,r=30+(54+35*sin(7*j))*(heal?1-progress:1-(1-progress)**3);
+   ctx.save();ctx.translate(cos(a)*r,sin(a)*r+(!heal?45*progress*progress:0));ctx.rotate(a);
+   if(j%3){
+    ctx.fillStyle=j%2?col:'#fff';ctx.fillRect(0,0,3+14*(1-progress),.5+j%4*.42)
+   }else{
+    ctx.rotate(progress*(j%5+3));poly(ctx,[[0,-3],[11,0],[-5,4]],p[2],col,1)
+   }
+   ctx.restore()
+  }
+  const radius=18+(heal?1-progress:progress)*89;
+  ctx.beginPath();ctx.arc(0,0,radius,0,TAU);ctx.lineWidth=2.2*(1-progress);ctx.strokeStyle=col;ctx.stroke();
+  light(ctx,0,0,113,col,(1-progress)**3*1.5);ctx.restore()
  }
- // Recessed transverse trusses, cable runs and cold work lights below the surface.
- function structure(i){
-  const grid=document.createElement('canvas');grid.width=W;grid.height=i?mid:H-mid;
-  const g=grid.getContext('2d'),rand=random(496+i),accent=i?'#b383ff':'#6ee5ff';
-  g.translate(0,i?0:-mid);
-  g.fillStyle='#01040b';g.fillRect(0,0,W,H);
-  for(const [x,y,w] of sites[i]){
-   const glow=g.createRadialGradient(x,y,4,x,y,w*.63);
-   glow.addColorStop(0,i?'#502567':'#134058');glow.addColorStop(.6,i?'#211537':'#0a1c2b');glow.addColorStop(1,'#01040b00');
-   g.fillStyle=glow;g.fillRect(x-w,y-w,w*2,w*2)
-  }
-  function bar(x,y,angle,l,w){
-   g.save();g.translate(x,y);g.rotate(angle);
-   const v=g.createLinearGradient(0,0,0,w);
-   for(const [t,col] of [[0,'#44546a'],[.1,'#172434'],[.33,'#080f18'],[.75,'#03060d'],[1,'#192334']])v.addColorStop(t,col);
-   g.fillStyle=v;g.fillRect(0,0,l,w);g.fillStyle='#02050b';
-   for(let j=9;j<l;j+=23)g.fillRect(j,2,4,3);
-   g.restore()
-  }
-  for(let y=0;y<H;y+=66)bar(0,y,0,W,10);
-  for(let x=90;x<W;x+=121){
-   const slope=(x-W/2)*.00034;
-   bar(x,0,Math.PI/2-slope,H*1.3,21);
-   for(let y=0;y<H;y+=92){
-    bar(x+y*slope,y,.66,150,9);
-    const px=x+y*slope-28;
-    g.fillStyle=accent;g.shadowColor=accent;g.shadowBlur=10;
-    g.fillRect(px,y+14,3,19);g.fillRect(px+4,y+14,1,19);g.shadowBlur=0;
+ function layer(size,p,front){
+  const c=document.createElement('canvas');c.width=c.height=size;
+  const ctx=c.getContext('2d');ctx.scale(size/240,size/240);ctx.translate(120,120);
+  mount(ctx,p,front);return c
+ }
+ const damage=(hp,total=30)=>1-clamp(hp/(total||30));
+ const states=[];
+ let raf=0,enabled=true,last=-100;
+ function draw(s,now){
+  const {ctx,canvas,p,hit,from,to,side}=s;
+  const time=enabled?now*.001:0,t=time+side*2.17,heal=to<from;
+  const h=enabled?clamp((now-hit)/(to===1?900:heal?760:640)):1;
+  const death=to===1?smooth((h-.14)/.82):0;
+  const d=mix(from,to,smooth(h*1.6)),burst=heal?0:(1-h)**4;
+  const dim=1-death*.66,alive=to<1||h<1;
+  const size=canvas.width;
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,size,size);
+  ctx.save();ctx.translate(size/2,size/2);ctx.scale(size/240,size/240);
+  ctx.translate(sin(h*39)*burst*6,cos(h*47)*burst*4);
+  ctx.globalAlpha=dim;ctx.drawImage(s.back,-120,-120,240,240);ctx.globalAlpha=1;
+  if(alive){
+   const critical=smooth((d-.62)*3);
+   light(ctx,0,1,99,p[3],.18+.05*sin(2*t));
+   if(critical)light(ctx,0,40,79,'#ff4623',critical*(.53+.3*cos(7*t)),.56);
+   // The luminous inner ring drains clockwise with HP. Damage exposes
+   // electrical filaments between the unstable center and the loose cells.
+   ctx.beginPath();ctx.arc(0,-5,56,-PI/2,-PI/2+(1-d)*TAU);
+   ctx.strokeStyle=p[4]+'b8';ctx.lineWidth=1.25;ctx.stroke();
+   if(d>.24){
+    ctx.save();ctx.globalCompositeOperation='lighter';
     for(let k=0;k<6;k++){
-     g.fillStyle=rand()>.73?'#ffaf60':'#435975';g.fillRect(px+48+k*6,y+29,3,2)
+     const intensity=clamp((d-.24)*2)*(.52+.46*sin(t*5+k*13));
+     const a=k*TAU/6-t*.36,reach=31+d*24;
+     ctx.save();ctx.rotate(a);ctx.beginPath();ctx.moveTo(0,0);
+     for(let j=1;j<10;j++)ctx.lineTo(reach*j/10,5*sin(j*51+k*18+Math.floor(t*12)));
+     ctx.lineTo(reach,0);ctx.globalAlpha=intensity;ctx.strokeStyle=p[3]+'66';ctx.lineWidth=3;ctx.stroke();
+     ctx.lineWidth=.92;ctx.strokeStyle=critical>.65?'#ffb76d':p[4];ctx.stroke();ctx.restore()
     }
+    ctx.restore()
    }
-  }
-  for(const [x,y] of sites[i]){
-   for(let j=0;j<5;j++){
-    const dy=rand()*40;
-    g.beginPath();g.moveTo(x-130,y-34+j*6);g.bezierCurveTo(x-45,y+dy,x+52,y+54+dy,x+155,y-38);
-    g.strokeStyle='#00040b';g.lineWidth=6;g.stroke();
-    g.strokeStyle=j===2?accent:'#4b6177';g.lineWidth=j===2?1.2:2;g.stroke()
+   for(let j=0;j<23;j++){
+    const u=(time*(.15+.035*(j%4))+.618*j)%1,x=sin(44*j+t*.6)*52;
+    ctx.fillStyle=j%4?p[4]:'#ffcb74';ctx.globalAlpha=sin(u*PI)**2;
+    ctx.fillRect(x,50-126*u,1.2,1.6+(j%4===0?3:0))
    }
+   ctx.globalAlpha=1;
+   ctx.save();ctx.translate(0,-4+sin(2*t)*2.6);glass(ctx,p,d,t,burst,death);ctx.restore();
+   if(critical)light(ctx,0,70,44,'#ff590f',critical*(.6+.36*cos(7*t)),.24)
   }
-  for(const [x,y] of sites[i]){
-   g.save();g.translate(x,y);g.rotate(-.29);
-   bar(-163,-17,.0,326,20);
-   g.shadowColor=accent;g.shadowBlur=8;g.fillStyle=accent;
-   for(let j=-7;j<=7;j++)g.fillRect(j*22,-12,16,2.5);
-   g.restore()
-  }
-  return grid
+  ctx.globalAlpha=.56+.44*dim;ctx.drawImage(s.front,-120,-120,240,240);ctx.globalAlpha=1;
+  if(h<1)sparks(ctx,p,h,heal,to===1);
+  ctx.restore();s.still=!alive
  }
- function prepare(i){
-  if(parts[i])return;
-  limits[i]=polygon(plateBoundary(i));under[i]=structure(i);
-  parts[i]=mesh(i).map(p=>{
-   const xs=p.points.map(v=>v[0]),ys=p.points.map(v=>v[1]);
-   const x=Math.floor(Math.min(...xs))-2,y=Math.floor(Math.min(...ys))-2;
-   return {...p,path:polygon(p.points),bounds:[x,y,Math.ceil(Math.max(...xs))-x+2,Math.ceil(Math.max(...ys))-y+2]}
-  })
+ function resize(){
+  for(const s of states){
+   const size=max(180,min(720,Math.round(s.canvas.clientWidth*max(1.6,devicePixelRatio))));
+   if(size===s.canvas.width&&s.back)continue;
+   s.canvas.width=s.canvas.height=size;
+   s.back=layer(size,s.p,false);s.front=layer(size,s.p,true);
+   draw(s,performance.now())
+  }
  }
- function pose(p,amount){
-  let power=0,angle=0,depth=0,radius=0;
-  for(const {dist,on,theta} of p.influences){
-   const u=clamp((amount-on)/(1-on)),reach=.38+u*.92;
-   const weight=smooth((reach-dist)/.66)*smooth(u*5);
-   if(weight>power){power=weight;angle=theta;depth=u;radius=dist}
+ function tick(now){
+  raf=0;
+  if(!enabled||document.hidden)return;
+  const active=states.some(s=>now-s.hit<920);
+  if(now-last>(active?12:30)){
+   last=now;
+   for(const s of states)if(!s.still)draw(s,now)
   }
-  const s=power*(.48+depth*.52);
-  const gap=s*(.055+.093*p.bias);
-  const drop=smooth((s-.4-.38*p.bias-radius*.59)/.16);
-  const lift=s*(p.lean*32+4)-drop*55;
-  const travel=s*(6+10*p.grain);
-  const tilt=s*p.roll*.24,scale=1-gap-drop*.43;
-  const a=scale,b=tilt,c=-tilt*.63,d=scale+s*p.lean*.25;
-  const dx=Math.cos(angle)*travel,dy=Math.sin(angle)*travel*.75-lift;
-  return {s,drop,lift,a,b,c,d,tx:p.x+dx-a*p.x-c*p.y,ty:p.y+dy-b*p.x-d*p.y}
+  if(active||states.some(s=>s.to!==1))raf=requestAnimationFrame(tick)
  }
- function drawHalf(i,amount){
-  if(amount<=0)return;
-  prepare(i);
-  c.save();c.clip(limits[i]);
-  const active=[];
-  for(const p of parts[i]){
-   const q=pose(p,amount);
-   if(q.s>.009)active.push({p,q})
-  }
-  // Only excavate the footprint of separated plates. Leave neighbouring artwork untouched.
-  const cut=new Path2D();
-  for(const {p} of active)cut.addPath(p.path);
-  c.save();c.clip(cut);c.drawImage(under[i],0,i?0:mid);c.restore();
-  for(const {p,q} of active){
-   c.save();c.translate(4*q.s,9*q.s);c.fillStyle='rgba(0,2,9,'+q.s*.73+')';c.fill(p.path);c.restore()
-  }
-  active.sort((a,b)=>a.q.lift-b.q.lift||a.p.y-b.p.y);
-  for(const {p,q} of active){
-   if(q.drop>.97)continue;
-   const {a,b,c:xy,d,tx,ty,s}=q;
-   c.save();c.globalAlpha=1-q.drop;c.transform(a,b,xy,d,tx,ty);
-   // Each polygon has a sheared metal edge, a lit bevel and the original deck texture on top.
-   if(s>.08){
-    const thick=2+13*s;
-    for(let j=0;j<p.points.length;j++){
-     const [x,y]=p.points[j],[u,v]=p.points[(j+1)%p.points.length];
-     if(u>=x)continue;
-     const light=(v-y)/Math.hypot(u-x,v-y);
-     c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.lineTo(u+1,v+thick);c.lineTo(x+1,y+thick);c.closePath();
-     c.fillStyle='hsl('+(i?256:208)+' 28% '+(11+light*6+p.grain*6)+'%)';c.fill()
-    }
+ function run(){if(enabled&&!raf&&!document.hidden)raf=requestAnimationFrame(tick)}
+ function update(sides,id,motion,sound){
+  const now=performance.now(),init=!states.length;
+  enabled=!!motion;
+  sides.forEach(({core,maxCore=30},side)=>{
+   const el=document.getElementById('reactor'+side),canvas=el.querySelector('canvas');
+   const s=states[side]??={side,p:colors[side],el,canvas,ctx:canvas.getContext('2d')};
+   const to=damage(core,maxCore),fresh=s.id!==id;
+   if(fresh||!enabled||s.to!==to){
+    s.from=fresh||!enabled?to:s.to;
+    s.hit=fresh||!enabled?-Infinity:now;
+    if(!fresh&&s.to!==to)sound(side,to-s.to,to===1);
+    s.id=id;s.to=to
    }
-   c.save();c.clip(p.path);
-   c.drawImage(photo,...p.bounds,...p.bounds);
-   const tilt=p.lean*2;
-   c.fillStyle=tilt>0?'rgba('+(i?'145,128,184,':'130,169,196,')+tilt*s*.36+')':'rgba(0,1,8,'+(-tilt)*s*.82+')';
-   c.fill(p.path);
-   c.strokeStyle='rgba(0,0,6,'+Math.min(1,s*3)+')';c.lineWidth=5*s;c.stroke(p.path);
-   c.restore();
-   const rim=c.createLinearGradient(p.x-42,p.y-27,p.x+42,p.y+27);
-   rim.addColorStop(0,i?'#e2d6ff':'#dcfaff');rim.addColorStop(.47,i?'#78618c':'#57718a');rim.addColorStop(1,'#0b0f17');
-   c.globalAlpha=(1-q.drop)*Math.min(.95,s*1.7);c.strokeStyle=rim;c.lineWidth=.6+1.3*s;c.stroke(p.path);
-   c.restore()
-  }
-  c.restore()
- }
- let target=[0,0],start=[0,0],shown=[0,0],match,animation=0,clock=0,chips=[];
- function paint(){
-  if(!photo.naturalWidth)return;
-  c.clearRect(0,0,W,H);
-  shown.forEach((value,i)=>drawHalf(i,value))
- }
- function frame(now){
-  const t=clamp((now-clock)/680);
-  shown=target.map((value,i)=>start[i]+(value-start[i])*smooth(t*1.35));
-  paint();
-  for(const p of chips){
-   const age=t-p.delay;if(age<0||age>.78)continue;
-   c.save();c.clip(limits[p.i]);c.translate(p.x+p.dx*age,p.y+p.dy*age+340*age*age);
-   c.rotate(p.spin*age);c.globalAlpha=1-smooth((age-.37)/.41);c.fillStyle=p.color;
-   c.beginPath();c.moveTo(0,0);c.lineTo(p.size,1);c.lineTo(-p.size*.4,p.size*.6);c.fill();c.restore()
-  }
-  animation=t<1?requestAnimationFrame(frame):0
- }
- function update(hp,id,motion){
-  const next=hp.map(damage),fresh=id!==match;
-  if(!fresh&&next.every((v,i)=>v===target[i])&&(motion||!animation))return;
-  cancelAnimationFrame(animation);animation=0;match=id;start=shown.slice();target=next;chips=[];
-  if(fresh||!motion||!photo.naturalWidth){shown=target.slice();paint();return}
-  const rand=random(245+Math.round(next[0]*100+next[1]*500));
-  next.forEach((v,i)=>{
-   if(v<=start[i])return;
-   for(const [x,y,w,h,on] of sites[i]){
-    if(v<=on)continue;
-    for(let j=0;j<24;j++)chips.push({i,x:x+(rand()-.5)*w*.55,y:y+(rand()-.5)*h*.43,dx:(rand()-.5)*290,dy:-130-rand()*156,spin:rand()*22,size:1+rand()*9,delay:rand()*.16,color:['#718697','#111a29','#d8eeff','#29394a','#ffb869'][j%5]})
-   }
+   el.setAttribute('aria-label',(side?'Enemy':'Your')+' Core, '+max(0,core)+' of '+maxCore+' HP');
+   if(s.back)draw(s,now)
   });
-  clock=performance.now();animation=requestAnimationFrame(frame)
+  if(init){
+   resize();window.addEventListener('resize',resize);
+   if(window.ResizeObserver){const observer=new ResizeObserver(resize);states.forEach(s=>observer.observe(s.el))}
+   document.addEventListener('visibilitychange',()=>{states.forEach(s=>draw(s,performance.now()));run()})
+  }
+  run()
  }
- photo.onload=paint;photo.src='arena.webp';
- return {update}
+ return {update,damage,pose,solid,chunks}
 })();
-
