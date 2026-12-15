@@ -4,26 +4,39 @@ const assets=new Map(inventory.index.map(([p,hash])=>[new URL(p,root).href,hash]
 const entry=new URL('index.html',root).href;
 const shell=[...assets.keys()].filter(url=>/\.(?:js|css|html|webmanifest|ttf)$|\/icons\/|\/lobby\/key\.webp$/.test(url));
 const total=assets.size,bytes=inventory.bytes;
-async function fetchAsset(url){
- const response=await fetch(url,{cache:'no-cache',credentials:'same-origin'});
- if(!response.ok||response.status!==200||response.redirected)throw new Error('Unavailable file');
+async function fetchAsset(url,retry=false){
+ // Use the content revision on retry when an intermediary still holds an older build.
+ const source=retry?url+'?v='+assets.get(url).slice(0,16):url;
+ const response=await fetch(source,{cache:'no-cache',credentials:'same-origin'});
+ if(!response.ok||response.status!==200||response.redirected)throw new Error('HTTP '+response.status);
  const digest=await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer());
  const hex=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
  if(hex!==assets.get(url))throw new Error('Build changed during download');
  return response
 }
 async function fill(list,cache,report=()=>{}){
- const todo=list.slice();let count=0,error=null;
- async function next(){
-  while(todo.length&&!error){
-   const url=todo.pop();
-   try{
-    if(!(await cache.match(url)))await cache.put(url,await fetchAsset(url));
-    report(++count)
-   }catch(e){error=e}
+ let pending=list.slice(),count=0;
+ for(let attempt=0;attempt<3&&pending.length;attempt++){
+  if(attempt)await new Promise(resolve=>setTimeout(resolve,650*attempt));
+  const todo=pending,missed=[];
+  let failure,consecutive=0;
+  async function next(){
+   while(todo.length&&consecutive<6){
+    const url=todo.pop();
+    try{
+     if(!(await cache.match(url)))await cache.put(url,await fetchAsset(url,attempt>0));
+     consecutive=0;report(++count)
+    }catch(e){
+     if(e.name==='QuotaExceededError')throw e;
+     consecutive++;missed.push(url);
+     failure=new Error(url.slice(root.length)+' ('+e.message+')')
+    }
+   }
   }
+  await Promise.all(Array.from({length:attempt?2:4},next));
+  pending=todo.concat(missed);
+  if(pending.length&&attempt===2)throw failure
  }
- await Promise.all(Array.from({length:4},next));if(error)throw error
 }
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(bucket);
@@ -50,7 +63,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 })()));
 let transfer;
 const listeners=new Set();
-function send(port,state,count=0){port.postMessage({state,count,total,bytes})}
+function send(port,state,count=0,detail=''){port.postMessage({state,count,total,bytes,detail})}
 self.addEventListener('message',e=>{
  const port=e.ports[0],type=e.data?.type;
  if(!port||!['download','status'].includes(type))return;
@@ -64,7 +77,7 @@ self.addEventListener('message',e=>{
    listeners.add(port);
    if(!transfer)transfer=fill([...assets.keys()],cache,n=>{for(const p of listeners)send(p,'progress',n)}).finally(()=>transfer=null);
    await transfer;send(port,'ready')
-  }catch{send(port,'error')}finally{listeners.delete(port)}
+  }catch(e){send(port,'error',0,e.message)}finally{listeners.delete(port)}
  })())
 });
 // Mobile video and audio players request byte ranges, even for locally cached media.

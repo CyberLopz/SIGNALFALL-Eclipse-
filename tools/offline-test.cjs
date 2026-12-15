@@ -19,17 +19,18 @@ const caches={
  delete:async name=>stores.delete(name),
  match:async(req,{cacheName})=>stores.get(cacheName)?.match(req)
 };
-let online=true,corrupt=false,dropAt=Infinity;
+let transient=0,online=true,corrupt=false,dropAt=Infinity;
 const self={registration:{scope:root},clients:{claim:async()=>{}},addEventListener:(name,fn)=>handlers[name]=fn};
 async function fetch(req){
- const url=key(req);
+ const url=key(req).split("?")[0];
  assert(url.startsWith(root));
  if(!online||hits.size>=dropAt)throw Error('connection lost');
  hits.set(url,1+(hits.get(url)||0));
+ if(url===root+'art/79.webp'&&!corrupt&&dropAt===Infinity&&transient++===0)throw Error('temporary interruption');
  const bytes=fs.readFileSync('dist/'+url.slice(root.length));
  return new Response(corrupt?'damaged':bytes)
 }
-vm.runInNewContext(fs.readFileSync('dist/sw.js','utf8'),{self,caches,URL,Response,fetch,crypto:require('node:crypto').webcrypto});
+vm.runInNewContext(fs.readFileSync('dist/sw.js','utf8'),{self,caches,URL,Response,fetch,setTimeout:fn=>fn(),crypto:require('node:crypto').webcrypto});
 function run(name,fields={}){
  let task;
  handlers[name]({...fields,waitUntil:p=>task=p,respondWith:p=>task=p});
@@ -55,7 +56,7 @@ function get(path,range){
  const saved=new Map(hits);
  dropAt=Infinity;
  const result=await message('download');
- assert.equal(result.state,'ready');assert.equal(hits.size,result.total);
+ assert.equal(result.state,'ready');assert.equal(transient,2);assert.equal(hits.size,result.total);
  assert.equal((await message('status')).state,'ready');
  for(const [url,count] of saved)assert.equal(hits.get(url),count,'re-downloaded '+url);
  online=false;
