@@ -63,8 +63,9 @@ function defaultProfile() {
 function save() {
   try {
     if (!onlineUser) {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(S));
-      localStorage.setItem(RECOVERY_KEY, JSON.stringify(S));
+      const serialized = JSON.stringify(S);
+      localStorage.setItem(SAVE_KEY, serialized);
+      localStorage.setItem(RECOVERY_KEY, serialized);
     }
     saveFailed = false;
   } catch (e) {
@@ -125,7 +126,7 @@ function load() {
 function questRollover() {
   PROFILE.rollover(S);
 }
-function questProgress(id, by) {
+function questProgress(id, by, deferSave=false) {
   if (PROFILE.progress(S, id, by)) {
     const q = (PROFILE.quests(S.questDate) || []).find((x) => x.id === id);
     battleQuests.push(q ? q.name : id);
@@ -133,7 +134,7 @@ function questProgress(id, by) {
     toast("Quest complete \u2014 +30 credits");
     sfx("confirm");
   }
-  save();
+  if(!deferSave)save();
   renderWallet();
 }
 function ownedCount(n, v) {
@@ -192,7 +193,10 @@ async function buyPack(product) {
 }
 async function openPack(product, packRandom) {
   try {
-    return await mutateProfile("open", { product }, packRandom);
+    const aurora = PROFILE.CORES.find(c => c.id === "aurora"), had = aurora.test(S);
+    const pulls = await mutateProfile("open", { product }, packRandom);
+    if (!had && aurora.test(S)) toast("Aurora Core unlocked • Equip it in Player Profile");
+    return pulls;
   } catch (e) {
     toast(e.message);
     return null;
@@ -571,11 +575,12 @@ function applyMusicVol() {
   const bgm = $("#bgm");
   window.refreshSpeaker?.();
   bgm.volume = S.settings.mute ? 0 : (S.settings.music / 100) * (bgmMode==="battle" ? .75 : .58);
+  if(document.querySelector('#battle-root .verdict'))bgm.volume*=.24;
   bgm.muted = !!S.settings.mute;
 }
 function sfx(name) {
   if(S.settings.mute || document.hidden || window.eclipseView) return;
-  const fx=['slice','rift','vortex','pierce','nova','shatter'].includes(name)?name:/^sig/.test(name)?'charge':/ko|lose/i.test(name)?'shatter':/hitbig|slam|core|legend/i.test(name)?'nova':/hit|bolt|beam/i.test(name)?'rift':/flip|open|draw|card/i.test(name)?'draw':/summon|deploy/i.test(name)?'deploy':/heal|clean/i.test(name)?'heal':/win/i.test(name)?'victory':/turn/i.test(name)?'turn':/confirm|rare/i.test(name)?'select':'tap';
+  const fx=['victory','defeat','slice','rift','vortex','pierce','nova','shatter'].includes(name)?name:/^sig/.test(name)?'charge':/ko|lose/i.test(name)?'shatter':/hitbig|slam|core|legend/i.test(name)?'nova':/hit|bolt|beam/i.test(name)?'rift':/flip|open|draw|card/i.test(name)?'draw':/summon|deploy/i.test(name)?'deploy':/heal|clean/i.test(name)?'heal':/win/i.test(name)?'victory':/turn/i.test(name)?'turn':/confirm|rare/i.test(name)?'select':'tap';
   const a=new Audio(AUD + fx + '.mp3');
   if (activeSounds.size >= 8) {
     const oldest = activeSounds.values().next().value;
@@ -768,6 +773,10 @@ const SCREENS = [
 ];
 let currentScreen = "title";
 function show(name) {
+  if(name!=='battle'&&document.querySelector('#battle-root .verdict')){
+    $('#battle-root').replaceChildren();$('#battle-root').classList.remove('result-mode');
+    applyMusicVol()
+  }
   if (name !== "battle") { SFCinematics.cancel(); SFBattleFX.cancel(); SFArena.cancel(); }
   if (name !== "battle" && B?.academy) {
     persistBattle(); battleToken++; battleBusy=false;
@@ -1611,7 +1620,7 @@ let engine = null,
   B = null,
   battleBusy = false,
   battleToken = 0,
-  resultFlashArmed = false, // v116: one fullscreen result flash per battle end
+  introArmed = false, // One result cue per completed battle
   dockSig = "",
   selected = null,
   mulliganSelection = new Set(),
@@ -1827,58 +1836,16 @@ function requestEndTurn() {
     renderBattle();
   } else perform({ type: "end" });
 }
-// v116 result flash: the fullscreen VICTORY / DEFEAT moment a playtester asked
-// for — the word slams in over a signal line (steady pulses on a win, decaying
-// to a flatline on a loss), then lifts to reveal the result panel beneath.
-// Presentation only; tap dismisses; skipped for reduced motion / hidden tabs.
-const RF_POINTS = {
-  win: "0,22 30,22 37,14 44,30 51,22 104,22 112,9 120,35 128,22 182,22 191,4 200,40 209,22 262,22 270,10 278,34 286,22 300,22",
-  lose: "0,22 26,22 33,9 40,35 47,22 88,22 95,14 102,30 109,22 150,22 157,18 164,26 171,22 232,22 237,16 242,28 247,22 300,22",
-  draw: "0,22 60,22 66,18 72,26 78,22 300,22",
-};
-function playResultFlash(draw, won) {
-  try {
-    if (document.hidden) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const el = $("#result-flash");
-    if (!el) return;
-    el.classList.toggle("win", !draw && won);
-    el.classList.toggle("lose", !draw && !won);
-    el.classList.toggle("draw", draw);
-    const word = draw ? "DRAW" : won ? "VICTORY" : "DEFEAT";
-    $("#rf-word").innerHTML = word.split("").map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join("");
-    const pc = $("#rf-particles");
-    if (pc) {
-      pc.innerHTML = "";
-      const shards = draw ? 10 : 26;
-      for (let i = 0; i < shards; i++) {
-        const sp = document.createElement("span");
-        sp.className = "rf-shard";
-        sp.style.left = (6 + Math.random() * 88) + "%";
-        sp.style.setProperty("--dx", Math.round(-46 + Math.random() * 92) + "px");
-        sp.style.setProperty("--rot", Math.round(-160 + Math.random() * 320) + "deg");
-        const sz = (4 + Math.random() * 6).toFixed(1);
-        sp.style.width = sz + "px";
-        sp.style.height = sz + "px";
-        sp.style.animationDelay = (0.1 + Math.random() * 0.3 + (i >= 16 ? 0.35 : 0)).toFixed(2) + "s";
-        pc.appendChild(sp);
-      }
+let endAudio;
+function scoreMatch(outcome){
+  if(document.hidden||S.settings.mute)return;
+  sfx(outcome===0?'victory':outcome===1?'defeat':'turn');
+  try{
+    if(window.AudioContext){
+      endAudio??=new AudioContext();
+      Verdict.chord(endAudio,endAudio.destination,outcome,S.settings.sfx/100)
     }
-    $("#rf-sub").textContent = draw ? "The network reached its round limit." : won ? "The enemy Core goes dark." : "Your Core flatlines.";
-    $("#rf-poly").setAttribute("points", RF_POINTS[draw ? "draw" : won ? "win" : "lose"]);
-    el.classList.remove("hidden", "out", "play");
-    void el.offsetWidth; // restart the CSS animations
-    el.classList.add("play");
-    let done = false;
-    const dismiss = () => {
-      if (done) return;
-      done = true;
-      el.classList.add("out");
-      setTimeout(() => { el.classList.add("hidden"); el.classList.remove("play", "out"); const pc2 = $("#rf-particles"); if (pc2) pc2.innerHTML = ""; }, 280);
-    };
-    el.addEventListener("pointerdown", dismiss, { once: true });
-    setTimeout(dismiss, 2300);
-  } catch { /* presentation only — never break the result screen */ }
+  }catch{} // The recorded cue also works without Web Audio.
 }
 function renderBattle() {
   requestAnimationFrame(() => kickVideos());
@@ -1911,15 +1878,28 @@ function renderBattle() {
   if (B.over) {
     const draw = B.winner === -1,
       won = B.winner === meIndex;
-    if (resultFlashArmed) { resultFlashArmed = false; playResultFlash(draw, won); }
-    const st = B.stats, foeLabel = networkMatch?.kind === "p2p" ? esc(p2p?.foeName || "RIVAL") : "RIVAL";
-    const statsHTML = st ? `<div class="result-stats"><div class="rs-head"><span>MATCH SUMMARY</span><span>YOU</span><span>${foeLabel}</span></div>${[["Creature damage", "dmg"], ["Core damage", "core"], ["Healing", "heal"], ["Shield absorbed", "absorbed"]].map(([label, k]) => `<div class="rs-row"><span>${label}</span><b>${st[meIndex][k]}</b><b>${st[1 - meIndex][k]}</b></div>`).join("")}<p class="rs-foot">${B.sides[meIndex].turn} turn${B.sides[meIndex].turn===1?"":"s"} · ${B.sides[meIndex].signal} Signal left · ${B.sides[meIndex].hand.length} in hand</p></div>` : "";
+    const intro=introArmed||!root.querySelector('.verdict');
+    introArmed=false;
+    const foeLabel = networkMatch?.kind==='p2p'?p2p?.foeName:B.sides[1-meIndex].name;
     const canReplay = !networkMatch && !B.campaignNode && !B.trialDeck && !B.tutorial && B.playerCards?.length;
     const canRematch = networkMatch?.kind === "p2p" && p2p && !p2pDead;
     const rematchBtn = canRematch ? `<button class="m-btn${p2p.rematchOffered && !p2p.rematchWant ? " primary" : ""}" id="r-rematch" ${p2p.rematchWant ? "disabled" : ""}>${p2p.rematchWant ? (p2p.rematchOffered ? "Starting rematch\u2026" : "Rematch requested \u2014 waiting for your friend\u2026") : p2p.rematchOffered ? esc(p2p.foeName || "Your friend") + " wants a rematch \u2014 tap to accept" : "Rematch friend"}</button>` : "";
     const canEdit = !!S.activeCustomDeckId && !B.campaignNode && !B.trialDeck && !B.tutorial;
-    root.innerHTML = `<div class="result-box panel"><h2 class="${won ? "win" : "lose"}">${draw ? "DRAW" : won ? "VICTORY" : "DEFEAT"}</h2><p>${draw ? "The network reached its round limit." : won ? "The enemy Core goes dark." : "Your Core flatlines. Recompile and try again."}</p>${rewardLineHTML()}${B.trialDeck && won ? "<p>Starter unlocked: " + esc(SF_DECKS[B.trialDeck].name) + "</p>" : ""}${statsHTML}${B.campaignNode ? '<button class="m-btn primary" id="r-campaign">Continue recovery run</button>' : ""}${canReplay ? '<button class="m-btn primary" id="r-again">Play again</button>' : ""}${rematchBtn}${lastReport && !B.tutorial ? '<button class="m-btn" id="r-report">Report a problem</button>' : ""}${canEdit ? '<button class="m-btn" id="r-edit">Edit this deck</button>' : ""}<button class="m-btn" id="r-home">Home</button>${nextUnlockResultsHTML()}<details><summary>Battle record</summary><div class="result-log">${B.log.map((l) => `<p>${l}</p>`).join("")}</div></details></div>`;
-    $("#r-home").onclick = () => show("title");
+    const mode=B.campaignNode?'Network Recovery':B.trialDeck?'Faction Trial':B.tutorial?'Training match':networkMatch?'Friend duel':'Quick Battle';
+    const btn=(id,label)=>'<button id="r-'+id+'">'+label+'</button>';
+    const primary=B.campaignNode?btn('campaign','Continue recovery'):canReplay?btn('again',won?'Play again':'Try again'):
+      rematchBtn||btn('home','Return home');
+    const extra=(lastReport&&!B.tutorial?btn('report','Report a problem'):'')+(canEdit?btn('edit','Edit this deck'):'');
+    const bd=networkMatch?networkReward:lastReward;
+    const earned=(networkMatch?.kind==='p2p'?lastReward:bd)?.cores;
+    const credits=networkMatch?.kind==='p2p'||!bd?0:(bd.total||0)+(bd.quests?.length||0)*30;
+    const summary=B.trialDeck&&won?'Unlocked · '+SF_DECKS[B.trialDeck].name:
+      earned?.length?'Core unlocked · '+earned.join(' + '):bd?.packs?'+'+bd.packs+' booster pack'+(bd.packs===1?'':'s'):bd?.unlocks?.[0]?'Unlocked · '+bd.unlocks[0]:'';
+    const details=rewardLineHTML()+(earned?.length?'<div class="vr-extra"><button data-next-profile>View Core showcase</button></div>':'')+nextUnlockResultsHTML()+(extra?'<div class="vr-extra">'+extra+'</div>':'');
+    Verdict.show(root,{b:B,me:meIndex,mode,opponent:foeLabel,primary,home:primary.includes('id="r-home"')?'':btn('home','Home'),
+      summary,details,reward:credits?'+'+credits:'',intro,motion:!SFUI.prefs.motion});
+    if(intro){scoreMatch(draw?-1:won?0:1);haptic(draw?40:won?[40,65,110]:[155,70,40]);applyMusicVol()}
+    $("#r-home").onclick = () => {show("title");playTab()};
     if ($("#r-campaign")) $("#r-campaign").onclick = () => show("campaign");
     if ($("#r-again")) $("#r-again").onclick = () => startBattle(B.playerCards.slice(), B.aiDeckId);
     if ($("#r-rematch")) $("#r-rematch").onclick = requestRematch;
@@ -2388,7 +2368,7 @@ function rewardLineHTML() {
 function applyLocalEvents(events, actor, a) {
   if (B.academy) {SFAcademy.after(engine,a,events);persistBattle();return;}
   for (const e of events)
-    if (e.type === "quest" && e.actor === 0) questProgress(e.id, e.by || 1);
+    if (e.type === "quest" && e.actor === 0) questProgress(e.id, e.by || 1, !onlineUser && networkMatch?.kind !== "p2p");
   if (B.tutorial && actor === 0) {
     B.lesson ||= {};
     B.lesson[a.type] = true;
@@ -2518,10 +2498,6 @@ async function perform(a, { actor = meIndex, ai = false, remote = false, hash = 
     // This call begins synchronously inside the tap handler for local Legendary attacks.
     await playEvents(events, origin);
     if (token !== battleToken) return;
-    if (B.over) {
-      sfx(B.winner === meIndex ? "win" : "lose");
-      haptic(B.winner === meIndex ? [40, 45, 40, 45, 40, 45, 140] : B.winner === -1 ? 40 : [170, 60, 45]);
-    }
   } catch (e) {
     if (matchLog) matchLog.actions.length = logMark;
     if (token !== battleToken) return;
@@ -2577,7 +2553,7 @@ async function startBattle(playerCards, aiDeckId, opts = {}) {
     toast(errors.join(" "));
     return;
   }
-  resultFlashArmed = true;
+  introArmed = true;
   if (S.battle && !opts.resume && !confirm("Replace your unfinished battle?"))
     return;
   battleToken++;
@@ -2642,7 +2618,7 @@ async function startBattle(playerCards, aiDeckId, opts = {}) {
 async function resumeBattle() {
   try {
     battleToken++;
-    resultFlashArmed = true;
+    introArmed = true;
     battleBusy = false;
     selected = null;
     if (networkMatch) {
@@ -3648,6 +3624,37 @@ function deckPerfHTML() {
   const modeName = { ai: "AI", campaign: "Campaign", friend: "Friend duels", server: "Server" };
   return `<div class="panel pf-sec"><h3>DECK PERFORMANCE</h3>${groups.map((g) => `<div class="dp-group"><div class="dp-head"><b>${esc(g.name)}</b><span>${rec(g.total)}${pct(g.total)}</span></div><div class="dp-sub">${Object.entries(g.modes).map(([m, r]) => `${modeName[m] || esc(m)} ${rec(r)}`).join(" · ")}</div><div class="dp-sub">${Object.entries(g.vs).sort().map(([f, r]) => `vs ${esc(f)} ${rec(r)}`).join(" · ")}</div></div>`).join("")}<p class="fineprint">From your recorded match history (last 20 kept). Win rates appear at 10+ matches with a deck — small samples swing wildly and prove nothing about balance.</p></div>`;
 }
+function mountCoreShowcase(root) {
+  const styles=PROFILE.CORES, equipped=styles.find(c=>c.id===identityOf().core&&c.test(S)) || styles[0];
+  const box=root.querySelector(".core-gallery");
+  const unlocked=styles.filter(c=>c.test(S)).length;
+  box.innerHTML=`<div class="core-display"></div><div class="core-selector">
+    <div class="core-caption">Core collection <span>${unlocked} / ${styles.length}</span></div>
+    <div class="core-choices">${styles.map(c=>`<button type="button" data-finish="${c.id}" aria-label="Preview ${c.name}, ${c===equipped?'equipped':c.test(S)?'unlocked':c.rule}" class="${c===equipped?'worn':''}">
+    <canvas aria-hidden="true"></canvas><b>${c.name}</b>${c===equipped?'<i>✓</i>':c.test(S)?'':'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2M3 7h10v8H3Z" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>'}</button>`).join("")}</div></div>`;
+  const display=box.querySelector(".core-display"), buttons=box.querySelectorAll("[data-finish]");
+  function select(c) {
+    const on=c===equipped, ready=c.test(S);
+    buttons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.finish===c.id)));
+    display.innerHTML=`<canvas aria-hidden="true"></canvas><div aria-live="polite">
+      <small>${on?'Equipped Core':ready?'Core preview':'Locked Core'}</small><h3>${c.name}</h3>
+      ${on?'<p>On display and active in battle</p>':ready?'<button type="button">Equip Core</button>':
+      `<p>${c.rule} · ${c.cur(S)} / ${c.goal}</p><progress value="${c.cur(S)}" max="${c.goal}" aria-label="${c.rule}"></progress>`}
+      </div>`;
+    Cores.preview(display.querySelector("canvas"),c.id,!SFUI.prefs.motion);
+    if(ready&&!on)display.querySelector("button").onclick=async()=>{
+      if(await setIdentityUI({core:c.id})){
+        root.querySelector(".core-choices .worn")?.focus({preventScroll:true});
+        toast(c.name+" Core equipped")
+      }
+    }
+  }
+  buttons.forEach((button,i)=>{
+    Cores.preview(button.querySelector("canvas"),styles[i].id);
+    button.onclick=()=>select(styles[i])
+  });
+  select(equipped);
+}
 function renderProfile() {
   PROFILE.evaluate(S);
   const idn = identityOf();
@@ -3655,7 +3662,7 @@ function renderProfile() {
   if (!idn.name) {
     const standards = PROFILE.AVATARS.filter((a) => a.test(S));
     root.innerHTML = `<div class="panel pf-create"><h3>CREATE YOUR PROFILE</h3>
-      <p class="fineprint">Pick a username and a starting avatar. More avatars, border frames and titles unlock as you play \u2014 winning battles, clearing the story, pulling rare cards. The rarest cosmetics are animated.</p>
+      <p class="fineprint">Pick a username and a starting avatar. More avatars, Cores, border frames and titles unlock as you play \u2014 winning battles, clearing the story, pulling rare cards. The rarest cosmetics are animated.</p>
       <label class="pf-label">USERNAME<input id="pf-name" maxlength="20" autocomplete="off" placeholder="e.g. SignalRunner"></label>
       <div class="cos-grid">${standards.map((a) => `<button class="cos-tile ${a.id === pfCreateAvatar ? "equipped" : ""}" data-create-avatar="${a.id}">${avatarHTML(a, "standard", 56)}<b>${esc(a.name)}</b></button>`).join("")}</div>
       <button class="m-btn primary" id="pf-create">CREATE PROFILE</button></div>`;
@@ -3678,6 +3685,7 @@ function renderProfile() {
     .sort((x, y) => rarityRank[x.r] - rarityRank[y.r] || x.name.localeCompare(y.name));
   root.innerHTML = `
   <div class="panel pf-head">${avatarHTML(a, idn.frame, 96)}<div class="pf-head-text"><h3>${esc(idn.name)}</h3><p class="pf-title">${esc(titleDef ? titleDef.name : "OPERATOR")}</p><p class="fineprint">${S.wins} W \u2014 ${S.losses} L \u2014 ${S.draws || 0} D \u00b7 ${S.matchesPlayed} matches</p><p class="fineprint">\u{1F3C6} ${pts} achievement points \u00b7 ${achN}/${PROFILE.ACHIEVEMENTS.length} unlocked</p></div></div>
+  <section class="core-gallery" aria-label="Core showcase"></section>
 ${nextUnlockHTML()}
   <div class="panel pf-sec"><h3>USERNAME</h3><div class="pf-rename"><input id="pf-rename" maxlength="20" value="${esc(idn.name)}"><button class="m-btn" id="pf-rename-btn">SAVE</button></div></div>
   <div class="panel pf-sec"><h3>SHOWCASE \u2014 TOP 3 FAVORITES</h3>
@@ -3711,6 +3719,7 @@ ${nextUnlockHTML()}
     }).join("")}</div>
   <div class="panel pf-sec"><h3>RECENT MATCHES</h3>${(S.matchHistory || []).length ? (S.matchHistory || []).slice(0, 10).map((h, i) => `<div class="mh-row"><b class="mh-${h.result}">${h.result}</b><span>${esc(h.foe)}${h.foeFaction ? " · " + esc(h.foeFaction) : ""}<small>${esc(h.myFaction)} · ${h.turns} turns · ${new Date(h.at).toLocaleDateString()}</small></span><button class="mini-btn" data-report="${i}">REPORT</button></div>`).join("") : '<p class="fineprint">No matches recorded yet. Finished matches land here with their statistics and a one-tap problem report.</p>'}<p class="fineprint">Developer: <a href="replay.html" target="_blank" rel="noopener">match replay tool</a> — import a report and step through it.</p></div>${deckPerfHTML()}${deckStatsHTML()}`;
   root.querySelectorAll("[data-report]").forEach((b) => (b.onclick = () => exportMatchReport((S.matchHistory || [])[+b.dataset.report])));
+  mountCoreShowcase(root);
   $("#pf-rename-btn").onclick = () => setIdentityUI({ name: $("#pf-rename").value });
   root.querySelectorAll("[data-fav-slot]").forEach((el) => (el.onclick = () => { pfFavSlot = +el.dataset.favSlot; renderProfile(); }));
   root.querySelectorAll("[data-fav-clear]").forEach((b) => (b.onclick = (e) => {

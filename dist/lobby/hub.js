@@ -22,7 +22,7 @@ function openEclipse(mode,practice){
  clearTimeout(pollTimer);$('#bgm').pause();activeSounds.forEach(a=>a.pause());
  const frame=document.createElement('iframe');frame.id='playfield';frame.title='Eclipse battle';frame.allow='autoplay; fullscreen';
  window.eclipseView={
-  mode,profileName:identityOf().name||'Relay',avatar:avatarDef(identityOf().avatar).n,
+  mode,core:PROFILE.CORES.find(c=>c.id===identityOf().core&&c.test(S))?.id||'relay',profileName:identityOf().name||'Relay',avatar:avatarDef(identityOf().avatar).n,
   prints:Object.fromEntries([...SF_CARDS,SF_SECRET].map(d=>[d.n,mode==='draft'?'std':Archive.finish(d.n)])),
   academy:practice?SFAcademy:null,engine:practice|| (mode==='career'?engine:mode==='draft'?Archive.match():null),stage:Archive.stage(),deck:S.chosenDeck||'bulwark',
   settings:{...S.settings,motion:!SFUI.prefs.motion},
@@ -47,7 +47,7 @@ function openEclipse(mode,practice){
    S.settings.music=p.music;S.settings.sfx=p.fx;S.settings.cine=p.movies;S.settings.mute=!p.sound;S.settings.speed=p.speed;
    SFUI.set('motion',!p.motion);save();applyMusicVol()
   },
-  leave(result=false){
+  leave(result=false,homeOnly=false){
    if(mode==='career')persistBattle();frame.remove();document.body.classList.remove('playing');$('#app').inert=false;
    window.eclipseView=null;
    if(practice){
@@ -60,7 +60,7 @@ function openEclipse(mode,practice){
    if(result&&mode==='career'&&B?.over){show('battle');battleBusy=false;renderBattle();setMusic('menu')}
    else{show('title');playTab()}
    $('#bgm').play().catch(()=>{});
-   if(mode==='draft')Archive.draft();
+   if(mode==='draft'&&!homeOnly)Archive.draft();
   }
  };
  if(mode==='career')currentScreen='eclipse';

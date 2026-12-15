@@ -9,7 +9,7 @@ const pulse=(()=>{
     audio.play('shatter',pos,dead?.72:1.22-Math.min(loss,.8)*.46,dead?.97:.52);
     audio.play('break',pos,.78,dead?.72:.38)
    }else audio.play('heal',pos,1.32,.36)
-  })
+  },bridge?.core)
  }
  function sync(){
   const levels=B.sides.map(s=>level(30*s.core/(s.maxCore||30)));

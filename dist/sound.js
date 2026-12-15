@@ -2,18 +2,18 @@
 const audio=(()=>{
  let ctx,mix,music,fx,duck,tracks={},live=false;
  const layers={};
- let level=0;
+ let level=0,ended=false;
  function danger(next){
   const changed=next>level;level=next;
   if(!ctx)return;
-  if(changed&&level>=2)play('siren',0,level===3?1.15:1,.54);
+  if(!ended&&changed&&level>=2)play('siren',0,level===3?1.15:1,.54);
   for(const [k,g] of Object.entries(layers))g.gain.setTargetAtTime(k==='peril'?(level>=2?.65:0):(level>=3?.7:0),ctx.currentTime,.16);
  }
  const names='tap draw select heal turn deploy strike blast break rush charge victory defeat deny magic collapse rift vortex pierce shatter nova slice critical peril siren fracture implode dice-hit dice-lock'.split(' ');
  const files=Object.fromEntries(names.map(n=>[n,fetch('audio/'+n+'.mp3').then(r=>r.arrayBuffer()).catch(()=>null)]));
  function volumes(){
   if(!ctx)return;
-  for(const [node,v] of [[mix,prefs.sound?1:0],[music,prefs.music*.0072],[fx,prefs.fx*.0125]])node.gain.setTargetAtTime(v,ctx.currentTime,.035);
+  for(const [node,v] of [[mix,prefs.sound?1:0],[music,ended?0:prefs.music*.0072],[fx,prefs.fx*.0125]])node.gain.setTargetAtTime(v,ctx.currentTime,.035);
  }
  function start(){
   if(ctx){if(ctx.state==='suspended')ctx.resume().catch(()=>{});return}
@@ -50,5 +50,12 @@ const audio=(()=>{
  }
  window.addEventListener('pointerdown',start,true);window.addEventListener('keydown',start,true);
  document.addEventListener('visibilitychange',()=>{if(ctx)(document.hidden?ctx.suspend():ctx.resume()).catch(()=>{})});
- return {play,volumes,start,danger}
+ function result(winner,playOnce=true){
+  ended=true;danger(0);volumes();
+  if(!playOnce||!ctx||!prefs.sound)return;
+  play(winner===0?'victory':winner===1?'defeat':'turn',0,1,.86);
+  try{Verdict.chord(ctx,fx,winner)}catch{}
+ }
+ function resumeBattle(){ended=false;volumes()}
+ return {play,volumes,start,danger,result,resumeBattle}
 })();

@@ -79,6 +79,50 @@ const Cores=(()=>{
   ['#061447','#0a399d','#007bff','#00dcff','#81ffff','#f4ffff'],
   ['#1d063e','#471791','#9837ff','#f04eff','#ffb4fc','#fff7ff']
  ];
+ // The same crystal, damage cells and hit area serve all finishes. Only the
+ // optics and the cached metalwork change. Preview canvases never enter combat.
+ const finishes={
+  relay:colors[0],
+  ember:['#390524','#8c1233','#fa3422','#ff8019','#ffe696','#ffffe8'],
+  aurora:['#041e3f','#055862','#00bf92','#2dffb3','#aaffeb','#f0fff8'],
+  rift:['#10083c','#361599','#4c3bff','#8a77ff','#d4ceff','#f5f5ff'],
+  lotus:['#430e40','#8d154a','#ef1980','#ff6fa8','#ffd8e7','#fffbfa'],
+  corona:['#43220a','#9e5214','#ed9911','#ffd43a','#fff2a7','#fffffc']
+ };
+ // Cut and polish each surround once, behind the crystal.
+ function filigree(ctx,p){
+  if(p===colors[0]||p===colors[1])return;
+  ctx.save();ctx.translate(0,-5);
+  const index=Object.values(finishes).indexOf(p);
+  const count=[0,8,6,4,10,24][index];
+  for(let j=0;j<count;j++){
+   ctx.save();ctx.rotate(j*TAU/count);
+   const bevel=index===1||index===5?'#ffe19a':'#c3f5ff';
+   const inlay=grad(ctx.createLinearGradient(-9,-78,9,-67),p[0],p[3],p[5],p[2],p[0]);
+   if(index===1){
+    poly(ctx,[[-13,-61],[-10,-77],[12,-93],[3,-72],[11,-63],[0,-54]],inlay,bevel,1);
+    poly(ctx,[[-10,-73],[9,-89],[-1,-69],[-6,-61]],p[1],p[3]);
+   }else if(index===2){
+    for(const side of [-1,1]){
+     ctx.save();ctx.scale(side,1);
+     poly(ctx,[[0,-59],[4,-78],[28,-90],[19,-72]],inlay,bevel,1.2);
+     poly(ctx,[[0,-59],[8,-75],[24,-87]],p[1]);ctx.restore()
+    }
+   }else if(index===3){
+    poly(ctx,[[-44,-61],[-31,-76],[31,-76],[44,-61],[25,-67],[-25,-67]],inlay,p[4],1.4);
+    poly(ctx,[[0,-98],[14,-74],[0,-57],[-14,-74]],p[0],bevel,1.6);
+    poly(ctx,[[0,-91],[8,-74],[0,-64],[-8,-74]],inlay,p[3])
+   }else if(index===4){
+    poly(ctx,[[0,-94],[13,-78],[11,-65],[0,-57],[-11,-65],[-13,-78]],inlay,bevel,1);
+    poly(ctx,[[0,-89],[0,-59],[-8,-72]],p[1],p[4])
+   }else{
+    poly(ctx,[[-7,-66],[0,j%3?-81:-100],[7,-66],[0,-58]],inlay,bevel,1);
+    if(!(j%3))poly(ctx,[[0,-90],[4,-68],[0,-62]],p[1])
+   }
+   ctx.restore()
+  }
+  ctx.restore()
+ }
  function grad(g,...stops){
   stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s));return g
  }
@@ -128,6 +172,7 @@ const Cores=(()=>{
     const a=i*TAU/84;
     arc(66,-5,1,a,a+.012,i%7===0?'#ffedc8':p[4]+'88',i%7===0?5:1.5)
    }
+   filigree(ctx,p);
    light(ctx,0,44,59,p[3],.9,.35);
    return
   }
@@ -305,6 +350,7 @@ const Cores=(()=>{
   raf=0;
   if(!enabled||document.hidden)return;
   const active=states.some(s=>now-s.hit<920);
+  if(document.body?.classList.contains('showing-verdict')||document.getElementById('movie')?.hidden===false){raf=requestAnimationFrame(tick);return}
   if(now-last>(active?12:30)){
    last=now;
    for(const s of states)if(!s.still)draw(s,now)
@@ -312,12 +358,13 @@ const Cores=(()=>{
   if(active||states.some(s=>s.to!==1))raf=requestAnimationFrame(tick)
  }
  function run(){if(enabled&&!raf&&!document.hidden)raf=requestAnimationFrame(tick)}
- function update(sides,id,motion,sound){
+ function update(sides,id,motion,sound,finish){
   const now=performance.now(),init=!states.length;
   enabled=!!motion;
   sides.forEach(({core,maxCore=30},side)=>{
    const el=document.getElementById('reactor'+side),canvas=el.querySelector('canvas');
-   const s=states[side]??={side,p:colors[side],el,canvas,ctx:canvas.getContext('2d')};
+   const p=side?colors[1]:Object.hasOwn(finishes,finish)?finishes[finish]:colors[0];
+   const s=states[side]??={side,p,el,canvas,ctx:canvas.getContext('2d')};
    const to=damage(core,maxCore),fresh=s.id!==id;
    if(fresh||!enabled||s.to!==to){
     s.from=fresh||!enabled?to:s.to;
@@ -326,7 +373,7 @@ const Cores=(()=>{
     s.id=id;s.to=to
    }
    el.setAttribute('aria-label',(side?'Enemy':'Your')+' Core, '+max(0,core)+' of '+maxCore+' HP');
-   if(s.back)draw(s,now)
+   if(s.back&&(fresh||s.hit===now||!enabled))draw(s,now)
   });
   if(init){
    resize();window.addEventListener('resize',resize);
@@ -335,5 +382,23 @@ const Cores=(()=>{
   }
   run()
  }
- return {update,damage,pose,solid,chunks}
+ function preview(canvas,id,animate=false){
+  const p=Object.hasOwn(finishes,id)?finishes[id]:colors[0],size=animate?520:224;
+  canvas.width=canvas.height=size;
+  const s={side:0,p,ctx:canvas.getContext('2d'),canvas,back:layer(size,p,false),front:layer(size,p,true),from:0,to:0,hit:-Infinity};
+  draw(s,0);
+  if(!animate)return;
+  let last=0;
+  function paint(now){
+   if(!canvas.isConnected||canvas.closest('.hidden'))return;
+   if(now-last>45){
+    const r=canvas.getBoundingClientRect();
+    if(r.bottom>0&&r.top<innerHeight)draw(s,now);
+    last=now
+   }
+   requestAnimationFrame(paint)
+  }
+  requestAnimationFrame(paint)
+ }
+ return {update,damage,pose,solid,chunks,preview}
 })();

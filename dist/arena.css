@@ -107,7 +107,7 @@ label{display:flex;align-items:center;gap:1em;justify-content:space-between;marg
  #enemyhand{top:6.2%;transform:translate(-50%,-23%);width:10vw;height:13.5vw;z-index:0}
  .foe{--t:31%}.ally{--t:60%}
  .slot{width:min(25.6vw,15dvh);height:min(34.5vw,20.2dvh)}.line{gap:3vw}.pilot{left:3%;font-size:min(2.6vw,1.46dvh)}.bust{width:5.1em;height:5.7em}.meta{padding:.3em 1.1em .45em 2.3em;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:1.2em}
- .pilotname{font-size:1.35em}.hp,.funds{grid-column:span 2}.life{font-size:1.2em}.funds{font-size:1.24em}.foe .pilot,.foe .stack{top:14.8%}.ally .pilot,.ally .stack{top:75.6%}
+ .pilotname{font-size:1.35em}.hp,.funds{grid-column:span 2}.life{font-size:1.2em}.funds{font-size:1.24em}.foe .pilot,.foe .stack{top:var(--foe-rail)}.ally .pilot,.ally .stack{top:var(--ally-rail)}
  .stack{width:8.9vw;height:11.5vw;right:5%}.stack b{font-size:3.3vw}
  .turn{font-size:3.1vw;right:2%}.history{font-size:2.8vw;padding:.65em;left:2%}
  #hand{width:min(18vw,10.4dvh);height:min(25vw,14.4dvh);bottom:6.7%}
@@ -177,14 +177,17 @@ label{display:flex;align-items:center;gap:1em;justify-content:space-between;marg
 @media(min-aspect-ratio:4/5) and (max-aspect-ratio:6/5){
  #hand:has(.held:nth-child(5)){left:45%}
 }
+/* Each compact layout shares the same Core column and anchors to the two HUD rows. */
 @media(max-aspect-ratio:4/5){
- #reactor1{top:15.6%;left:56%;--diam:min(15vw,8.4dvh)}
- .drill #reactor1{top:20%;left:58%;--diam:min(14vw,8dvh)}
- #reactor0{top:75%;left:65%;--diam:min(15vw,8.4dvh)}
+ #arena{--foe-rail:14.8%;--ally-rail:75.6%}
+ .drill #arena{--foe-rail:20%}
+ #reactor0,#reactor1,.drill #reactor1{left:69%;--diam:min(15vw,7.8dvh)}
+ #reactor1,.drill #reactor1{top:var(--foe-rail)}
+ #reactor0{top:var(--ally-rail)}
+ #enemyhand{width:min(10vw,6dvh);height:min(13.5vw,8dvh);top:5.8%}
 }
-
-@media(min-aspect-ratio:1/2) and (max-aspect-ratio:4/5){
- #reactor1{left:78%;top:14.5%;--diam:7.8dvh}
- .drill #reactor1{left:58%;top:20%;--diam:7.8dvh}
- #reactor0{left:66%;top:75.4%;--diam:7.6dvh}
+@media(max-height:600px) and (orientation:landscape){
+ #reactor0,#reactor1,.drill #reactor1{left:77.6%;--diam:min(9vw,17dvh)}
+ #reactor1,.drill #reactor1{top:28.35%}
+ #reactor0{top:63%}
 }

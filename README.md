@@ -10,6 +10,12 @@ Open [Training Academy](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/?learn=
 
 [How to Play](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/?learn=guide) includes a practice strike, card examples and a searchable keyword list. Open the book during a local match to pause the AI and review a rule.
 
+## Core collection and match results
+
+Open **Player profile → Core collection** to preview a finish. Choose **Equip Core** to display it on your profile and in the Eclipse arena. Relay is available immediately. Earn Ember with your first recorded win, Aurora by opening five packs across any sets, Rift at ten recorded matches, Lotus by completing Network Recovery and Corona with 25 recorded wins. Existing profile totals count. Free Play and Gauntlet have a separate record. Finishes do not change stats or hit areas.
+
+Choose **Match details** after a duel to compare both pilots, review the battle log and see any rewards. Run `node tools/verdict-test.cjs` to check outcome text, unlocks and old saves.
+
 ## Install on a phone
 
 1. Open the play link directly in **Safari on iPhone** or **Chrome on Android**.
@@ -38,7 +44,7 @@ Free Play has its own eclipse2- save and unrestricted Deck Lab. With no suspende
 
 ## Controls
 
-Drag to deploy or attack. When the rival has no defenders, drag a ready creature onto the violet crystal, or select your attacker and tap the crystal. The enemy portrait remains a shortcut. Tap your cyan Core to inspect your status. Tap a card to show actions and target predictions. Use the info button or right-click to inspect a card. Select the enlarged card to flip it. E ends a turn, Escape cancels targeting and number keys select cards. Settings control music, effects, cinematics, animation and AI speed.
+Drag to deploy or attack. When the rival has no defenders, drag a ready creature onto the violet crystal, or select your attacker and tap the crystal. The enemy portrait remains a shortcut. Tap your Core to inspect your status. Tap a card to show actions and target predictions. Use the info button or right-click to inspect a card. Select the enlarged card to flip it. E ends a turn, Escape cancels targeting and number keys select cards. Settings control music, effects, cinematics, animation and AI speed.
 
 ## Assets and checks
 

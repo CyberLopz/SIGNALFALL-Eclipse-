@@ -1,0 +1,36 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+require('../dist/cards.js');
+const P=require('../dist/lobby/profile.js');
+const {describe}=vm.runInNewContext(fs.readFileSync('dist/verdict.js','utf8')+'\nVerdict');
+const line=(winner,a,b,me=0,log=[])=>describe({winner,sides:[{core:a},{core:b}],log},me);
+assert.match(line(0,1,-5),/One Core HP/);
+assert.match(line(0,1,-5,1),/held at 1 HP/);
+assert.match(line(1,0,30,1),/full power/);
+assert.match(line(1,0,30),/dark/);
+assert.match(line(1,16,18,0,['Relay conceded.']),/You conceded/);
+assert.match(line(-1,-2,0),/Both Cores/);
+assert.match(line(-1,7,8),/round limit/);
+const p=P.fresh();
+assert.equal(p.identity.core,'relay');
+assert.throws(()=>P.setIdentity(p,{core:'corona'}),/locked/);
+assert.throws(()=>P.setIdentity(p,{core:'missing'}),/Unknown/);
+delete p.identity.core;
+assert.equal(P.migrate(p).identity.core,'relay');
+p.identity.core='lotus';
+assert.equal(P.migrate(p).identity.core,'relay');
+p.matchesPlayed=9;
+const first=P.result(p,{won:true});
+assert.deepEqual(first.cores,['Ember','Rift']);
+assert.equal(P.result(p,{won:true}).cores,undefined);
+P.setIdentity(p,{core:'ember'});
+assert.equal(P.migrate(p).identity.core,'ember');
+p.packsOpened=2;p.packsOpenedFt=1;p.packsOpenedRw=2;
+p.campaignClears=1;p.wins=25;
+const funds=p.credits;
+for(const style of P.CORES){
+ P.setIdentity(p,{core:style.id});
+ assert.equal(P.migrate(p).identity.core,style.id)
+}
+assert.equal(p.credits,funds);
+console.log('Verified win, loss, draw and concession text, simultaneous Core rewards, all six styles, locked equipment and save migration.');
