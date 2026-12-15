@@ -17,14 +17,14 @@ const playTab=()=>document.querySelector('[data-lobby-panel=play]').click();
 $('#btn-home').onclick=()=>{home();playTab()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&currentScreen==='title'&&!document.querySelector('.modal:not(.hidden)'))playTab()});
 document.addEventListener('click',e=>{if(currentScreen==='title'&&e.target.closest('button')&&!window.eclipseView)sfx('tap')},true);
-function openEclipse(mode){
+function openEclipse(mode,practice){
  if(window.eclipseView)return;
  clearTimeout(pollTimer);$('#bgm').pause();activeSounds.forEach(a=>a.pause());
  const frame=document.createElement('iframe');frame.id='playfield';frame.title='Eclipse battle';frame.allow='autoplay; fullscreen';
  window.eclipseView={
   mode,profileName:identityOf().name||'Relay',avatar:avatarDef(identityOf().avatar).n,
   prints:Object.fromEntries([...SF_CARDS,SF_SECRET].map(d=>[d.n,mode==='draft'?'std':Archive.finish(d.n)])),
-  engine:mode==='career'?engine:mode==='draft'?Archive.match():null,stage:Archive.stage(),deck:S.chosenDeck||'bulwark',
+  academy:practice?SFAcademy:null,engine:practice|| (mode==='career'?engine:mode==='draft'?Archive.match():null),stage:Archive.stage(),deck:S.chosenDeck||'bulwark',
   settings:{...S.settings,motion:!SFUI.prefs.motion},
   saveInitiative(){
    if(mode!=='career')return;
@@ -32,6 +32,11 @@ function openEclipse(mode){
    persistBattle()
   },
   commit(actor,action,result,n){
+   if(practice){
+    SFAcademy.after(this.engine,action,result.events);
+    SFAcademy.persist(this.engine.snapshot());
+    return
+   }
    if(actor===0&&action.type==='play'&&mode!=='draft')Archive.play(n);
    if(mode==='draft')return Archive.saveMatch(this.engine);
    if(mode!=='career')return;
@@ -45,6 +50,13 @@ function openEclipse(mode){
   leave(result=false){
    if(mode==='career')persistBattle();frame.remove();document.body.classList.remove('playing');$('#app').inert=false;
    window.eclipseView=null;
+   if(practice){
+    const state=this.engine.snapshot();
+    SFAcademy.persist(state);
+    $('#bgm').play().catch(()=>{});
+    renderAcademy(state.academy.id);
+    return
+   }
    if(result&&mode==='career'&&B?.over){show('battle');battleBusy=false;renderBattle();setMusic('menu')}
    else{show('title');playTab()}
    $('#bgm').play().catch(()=>{});
@@ -113,3 +125,8 @@ function openEclipse(mode){
  };
  surface.onpointerleave=surface.onpointercancel=surface.onpointerup=resetAngle
 })();
+
+// These links open the same learning screens as the main menu.
+const learnView=new URLSearchParams(location.search).get('learn');
+if(learnView==='academy')renderAcademy();
+if(learnView==='guide')openGuide();

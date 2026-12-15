@@ -27,7 +27,8 @@ const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('eclipse2-'+k))??f
 let prefs=read('preferences',{sound:true,fx:94,music:82,motion:true,movies:true,speed:1}),custom=read('deck',[]), record=read('record',[0,0,0]);
 let bridge;
 try{bridge=window.parent.eclipseView}catch{}
-const isDraft=bridge?.mode==='draft',career=isDraft||bridge?.mode==='career';
+const academy=bridge?.academy;
+const isDraft=bridge?.mode==='draft',career=!!academy||isDraft||bridge?.mode==='career';
 if(bridge){
  const p=bridge.settings;
  Object.assign(prefs,{sound:!p.mute,fx:p.sfx,music:p.music,motion:p.motion,movies:p.cine,speed:p.speed,fast:p.speed===2,animated:p.animatedArt,haptics:p.haptics})
@@ -101,6 +102,102 @@ function animateDraws(old){
   })
  })
 }
+// Practice uses the same selections, forecasts, damage effects and inputs as a duel.
+function guideMatch(){
+ document.body.classList.add('drill','full-training');
+ if(!$('#coach'))$('#arena').insertAdjacentHTML('beforeend','<aside id="coach" aria-live="polite"></aside>');
+ const player=B.sides[0],legal=B.active||B.over?[]:game.legalActions(0);
+ const play=legal.find(a=>a.type==='play'&&D[player.hand[a.handIndex]].t==='C');
+ let tip='End your turn to refill Bandwidth and ready your creatures next turn.';
+ if(B.active)tip='Watch which defenders the opponent targets. Your field protects the Core.';
+ else if(sel)tip=sel.mode==='over'?'Choose a highlighted target or resolve the Overclock.':'Tap a highlighted target or the center command. Cancel to rethink the move.';
+ else if(legal.some(a=>a.type==='clearCorruption'))tip='Select a creature with 3 Corruption to clear it. This uses its action.';
+ else if(!B.lesson?.play&&play)tip='Deploy '+D[player.hand[play.handIndex]].name+' by dragging it to an empty slot.';
+ else if(legal.some(a=>a.overclock))tip='Overclock is ready. Select a creature and choose Overclock to spend Signal.';
+ else if(legal.some(a=>a.type==='attack'))tip=B.sides[1].field.length?'Tap a ready attacker to preview damage, then choose a defender.':'Their Core is exposed. Drag a ready creature to the enemy portrait.';
+ else if(play)tip='You can deploy '+D[player.hand[play.handIndex]].name+'. It will be ready on your next turn.';
+ else if(legal.some(a=>a.type==='play'))tip='You still have playable cards. Inspect their effects or end your turn.';
+ $('#coach').innerHTML='<div class="instruction"><b>Training match &nbsp; / &nbsp; Turn '+player.turn+'</b><span>'+tip+'</span></div>'+button('guide','Rules','','coach-key')
+}
+function updateCoach(){
+ if(B.tutorial&&!academy)return guideMatch();
+ if(!academy)return;
+ const info=B.academy,step=academy.step(B),chapter=academy.chapter(info.id);
+ document.body.classList.add('drill');
+ if(!$('#coach'))$('#arena').insertAdjacentHTML('beforeend','<aside id="coach" aria-live="polite"></aside>');
+ $$('.cue').forEach(el=>el.classList.remove('cue'));
+ const coach=$('#coach'),done=info.passed||info.failed;
+ const cue=selector=>document.querySelectorAll(selector).forEach(el=>el.classList.add('cue'));
+ let prompt=step.prompt,a=step.action;
+ if(done)prompt=info.passed?step.success:info.failed;
+ else if(a){
+  if(a.type==='end')cue('#end');
+  if(a.type==='fracture')cue('#fracture');
+  if(a.type==='play'||a.type==='attack'){
+   const target=a.type==='play'?'[data-idx="'+a.handIndex+'"]':'#u'+a.uid;
+   if(!sel||!sel.el.matches(target))cue(target);
+   else if(a.overclock&&sel.mode!=='over'){
+    cue('[data-op=over]');prompt='Choose Overclock to spend 3 Signal.'
+   }else if(a.targetUid!=null){
+    cue('#u'+a.targetUid);prompt='Tap '+D[getUnit(a.targetUid).n].name+' to '+(a.type==='play'?'apply the effect.':a.overclock?'unleash Overclock.':'strike.')
+   }else{
+    if(a.type==='attack'){
+     cue('#core1');cue('[data-op=resolve]');prompt='Tap the enemy portrait or choose Strike Core.'
+    }else{
+     cue('[data-op=resolve]');prompt='Tap '+($('#action [data-op=resolve]')?.textContent||'the highlighted command')+' to play your card.'
+    }
+   }
+  }
+ }
+ const header=chapter.name+' &nbsp; / &nbsp; '+(info.step+1)+' of '+chapter.steps.length;
+ const hint=step.free?['Hint','Hint 2','Solution','Review'][info.hints||0]:'Why?';
+ coach.innerHTML='<div class="instruction"><b>'+header+'</b><span>'+prompt+'</span></div>'+
+   (!done?button('reason',hint,'','coach-key'):button('progress',info.failed?'Retry':info.finished?'Finish':'Next ›','','coach-key proceed'));
+ $('#foot').innerHTML=button('home','Academy','home')+button('retry','Restart','');
+ $('#end').disabled=!!done||busy||!!(a&&a.type!=='end');
+ $('#end').textContent='End turn';
+ if(done){
+  $('#fracture').hidden=true;
+  if((info.finished||info.failed||B.over)&&$('#shade').hidden)reportExercise()
+ }
+}
+function reportExercise(){
+ clearTimeout(toastTimer);$('#toast').classList.remove('on');
+ const info=B.academy,c=academy.chapter(info.id),step=academy.step(B);
+ const clean=step.free&&info.passed?(info.hints?'Solved with hints':'Clean clear'):'';
+ const title=info.failed?'Try again':info.finished?'Lesson complete':'Trial cleared';
+ const advance=info.failed?'Retry':info.finished?'Next lesson':'Next trial';
+ const last=info.finished&&c===academy.chapters.at(-1);
+ const next=last?'':button('progress',advance,'','primary');
+ openPanel(title,'<div class="coach-result"><div class="kicker">'+c.name+' &nbsp; / &nbsp; '+(info.step+1)+' of '+c.steps.length+'</div><h2>'+step.title+'</h2><p>'+(info.failed||step.success)+'</p><strong>'+clean+'</strong><div class="buttons">'+next+button('home','Academy','home','small')+'</div></div>','coach-summary')
+}
+function loadExercise(advance){
+ const info=B.academy;
+ let id=info.id,index=info.step;
+ if(advance&&info.passed){
+  if(info.finished){
+   const c=academy.chapters[academy.chapters.indexOf(academy.chapter(id))+1];
+   if(!c)return leave();
+   id=c.id;index=0
+  }else index++
+ }
+ clearTimeout(aiTimer);reset();closePanel();
+ game=bridge.engine=academy.create(id,index);B=game.state;B.stage=-1;matchID++;
+ academy.persist(game.snapshot());render();audio.play('draw')
+}
+function explainExercise(){
+ const info=B.academy,step=academy.step(B);
+ if(step.free){info.hints=Math.min(3,(info.hints||0)+1);academy.persist(game.snapshot());updateCoach()}
+ const copy=step.free&&info.hints<3?step['hint'+info.hints]:step.why;
+ openPanel(step.title,'<div class="kicker">'+(step.free?(info.hints===3?'Solution':'Hint '+info.hints):'Tactical briefing')+'</div><p>'+copy+'</p>'+button('close','Back to practice','','primary'),'coach-summary')
+}
+function acceptsExercise(a){
+ const expected=academy.step(B).action;
+ if(B.academy.passed||B.academy.failed)return false;
+ if(!expected||Object.entries(expected).every(([k,v])=>a[k]===v))return true;
+ audio.play('deny');say(expected.overclock?'Choose Overclock before you strike.':'Follow the highlighted action.');return false
+}
+
 function render(){
  B.fractureEnabled=true;
  $('#board').innerHTML=B.sides.map(side).join('');
@@ -112,11 +209,12 @@ function render(){
  $('#end').disabled=busy||B.active===1||B.over||B.phase!=='battle';$('#end').textContent=B.active?'Enemy turn':'End turn';
  if(!$('.history'))$('#arena').insertAdjacentHTML('beforeend',button('history','Battle log','log','history'));
  document.body.classList.toggle('calm',!prefs.motion);document.body.classList.toggle('champion',!!prefs.gilded);if(B.over){$('#end').disabled=false;$('#end').textContent='Results'}
+ updateCoach()
 }
 const saved=read('match',null);
 if(career){
  game=bridge.engine;B=game.state;myDeck=bridge.deck;theirDeck=B.aiDeckId;showcase=false;B.stage=-1;
- B.sides[0].name='Relay';B.sides[1].name=enemy()||'Rival'
+ B.sides[0].name='Relay';B.sides[1].name=academy?'Trainer':enemy()||'Rival'
 }else if(saved?.state){myDeck=saved.myDeck;theirDeck=saved.theirDeck;showcase=saved.showcase;init(saved.state)}else opening();
 tools();render();
 
@@ -131,6 +229,7 @@ function say(text,ms=1550){
 function reset(){
  sel=null;$('#action').innerHTML='';$('#tooltip').innerHTML='';
  $$('.marked,.valid').forEach(e=>e.classList.remove('marked','valid'));$$('.forecast').forEach(e=>e.remove());VFX.aim(null);
+ if((academy||B.tutorial)&&!busy&&!B.over&&!B.academy?.passed)updateCoach();
 }
 function showStats(n,c){
  let d=D[n];return '<small class="kicker">'+d.f+'  /  '+(n===0?'SECRET RARE':rarity[d.r])+' '+kind[d.t]+'</small><h2>'+d.name+'</h2><p>'+d.ab+'</p>'+(d.oc?'<p class="gold">'+d.oc.t+(n===13?' Overrun only applies to the standard strike.':'')+'</p>':'')+(c?'<p>HP '+c.hp+' / '+c.maxhp+' &nbsp; · &nbsp; Shield '+c.shield+' &nbsp; · &nbsp; Corruption '+c.corr+'</p>':'')
@@ -145,7 +244,7 @@ function recommend(opts,mode){
  return opts.filter(a=> mode==='over'?a.overclock:mode==='heal'?a.type==='heal':!a.overclock&&a.type!=='heal')
 }
 function selectCard(el,mode='basic',partial=null){
- reset();if(busy||B.active||B.phase!=='battle'||B.over)return;
+ reset();if(busy||B.active||B.phase!=='battle'||B.over||B.academy?.passed)return;
  let hand=el.dataset.idx!=null,uid=+el.dataset.uid,n=+el.dataset.n,idx=+el.dataset.idx,d=D[n],unit=getUnit(uid);
  const all=game.legalActions(0).filter(a=>hand?a.handIndex===idx:a.uid===uid);
  if(!all.length){
@@ -185,6 +284,7 @@ function selectCard(el,mode='basic',partial=null){
   let spill=pred.sides[1].coreDelta;if(spill<0)str+=' · '+spill+' Core';
   if(str)dest.insertAdjacentHTML('beforeend','<span class="forecast">'+str+'</span>');
  }
+ updateCoach();
 }
 function chooseTarget(el,dropped=false){
  if(!sel)return false;
@@ -214,6 +314,7 @@ async function cinematic(n,d,actor){
  v.pause();m.hidden=true;m.innerHTML='';
 }
 async function execute(a,preferred){
+ if(academy&&!acceptsExercise(a))return;
  if(busy||B.over)return;reset();let i=a.type==='concede'?0:B.active,s=B.sides[i],n=a.type==='fracture'?a.n:a.type==='play'?s.hand[a.handIndex]:getUnit(a.uid)?.n,d=D[n],src=a.uid?$('#u'+a.uid):null;
  const isAtk=a.type==='attack',isPlay=a.type==='play',leg=isAtk&&d.r==='L',col=a.overclock?'#ffcb5f':paint(i),move=prefs.motion;
  const oldPiles=B.sides.map(side=>side.pile.length);
@@ -272,7 +373,19 @@ async function execute(a,preferred){
    }
    if(!field)say(s.name+'  ·  '+d.name,1020);
    audio.play(field?'deploy':'magic',pan(pt),d.r==='L'?.74:1);VFX.burst(pt,col,field?1.2:.85)
-  }else if(a.type==='end'){audio.play('turn',0,i?1:.78);say((i?'Your turn':enemy()+'’s turn')+'   ·   '+B.sides[1-i].turn,900)}
+  }else if(a.type==='end'){
+   audio.play('turn',0,i?1:.78);
+   const counter=academy&&out.events.find(e=>e.type==='attack'&&e.actor===1);
+   if(counter){
+    const from=$('#u'+counter.uid),to=counter.targetUid?$('#u'+counter.targetUid):$('#core0');
+    const begin=center(from),end=center(to);
+    if(begin&&end&&move){
+     from.animate([{transform:'translateY(0)'},{transform:'translateY(-10%)'},{transform:'translateY(36%)'},{transform:'translateY(0)'}],{duration:440});
+     await wait(175);VFX.bolt(begin,end,paint(1))
+    }
+    audio.play('slice',pan(begin),.96);await wait(move?235:60)
+   }else if(!academy)say((i?'Your turn':enemy()+'’s turn')+'   ·   '+B.sides[1-i].turn,900)
+  }
   else audio.play('heal');
   if(!isAtk)pulse.impact();
   let ko=false;
@@ -292,10 +405,11 @@ async function execute(a,preferred){
   if(leg&&(impacts.some(imp=>imp.side!==i&&imp.uid!=null&&!getUnit(imp.uid))||B.over&&B.winner===i))await pulse.sequence('finish',n,i);
   if(B.over&&B.sides.some(s=>s.core<=0))await pulse.sequence('implode',null,B.sides.findIndex(s=>s.core<=0));
  }finally{
-  if(id===matchID){busy=false;render();animateDraws(oldPiles);if(B.over)finish();else schedule()}
+  if(id===matchID){busy=false;render();animateDraws(oldPiles);if(academy){if(B.academy.passed)audio.play(B.academy.finished?'victory':'select')}else if(B.over)finish();else schedule()}
  }
 }
 function schedule(){
+ if(academy)return;
  clearTimeout(aiTimer);
  if(B.active===1&&!B.over&&B.phase==='battle'&&!busy&&$('#shade').hidden)aiTimer=setTimeout(()=>execute(game.chooseAI(1,career?(B.trialDeck||B.tutorial?'trial':'standard'):prefs.level||'standard')||{type:'end'}),prefs.speed===2?160:620)
 }
@@ -363,7 +477,7 @@ async function enterMatch(){
  }
 }
 function mulligan(){
- openPanel('Opening hand','<p>'+(B.initiative?'Dice · You '+B.initiative[0]+' / '+enemy()+' '+B.initiative[1]+' · ':'')+(B.active?enemy()+' moves first.':'You move first.')+' Choose cards to exchange or keep your hand. Draw one card at the start of your turn.</p><div class="mull">'+B.sides[0].hand.map((n,i)=>'<button data-op="swap:'+i+'" class="'+(swaps.includes(i)?'picked':'')+'">'+card(n,null,true)+'</button>').join('')+'</div><div class="buttons">'+button('keep',swaps.length?'Exchange '+swaps.length:'Keep hand','','primary')+(career?button('home','Main menu','','small'):button('duel','Change matchup','','small'))+'</div>','wide required')
+ openPanel('Opening hand','<p>'+(B.initiative?'Dice · You '+B.initiative[0]+' / '+enemy()+' '+B.initiative[1]+' · ':'')+(B.active?enemy()+' moves first.':'You move first.')+(B.tutorial?' Keep Sentipup for a 1 BW opening and Aegis Prime for turn four.':' Choose cards to exchange or keep your hand. Draw one card at the start of your turn.')+'</p><div class="mull">'+B.sides[0].hand.map((n,i)=>'<button data-op="swap:'+i+'" class="'+(swaps.includes(i)?'picked':'')+'">'+card(n,null,true)+'</button>').join('')+'</div><div class="buttons">'+button('keep',swaps.length?'Exchange '+swaps.length:'Keep hand','','primary')+(career?button('home','Main menu','','small'):button('duel','Change matchup','','small'))+'</div>','wide required')
 }
 function settings(){
  const range=(k,t)=>'<label>'+t+' <input type="range" data-key="'+k+'" min="0" max="100" value="'+prefs[k]+'"><output>'+prefs[k]+'</output></label>';
@@ -371,11 +485,13 @@ function settings(){
  openPanel('Settings',toggle('sound','Audio')+range('music','Music')+range('fx','Sound effects')+toggle('movies','Legendary cinematics')+toggle('motion','Motion and particles')+toggle('fast','Fast AI turns')+(prefs.unlocked?toggle('gilded','Gold card back'):'')+'<div class="buttons">'+button('sample','Test impact','sound','small')+button('close','Done','','primary')+'</div><p class="note">Music · Collapse, 148 BPM in Drop C<br>Progress saves on this device.</p>');
  $$('[data-key]').forEach(el=>el.oninput=()=>{
   let key=el.dataset.key;prefs[key]=el.type==='checkbox'?el.checked:+el.value;if(el.nextElementSibling)el.nextElementSibling.textContent=el.value;
-  prefs.speed=prefs.fast?2:1;write('preferences',prefs);bridge?.sync(prefs);audio.volumes();tools();if(key==='motion'||key==='gilded'){reset();render()}
+  prefs.speed=prefs.fast?2:1;write('preferences',prefs);bridge?.sync(prefs);audio.volumes();tools();if(academy)updateCoach();if(key==='motion'||key==='gilded'){reset();render()}
  })
 }
 function guide(){
- openPanel('How to play','<div class="guide"><p>Destroy the opposing Core to win. Both Cores start a fresh duel at 30 HP.</p><h3>Deploy</h3><p>Drag a card from your hand onto the board. Or tap it, then pick a highlighted target or use the center button. Creatures take one of three slots and act next turn. Protocols resolve immediately. Relics stay active.</p><h3>Core Fracture</h3><p>Once per battle, on your turn, sacrifice an equipped relic for an emergency effect. Use Fracture to review the trade. Each pilot gets one chance.</p><h3>Attack</h3><p>Drag a ready creature onto a defender, or select it to preview damage. Clear their row to attack the enemy portrait. Taunt draws attacks. Overrun sends excess basic attack damage to the Core.</p><h3>'+icon('gem')+' Bandwidth</h3><p>Spend it to play cards. It refreshes each turn and grows to five. The second pilot gets two extra on their first turn.</p><h3>'+icon('signal')+' Signal</h3><p>Use effects such as Sentipup’s Sniff Out to earn Signal. Select a ready creature and choose Overclock to spend it. At three Corruption, clear the effect by giving up that creature’s action.</p><h3>Inspect</h3><p>Hover over a card, use its info button or right-click to read its ability. Tap a portrait for resources and relics. Escape cancels targeting. Press E to end your turn.</p></div>'+button('close','Back to battle','','primary'))
+ clearTimeout(aiTimer);
+ $('#tooltip').innerHTML='';
+ EclipseLearn.open('guide',{close:schedule,sound:()=>audio.play('tap')})
 }
 function status(i,stack){
  let s=B.sides[i],list=Object.values(s.relics),pile=s.pile.slice().sort((a,b)=>a-b);
@@ -399,7 +515,7 @@ function changeDeck(n,plus){
 }
 function operation(str){
  let [op,arg]=str.split(':'),i=+arg;
- if(op==='sound'){prefs.sound=!prefs.sound;write('preferences',prefs);bridge?.sync(prefs);audio.volumes();tools();audio.play('select');return}
+ if(op==='sound'){prefs.sound=!prefs.sound;write('preferences',prefs);bridge?.sync(prefs);audio.volumes();tools();if(academy)updateCoach();audio.play('select');return}
  if(busy)return;
  audio.play('tap');
  switch(op){
@@ -408,6 +524,9 @@ function operation(str){
  case 'recover':{let choice=sel.opts[i];closePanel();return execute(choice)}
  case 'flip':$('.solid').classList.toggle('turned');audio.play('draw');return;
  case 'guide':return guide();
+ case 'retry':if(academy)loadExercise(false);return;
+ case 'progress':if(academy)loadExercise(true);return;
+ case 'reason':if(academy)explainExercise();return;
  case 'settings':return settings();
  case 'home':return leave();
  case 'concede':return openPanel('Concede match?','<p>This match will count as a loss.</p><div class="buttons">'+button('giveup','Concede','','primary')+button('close','Keep playing','','small')+'</div>');
@@ -438,7 +557,7 @@ function operation(str){
  case 'backLab':lab();$('.library').scrollTop=detail;return;
  case 'add':case 'remove':return changeDeck(i,op==='add');
  case 'save':{let errors=SFEngine.validateDeck(draft);if(errors.length)return say(errors[0]);custom=draft.slice();write('deck',custom);closePanel();say('Custom deck saved. Select it in New duel.');return}
- case 'end':if(B.over)return results();if(!B.active&&!B.over&&B.phase==='battle')execute({type:'end'});return;
+ case 'end':if(academy&&(B.over||B.academy.passed))return;if(B.over)return results();if(!B.active&&!B.over&&B.phase==='battle')execute({type:'end'});return;
  case 'slot':if(sel)return say('Choose a highlighted target.');return say(i?'Enemy deployment slot':'Drag a creature here to deploy.');
  case 'cancel':return reset();
  case 'inspect':if(sel)inspect(sel.n,getUnit(sel.uid));return;
@@ -503,7 +622,7 @@ function drop(e){
 }
 document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
 document.addEventListener('keydown',e=>{
- if(document.body.classList.contains('rolling'))return;
+ if(document.body.classList.contains('rolling')||$('.school[open]'))return;
  if(e.key==='Escape'){if($('#surge button'))return $('#surge button').click();if(!$('#movie').hidden)return $('#movie button').click();if(!$('#shade').hidden)return press($('#modal [data-op=close]'));return reset()}
  if(!$('#shade').hidden||busy||e.repeat||drag)return;
  if(e.key.toLowerCase()==='e')operation('end');
@@ -511,7 +630,7 @@ document.addEventListener('keydown',e=>{
 });
 if(bridge?.mode==='gauntlet'){duel();aboutRun()}
 else if(bridge?.mode==='lab')operation('lab');
-else if(B.phase==='mulligan')enterMatch();else if(B.over)results();else schedule();
+else if(!academy){if(B.phase==='mulligan')enterMatch();else if(B.over)results();else schedule()}
 if(bridge&&prefs.sound)audio.start();
 
 

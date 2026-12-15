@@ -1632,26 +1632,12 @@ const AI_PILOTS = {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let practiceReturn=null;
 function startAcademy(id,index=0,resume=false) {
-  persistBattle();
-  if (!B?.academy) practiceReturn={B,engine,networkMatch,meIndex};
-  battleToken++; clearTimeout(pollTimer); SFCinematics.cancel(); SFBattleFX.cancel(); SFArena.reset();
-  engine=resume?SFAcademy.restore():SFAcademy.create(id,index);
-  if(!engine)engine=SFAcademy.create(id,index);
-  B=engine.state;networkMatch=null;meIndex=0;battleBusy=false;selected=null;
-  persistBattle();show('battle');renderBattle();setMusic('battle');
+  const practice=(resume&&SFAcademy.restore())||SFAcademy.create(id,index);
+  SFAcademy.persist(practice.snapshot());
+  openEclipse('academy',practice);
 }
-let academyTab='learn';
-function renderAcademy() {
-  const data=SFAcademy.read(),resume=SFAcademy.restore();
-  $('#academy-progress').textContent=`${data.completed.length} / ${SFAcademy.chapters.length} lessons complete · saved on this device`;
-  $$('#academy-tabs [data-atab]').forEach(b=>{const on=b.dataset.atab===academyTab;b.classList.toggle('primary',on);b.setAttribute('aria-selected',String(on));b.onclick=()=>{academyTab=b.dataset.atab;renderAcademy();};});
-  const shown=SFAcademy.chapters.map((c,i)=>({...c,i})).filter(c=>academyTab==='trials'?(c.kind==='trial'):(c.kind!=='trial'));
-  $('#academy-grid').dataset.tab=academyTab;
-  $('#academy-grid').innerHTML=shown.map(c=>`<button class="academy-card" data-lesson="${c.id}" style="--lesson-color:var(--f${c.faction})"><span class="academy-number">${data.completed.includes(c.id)?'✓':String(c.i+1).padStart(2,'0')}</span><span><small>${c.tag} · ${c.steps.length} EXERCISES</small><b>${esc(c.name)}</b><span>${esc(c.summary)}</span></span><span aria-hidden="true">↗</span></button>`).join('');
-  $$('[data-lesson]').forEach(b=>b.onclick=()=>startAcademy(b.dataset.lesson));
-  $('#academy-resume').hidden=!resume;
-  $('#academy-resume').onclick=()=>startAcademy(resume.state.academy.id,0,true);
-  $('#academy-skirmish').onclick=()=>startBattle(SF_DECKS.bulwark.cards,'requiem',{tutorial:true});
+function renderAcademy(id) {
+  EclipseLearn.open('academy',{id,start:startAcademy,match:()=>startBattle(SF_DECKS.bulwark.cards,'requiem',{tutorial:true}),sound:()=>sfx('tap')});
 }
 function coachPhase() {
   // One interaction at a time (P4): an academy step is a chain — pick the
@@ -3485,7 +3471,7 @@ $$('[data-lobby-panel]').forEach(b=>b.onclick=()=>{
   $('#screen-title').dataset.panel=b.dataset.lobbyPanel;
   $$('[data-lobby-panel]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
 });
-$("#m-tutorial").onclick = () => show("academy");
+$("#m-tutorial").onclick = () => renderAcademy();
 $("#m-campaign").onclick = () => { if(activeDeckList()) show("campaign");else{window.pickNext="campaign";show("decks");renderDecks()} };
 $("#m-account").onclick = () => show("account");
 $("#m-online").onclick = () => show("online");
@@ -3749,83 +3735,8 @@ ${nextUnlockHTML()}
   kickVideos();
 }
 
-function renderGuide() {
-  const el = $("#guide-body");
-  if (!el || el.dataset.built) return;
-  const aegis = SF_CARDS.find((c) => c.art === "aegis-prime");
-  const art = (slug) => SF_ART[slug] || "";
-  el.innerHTML = `
-  <img class="guide-hero" src="key.webp" alt="SIGNALFALL cover art">
-  <div class="guide-sec"><h3>THE GAME</h3>
-  <p>The network collapsed, and its programs went rogue. You are an operator, sending creatures, programs and relics into the ruins to rebuild the Core — while a rival pilot does the same.</p>
-  <p><b>Goal:</b> reduce the enemy Core from 30 to 0. Your creatures can only strike the Core while the enemy field is empty — its defenders protect it. If your Core falls first, you lose.</p></div>
-  <div class="guide-sec"><h3>ANATOMY OF A CARD</h3>
-  <div class="guide-anatomy"><div class="guide-card">${aegis ? cardFace(aegis) : ""}</div>
-  <ul class="guide-legend">
-    <li><b>Name &amp; faction</b> — every card belongs to a faction, or the neutral System pool.</li>
-    <li><b>Cost</b> — the Bandwidth you pay to play it.</li>
-    <li><b>ATK · HP</b> — its attack damage and health.</li>
-    <li><b>Attack</b> — what its normal attack does.</li>
-    <li><b>Ability</b> — always-on or triggered rules text.</li>
-    <li><b>Overclock</b> — a powerful effect that replaces the attack, paid with Signal.</li>
-    <li><b>Rarity &amp; number</b> — Common, Uncommon, Rare, Legendary. Watch for Holo, Full Art and Secret Rare prints.</li>
-  </ul></div>
-  <p>Decks hold 20 cards, with at most two copies of a card across all its prints. There are three card types: <b>Creatures</b> fight on the field (three slots), <b>Programs</b> fire once for an instant effect, and <b>Relics</b> stay in play and keep working.</p></div>
-  <div class="guide-sec"><h3>HOW A TURN WORKS</h3>
-  <ol class="guide-steps">
-    <li><b>Refill &amp; draw.</b> Your Bandwidth refills to your turn number (1 on turn 1, up to 5) and you draw a card. If you move second, you get <b>SECOND WIND</b>: +2 Bandwidth on your first turn.</li>
-    <li><b>Deploy.</b> Play cards by paying their Bandwidth cost. A creature that just arrived is deploy-sick — it waits until your next turn to attack.</li>
-    <li><b>Attack.</b> Each ready creature attacks once. It must hit enemy defenders first; only an empty enemy field exposes the Core. A defender with <b>Taunt</b> must be attacked before the others.</li>
-    <li><b>Overclock.</b> Instead of a normal attack, a creature can Overclock: pay its Signal cost for the printed effect. Overclocks can be repeated — the Signal cost is the only limit.</li>
-    <li><b>End turn.</b> The rival pilot plays. First Core to 0 loses; at the round limit (40 rounds) the battle is a draw.</li>
-  </ol>
-  <p>Running out of deck hurts: each failed draw deals growing <b>fatigue</b> damage to your Core.</p></div>
-  <div class="guide-sec"><h3>THE FIVE FACTIONS</h3>
-  <div class="guide-factions">
-    <div class="guide-faction"><img src="${art("primwall")}" alt="PRIMWALL, Firewall legendary"><b>FIREWALL — BULWARK PROTOCOL</b><p>Walls, shields and Taunt. Outlast everything.</p></div>
-    <div class="guide-faction"><img src="${art("moth-exe")}" alt="MOTH.EXE, Glitch legendary"><b>GLITCH — STATIC REQUIEM</b><p>Corruption and sabotage. Rot the enemy field from inside.</p></div>
-    <div class="guide-faction"><img src="${art("the-drowned-root")}" alt="THE DROWNED ROOT, Deep Packet legendary"><b>DEEP PACKET</b><p>Depth-charged leviathans that hit harder the longer they lurk.</p></div>
-    <div class="guide-faction"><img src="${art("mother-of-echoes")}" alt="MOTHER OF ECHOES, Gilded Choir legendary"><b>GILDED CHOIR</b><p>Resonance swarms — every voice makes the others louder.</p></div>
-    <div class="guide-faction"><img src="${art("sable")}" alt="SABLE, FIRST REVISION, Rewritten legendary"><b>THE REWRITTEN</b><p>The Core's failed experiment, erased from the record. They refuse to stay deleted — surviving damage makes them stronger, and even KO'd they come back revised.</p></div>
-  </div></div>
-  <div class="guide-sec"><h3>KEYWORDS</h3>
-  <dl>
-    <dt>Bandwidth (BW)</dt><dd>Pays for cards. Refills at turn start, growing by 1 each turn up to 5.</dd>
-    <dt>Signal</dt><dd>Generated by card effects; pays for Overclocks.</dd>
-    <dt>Corruption</dt><dd>Counters stack on a creature. At 3 or more, it must Glitch out: it spends its action and clears all its Corruption.</dd>
-    <dt>Quarantine</dt><dd>Prevents all creature actions for its next turn, then expires.</dd>
-    <dt>Depth (Deep Packet)</dt><dd>Deep creatures gain 1 Depth at the start of your turn, maximum 3. Their normal attacks gain +5 per Depth, then consume it.</dd>
-    <dt>Resonance (Gilded Choir)</dt><dd>Choir creatures gain +5 normal attack damage per other Choir ally (normally +10 maximum). Pipe Organ Core adds another +5 while an ally stands.</dd>
-    <dt>Taunt</dt><dd>Single-target attacks must hit a Taunt defender first. Area attacks affect the whole field.</dd>
-    <dt>Armor</dt><dd>The creature takes 5 less damage from every hit.</dd>
-    <dt>Shield</dt><dd>Absorbs damage before a creature's HP.</dd>
-    <dt>Overclock</dt><dd>Replaces the normal attack with the printed effect, paid in Signal. Fixed-damage Overclocks use their stated damage; attack bonuses do not increase them.</dd>
-    <dt>Second Wind</dt><dd>The player who moves second gains +2 Bandwidth on their first turn.</dd>
-  </dl></div>
-  <div class="guide-sec"><h3>PACKS &amp; COLLECTION</h3>
-  <img class="guide-pack" src="./pack-art.webp" alt="SIGNALFALL booster pack">
-  <p>Booster packs cost 100 credits and hold 6 cards: 3 Commons, 2 Uncommons and 1 Rare-or-better (Rare 79% · Legendary 15% · Full Art 5% · Secret Rare 1%). About 12% of cards are Holo, and a Legendary is guaranteed by your tenth pack. Duplicates beyond two copies convert to shards — spend shards to craft the exact card you are hunting. And one pack in 250 is a <b>GOD PACK</b>: every slot rolls Rare-or-better.</p>
-  <p>Earn credits by playing: 40 for a win, 15 for a loss, plus daily objectives at 30 each.</p></div>
-  <div class="guide-sec"><h3>MODES</h3>
-  <dl>
-    <dt>Quick Battle</dt><dd>One-off matches against faction pilots.</dd>
-    <dt>Faction Trials</dt><dd>Beat a faction's trial to earn its starter deck.</dd>
-    <dt>Training Academy</dt><dd>Guided lessons — the best first stop. Find it under START HERE on the home screen.</dd>
-    <dt>Network Recovery</dt><dd>A campaign run: three sector battles with board rules, an upgrade after each sector, then the Collapsed Root. Three lives; a full clear pays two packs.</dd>
-    <dt>Recovery+</dt><dd>The endless ladder, unlocked by completing a recovery. The boss returns every fourth depth, stronger each cycle, and sectors stack a second rule from Depth 5.</dd>
-  </dl>
-  <p class="guide-tip">New here? Play the Training Academy first — it teaches everything above by doing it.</p></div>
-  <p class="fineprint" style="text-align:center;margin-top:16px">© 2026 SIGNALFALL · All rights reserved.</p>`;
-  el.dataset.built = "1";
-}
 function openGuide() {
-  renderGuide();
-  $("#help").classList.remove("hidden");
-  const box = $("#help .guide-box");
-  if (box) box.scrollTop = 0;
-  $("#help").scrollTop = 0;
-  kickVideos();
-  $("#help-close").focus({ preventScroll: true });
+  EclipseLearn.open('guide',{start:startAcademy,match:()=>startBattle(SF_DECKS.bulwark.cards,'requiem',{tutorial:true}),sound:()=>sfx('tap')});
 }
 $("#help-open").onclick = openGuide;
 $("#m-guide").onclick = openGuide;
@@ -3834,12 +3745,8 @@ $("#m-profile-menu").onclick = () => show("profile");
 $("#fb-send").onclick = () => sendFeedback();
 $("#fb-cancel").onclick = () => closeFeedback();
 document.querySelector("[data-close-feedback]").onclick = () => closeFeedback();
-$("#help-close").onclick = () => {
-  $("#help").classList.add("hidden");
-  $$("#help video").forEach((v) => v.pause());
-};
 document.addEventListener("keydown", (e) => {
-  const modal = ["inspect", "settings", "help", "academy-notes", "feedback"]
+  const modal = ["inspect", "settings", "academy-notes", "feedback"]
     .map((id) => $("#" + id))
     .find((el) => !el.classList.contains("hidden"));
   if (!modal) return;

@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="foil.css">
 <link rel="stylesheet" href="relic.css">
 <link rel="stylesheet" href="archive.css">
+<link rel="stylesheet" href="learn.css">
 </head>
 <body>
 <dialog id="install-panel" aria-labelledby="install-title">
@@ -115,12 +116,7 @@
     <button class="m-btn ghost back-btn" data-back>← BACK</button>
   </section>
 
-  <section id="screen-academy" class="screen hidden">
-    <header class="academy-heading"><span class="eyebrow">TRAINING NETWORK</span><h2>Learn. Experiment. Master.</h2><p id="academy-progress"></p></header>
-    <div id="academy-tabs" role="tablist"><button class="m-btn" data-atab="learn">Learn</button><button class="m-btn" data-atab="trials">Tactical Trials</button></div>
-    <div id="academy-grid"></div>
-    <div class="academy-footer"><button class="m-btn primary" id="academy-resume" hidden>Resume exercise</button><button class="m-btn" id="academy-skirmish">Full training match</button><button class="m-btn ghost" data-back>Home</button></div>
-  </section>
+  <section id="screen-academy" class="screen hidden"></section>
 
   <!-- BATTLE SETUP -->
   <section id="screen-setup" class="screen hidden">
@@ -333,7 +329,6 @@
   </div>
 </div>
 
-<div id="help" class="modal hidden" role="dialog" aria-modal="true" aria-label="How to play"><div class="settings-box panel guide-box"><h2>HOW TO PLAY</h2><div id="guide-body"></div><button class="m-btn" id="help-close">CLOSE</button></div></div>
 <div id="academy-notes" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="coach-title"><div class="settings-box panel"><p class="eyebrow">TACTICAL BRIEFING</p><h2 id="coach-title"></h2><p id="coach-explanation"></p><button class="m-btn primary" id="coach-close">Back to the field</button><button class="m-btn" id="coach-reset">Retry exercise</button></div></div>
 <div id="p2p-lost" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="p2p-lost-title"><div class="settings-box panel"><p class="eyebrow">FRIEND DUEL</p><h2 id="p2p-lost-title">CONNECTION LOST</h2><p id="p2p-lost-text"></p><button class="m-btn primary" id="p2p-reconnect">RESTART DUEL</button><button class="m-btn" id="p2p-leave">LEAVE DUEL</button></div></div>
 <div id="feedback" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="fb-title"><div class="modal-shade" data-close-feedback></div><div class="settings-box panel"><p class="eyebrow">FEEDBACK</p><h2 id="fb-title">Report a problem</h2><p id="fb-context" class="fineprint"></p><label class="fb-label" for="fb-text">What happened?</label><textarea id="fb-text" rows="4" maxlength="500" placeholder="What went wrong — and what did you expect instead?"></textarea><p class="fineprint">Downloads a small file with the match recording and build info (no account details, no names). Send that file with your message.</p><button class="m-btn primary" id="fb-send">Download report</button><button class="m-btn" id="fb-cancel">Cancel</button></div></div>
@@ -405,6 +400,7 @@
 <script src="ui.js"></script>
 <script src="arena.js"></script>
 <script src="academy.js"></script>
+<script src="learn.js"></script>
 <!-- PeerJS 1.5.4 (MIT License) \u2014 vendored locally so duels work from the installed app, no CDN dependency. -->
 <script src="peerjs.min.js"></script>
 <script src="covers.js"></script>
