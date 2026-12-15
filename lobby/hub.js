@@ -17,11 +17,19 @@ const playTab=()=>document.querySelector('[data-lobby-panel=play]').click();
 $('#btn-home').onclick=()=>{home();playTab()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&currentScreen==='title'&&!document.querySelector('.modal:not(.hidden)'))playTab()});
 document.addEventListener('click',e=>{if(currentScreen==='title'&&e.target.closest('button')&&!window.eclipseView)sfx('tap')},true);
+$('#field-open').onclick=()=>{$('#settings').classList.add('hidden');openEclipse('fields')};
 function openEclipse(mode,practice){
  if(window.eclipseView)return;
  clearTimeout(pollTimer);$('#bgm').pause();activeSounds.forEach(a=>a.pause());
  const frame=document.createElement('iframe');frame.id='playfield';frame.title='Eclipse battle';frame.allow='autoplay; fullscreen';
  window.eclipseView={
+  field:PROFILE.FIELDS.find(c=>c.id===identityOf().field&&c.test(S))?.id||'citadel',
+  fields:mode==='fields'?PROFILE.FIELDS.map(c=>({id:c.id,open:c.test(S),progress:c.cur(S)})):null,
+  async equipField(id){
+   if(mode!=='fields'||!PROFILE.FIELDS.some(c=>c.id===id&&c.test(S)))return false;
+   if(!await setIdentityUI({field:id}))return false;
+   this.field=id;return true
+  },
   mode,core:PROFILE.CORES.find(c=>c.id===identityOf().core&&c.test(S))?.id||'relay',profileName:identityOf().name||'Relay',avatar:avatarDef(identityOf().avatar).n,
   prints:Object.fromEntries([...SF_CARDS,SF_SECRET].map(d=>[d.n,mode==='draft'?'std':Archive.finish(d.n)])),
   academy:practice?SFAcademy:null,engine:practice|| (mode==='career'?engine:mode==='draft'?Archive.match():null),stage:Archive.stage(),deck:S.chosenDeck||'bulwark',
@@ -32,6 +40,7 @@ function openEclipse(mode,practice){
    persistBattle()
   },
   commit(actor,action,result,n){
+   if(mode==='fields')return;
    if(practice){
     SFAcademy.after(this.engine,action,result.events);
     SFAcademy.persist(this.engine.snapshot());
@@ -44,12 +53,14 @@ function openEclipse(mode,practice){
    applyLocalEvents(result.events,actor,action)
   },
   sync(p){
+   if(mode==='fields')return;
    S.settings.music=p.music;S.settings.sfx=p.fx;S.settings.cine=p.movies;S.settings.summons=p.summons;S.settings.mute=!p.sound;S.settings.speed=p.speed;
    SFUI.set('motion',!p.motion);save();applyMusicVol()
   },
   leave(result=false,homeOnly=false){
    if(mode==='career')persistBattle();frame.remove();document.body.classList.remove('playing');$('#app').inert=false;
    window.eclipseView=null;
+   if(mode==='fields'){$('#bgm').play().catch(()=>{});return}
    if(practice){
     const state=this.engine.snapshot();
     SFAcademy.persist(state);
@@ -64,7 +75,7 @@ function openEclipse(mode,practice){
   }
  };
  if(mode==='career')currentScreen='eclipse';
- $('#app').inert=true;document.body.classList.add('playing');frame.src='../battle.html';document.body.append(frame);frame.focus()
+ $('#app').inert=true;document.body.classList.add('playing');frame.src=mode==='fields'?'../battle.html?fields':'../battle.html';document.body.append(frame);frame.focus()
 }
 (function atmosphere(){
  let cv=$('#flecks'),c=cv.getContext('2d'),p=Array.from({length:110},()=>[Math.random(),Math.random(),Math.random(),Math.random()]),last=-50;

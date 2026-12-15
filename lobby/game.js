@@ -3687,6 +3687,7 @@ function renderProfile() {
     .sort((x, y) => rarityRank[x.r] - rarityRank[y.r] || x.name.localeCompare(y.name));
   root.innerHTML = `
   <div class="panel pf-head">${avatarHTML(a, idn.frame, 96)}<div class="pf-head-text"><h3>${esc(idn.name)}</h3><p class="pf-title">${esc(titleDef ? titleDef.name : "OPERATOR")}</p><p class="fineprint">${S.wins} W \u2014 ${S.losses} L \u2014 ${S.draws || 0} D \u00b7 ${S.matchesPlayed} matches</p><p class="fineprint">\u{1F3C6} ${pts} achievement points \u00b7 ${achN}/${PROFILE.ACHIEVEMENTS.length} unlocked</p></div></div>
+  <button class="pf-field" id="pf-field"></button>
   <section class="core-gallery" aria-label="Core showcase"></section>
 ${nextUnlockHTML()}
   <div class="panel pf-sec"><h3>USERNAME</h3><div class="pf-rename"><input id="pf-rename" maxlength="20" value="${esc(idn.name)}"><button class="m-btn" id="pf-rename-btn">SAVE</button></div></div>
@@ -3721,6 +3722,11 @@ ${nextUnlockHTML()}
     }).join("")}</div>
   <div class="panel pf-sec"><h3>RECENT MATCHES</h3>${(S.matchHistory || []).length ? (S.matchHistory || []).slice(0, 10).map((h, i) => `<div class="mh-row"><b class="mh-${h.result}">${h.result}</b><span>${esc(h.foe)}${h.foeFaction ? " · " + esc(h.foeFaction) : ""}<small>${esc(h.myFaction)} · ${h.turns} turns · ${new Date(h.at).toLocaleDateString()}</small></span><button class="mini-btn" data-report="${i}">REPORT</button></div>`).join("") : '<p class="fineprint">No matches recorded yet. Finished matches land here with their statistics and a one-tap problem report.</p>'}<p class="fineprint">Developer: <a href="replay.html" target="_blank" rel="noopener">match replay tool</a> — import a report and step through it.</p></div>${deckPerfHTML()}${deckStatsHTML()}`;
   root.querySelectorAll("[data-report]").forEach((b) => (b.onclick = () => exportMatchReport((S.matchHistory || [])[+b.dataset.report])));
+  const field = PROFILE.FIELDS.find(c=>c.id===idn.field && c.test(S)) || PROFILE.FIELDS[0];
+  const fieldButton = root.querySelector("#pf-field");
+  fieldButton.style.backgroundImage = "linear-gradient(90deg,#050923b5,#05092370),url(../"+(field.id==="citadel"?"arena":"fields/"+field.id)+".webp)";
+  fieldButton.innerHTML = `<span>Battlefields · ${PROFILE.FIELDS.filter(c=>c.test(S)).length} / ${PROFILE.FIELDS.length}<strong>${field.name}</strong></span><span>View arenas ›</span>`;
+  fieldButton.onclick = () => openEclipse("fields");
   mountCoreShowcase(root);
   $("#pf-rename-btn").onclick = () => setIdentityUI({ name: $("#pf-rename").value });
   root.querySelectorAll("[data-fav-slot]").forEach((el) => (el.onclick = () => { pfFavSlot = +el.dataset.favSlot; renderProfile(); }));
