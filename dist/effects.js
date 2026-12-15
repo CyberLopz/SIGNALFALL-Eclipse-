@@ -26,11 +26,8 @@ const VFX=(()=>{
  }
  function idle(t){
   const x=w/2,y=h*.46,k=Math.min(w*.022,h*.034);s.clearRect(0,0,w,h);s.save();s.globalCompositeOperation='lighter';
-  for(let [a,b,c,d] of dust){
-   const dy=((b+1-t*(.012+c*.022)%1)%1)*h,dx=(a+.009*Math.sin(d*20+t))*w;
-   s.globalAlpha=(.4+.35*Math.sin(6*d+t*2.1))*(Math.abs(a-.5)<.24?.35:1);
-   s.fillStyle=dy>y?'#4fe6ff':'#f786ff';s.fillRect(dx,dy,1.1+c*1.5,1.3+c*2);if(c>.72)flare(s,dx,dy,7,s.fillStyle+'90')
-  }
+  Fields.paint(s,w,h,t,dust,flare);
+  if(Fields.browsing){s.restore();return}
   s.globalAlpha=.8;flare(s,x,y,k*2.8,'#6f68ffce');
   for(let i=-1;i<2;i+=2){
    let loc=x+i*w*.29*((t*.23)%1);flare(s,loc,y,k*.56,'#99dffffe');
@@ -162,5 +159,5 @@ const VFX=(()=>{
    }g.restore();
   }
  }
- requestAnimationFrame(loop);return{combat,burst,bolt,cast:(p,color)=>{if(p)events.push({type:'cast',start:performance.now(),len:650,p,color})},aim:(p,q)=>aim=p?{p,q}:null}
+ requestAnimationFrame(loop);return{refresh:()=>{stamp=-1},combat,burst,bolt,cast:(p,color)=>{if(p)events.push({type:'cast',start:performance.now(),len:650,p,color})},aim:(p,q)=>aim=p?{p,q}:null}
 })();

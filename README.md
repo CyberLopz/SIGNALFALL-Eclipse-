@@ -4,6 +4,23 @@
 
 [Play SIGNALFALL Eclipse](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/)
 
+## Dynamic battlefields
+
+[Try all six battlefields](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?fields). Select Listen to start the music and ambient sound. Test duel puts you in a playable turn five encounter, even in a locked arena. Arenas returns to the gallery. Test matches leave saved games and progression untouched.
+
+In the main game, open Settings → Battlefields or visit your profile. Equip an unlocked battlefield to use it in the Eclipse arena. Existing career progress counts. The separate friend board keeps its original layout.
+
+| Battlefield | Unlock | Music |
+| --- | --- | --- |
+| Eclipse Citadel | Available immediately | Signal Collapse |
+| The Black Network | Play one match | Blackout Sequence |
+| Frozen Protocol | Open three packs | White Silence |
+| Celestial Firewall | Win three battles | Crown of Light |
+| The Drowned Grid | Play ten matches | Below the Signal |
+| Singularity | Clear Network Recovery | Event Horizon |
+
+Run `node tools/fields-test.cjs` to verify arena unlocks, assets and preview saves. Run `python tools/fields.py` from the repo root to render the new audio with NumPy, SciPy and FFmpeg. Regenerate the offline inventory with `node tools/offline.cjs` after changing assets.
+
 ## Test Legendary summons
 
 [Open the summon gallery](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?summons) to try all 19 entrances from either side. Select a card, then use Replay, Next or All summons. Preview plays leave saves, progress and rewards untouched.
@@ -34,7 +51,7 @@ Choose **Match details** after a duel to compare both pilots, review the battle 
 
 1. Open the play link directly in **Safari on iPhone** or **Chrome on Android**.
 2. On iPhone, tap **Share → Add to Home Screen**. Enable **Open as Web App** if shown and tap **Add**. On Android, choose **Install app** or **Add to Home screen** in Chrome's menu.
-3. Launch Eclipse from the new icon. For offline solo matches, open **Progress & Account → Install & offline play → Download game**. Keep it open on Wi-Fi until it says **Saved for offline play**. The download is about 113 MB. Use **Retry download** if the connection drops.
+3. Launch Eclipse from the new icon. For offline solo matches, open **Progress & Account → Install & offline play → Download game**. Keep it open on Wi-Fi until it says **Saved for offline play**. The download is about 122 MB. Use **Retry download** if the connection drops.
 
 Progress stays in this browser or installed app. Install before starting a long campaign. Clearing site data can erase your saves. Friend matches require an internet connection.
 

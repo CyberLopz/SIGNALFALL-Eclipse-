@@ -25,7 +25,8 @@ const emblem='<svg viewBox="0 0 100 120" class="emblem" fill="currentColor"><pat
 let game, B, myDeck='bulwark',theirDeck='requiem', busy=false, sel=null, aiTimer, matchID=0, showcase=true;
 const finisherDemo=new URLSearchParams(location.search).has('finishers');
 const summonDemo=!finisherDemo&&new URLSearchParams(location.search).has('summons');
-const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('eclipse2-'+k))??f}catch{return f}},write=(k,v)=>{if(finisherDemo||summonDemo)return;try{localStorage.setItem('eclipse2-'+k,JSON.stringify(v))}catch{}};
+const fieldDemo=!finisherDemo&&!summonDemo&&new URLSearchParams(location.search).has('fields');
+const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('eclipse2-'+k))??f}catch{return f}},write=(k,v)=>{if(finisherDemo||summonDemo||fieldDemo)return;try{localStorage.setItem('eclipse2-'+k,JSON.stringify(v))}catch{}};
 let prefs=read('preferences',{sound:true,fx:94,music:82,motion:true,movies:true,speed:1}),custom=read('deck',[]), record=read('record',[0,0,0]);
 let bridge;
 try{bridge=window.parent.eclipseView}catch{}
@@ -38,6 +39,7 @@ if(bridge){
 if(!['full','quick','off'].includes(prefs.summons))prefs.summons=prefs.movies===false?'off':'full';
 if(matchMedia('(prefers-reduced-motion:reduce)').matches)prefs.motion=false;
 const leave=()=>bridge?bridge.leave(false):location.assign('./');
+Fields.select((fieldDemo&&new URLSearchParams(location.search).get('fields'))||bridge?.field);
 const attackVideos=vids.filter(n=>![38,62,63,86,133].includes(n));
 const circuit=['deep','choir','bulwark','requiem'];
 const enemy=()=>names[deckKeys.indexOf(theirDeck)],deckOf=id=>id==='custom'?custom:SF_DECKS[id].cards;
@@ -59,7 +61,7 @@ function opening(){
 }
 function tools(){
  $('#tools').innerHTML=[['home','home','Main menu'],['guide','book','How to play'],['sound',prefs.sound?'sound':'mute',prefs.sound?'Mute audio':'Enable audio'],['settings','gear','Settings']].map(([o,i,t])=>'<button data-op="'+o+'" aria-label="'+t+'" title="'+t+'">'+icon(i)+'</button>').join('');
- $('#foot').innerHTML=career?button('home','Save & exit','home')+button('concede','Concede','duel'):button('lab','Deck lab','deck')+button('duel','New duel','duel');
+ $('#foot').innerHTML=fieldDemo?button('fields','Arenas','deck')+button('duel','New duel','duel'):career?button('home','Save & exit','home')+button('concede','Concede','duel'):button('lab','Deck lab','deck')+button('duel','New duel','duel');
 }
 function card(n,c=null,hand=false,loop=false){
  const finish=career&&(!c||B.sides[0].field.includes(c))?bridge.prints[n]:'std';
@@ -252,7 +254,7 @@ function render(){
  document.body.classList.toggle('calm',!prefs.motion);document.body.classList.toggle('champion',!!prefs.gilded);if(B.over){$('#end').disabled=false;$('#end').textContent='Results'}
  updateCoach()
 }
-const saved=finisherDemo||summonDemo?null:read('match',null);
+const saved=finisherDemo||summonDemo||fieldDemo?null:read('match',null);
 if(career){
  game=bridge.engine;B=game.state;myDeck=bridge.deck;theirDeck=B.aiDeckId;showcase=false;B.stage=-1;
  B.sides[0].name='Relay';B.sides[1].name=academy?'Trainer':enemy()||'Rival'
@@ -468,7 +470,7 @@ function finish(){
  if(career&&!isDraft){
   busy=true;bridge.leave(true);return
  }
- if(!isDraft&&!finisherDemo&&!summonDemo){
+ if(!isDraft&&!finisherDemo&&!summonDemo&&!fieldDemo){
   record[B.winner===0?0:B.winner===1?1:2]++;write('record',record);
   if(B.winner===0&&B.stage===3){prefs.gilded=true;prefs.unlocked=true;write('preferences',prefs)}
  }
@@ -487,9 +489,9 @@ function results(intro=false){
  document.body.classList.add('showing-verdict');
  $$('#board video').forEach(v=>v.pause());
  const host=$('#modal');host.className='endcard';host.setAttribute('aria-label','Match result');
- Verdict.show(host,{b:B,mode:finisherDemo?'Preview':isDraft?'Relic Draft':run?'Eclipse Gauntlet':'Free Play',opponent:B.sides[1].name,
-  primary,extra:finisherDemo?button('browseBreak','Choose Core'):isDraft?'':button('duel','New duel'),home:button(isDraft?'draftHome':'home','Home','home'),
-  summary,details:finisherDemo||isDraft?'':'<h2>Free Play record</h2><p>'+record[0]+' wins · '+record[1]+' losses · '+record[2]+' draws</p>',
+ Verdict.show(host,{b:B,mode:fieldDemo?'Test duel':finisherDemo?'Preview':isDraft?'Relic Draft':run?'Eclipse Gauntlet':'Free Play',opponent:B.sides[1].name,
+  primary,extra:fieldDemo?button('fields','Arenas'):finisherDemo?button('browseBreak','Choose Core'):isDraft?'':button('duel','New duel'),home:button(isDraft?'draftHome':'home','Home','home'),
+  summary,details:fieldDemo||finisherDemo||isDraft?'':'<h2>Free Play record</h2><p>'+record[0]+' wins · '+record[1]+' losses · '+record[2]+' draws</p>',
   intro,motion:prefs.motion})
 }
 function clearVerdict(){
@@ -607,6 +609,7 @@ function operation(str){
  case 'settings':return settings();
  case 'route':return bridge.leave(true);
  case 'draftHome':return bridge.leave(false,true);
+ case 'fields':if(fieldDemo)location.replace('battle.html?fields='+Fields.current);return;
  case 'home':return leave();
  case 'concede':return openPanel('Concede match?','<p>This match will count as a loss.</p><div class="buttons">'+button('giveup','Concede','','primary')+button('close','Keep playing','','small')+'</div>');
  case 'giveup':closePanel();clearTimeout(aiTimer);return execute({type:'concede'});
@@ -702,6 +705,7 @@ function drop(e){
 }
 document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
 document.addEventListener('keydown',e=>{
+ if(fieldDemo&&Fields.browsing)return;
  if($('#summoning')){if(e.key==='Escape')Summons.skip();return}
  if(summonDemo){if(e.key==='Escape'&&$('#sm-dock'))Summons.menu();return}
  if($('#core-break')){if(e.key==='Escape')$('#core-break button').click();return}
@@ -713,12 +717,13 @@ document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='e')operation('end');
  if(/^[1-9]$/.test(e.key))press($('[data-idx="'+(+e.key-1)+'"]'));
 });
-if(summonDemo)Summons.menu();
+if(fieldDemo)Fields.menu();
+else if(summonDemo)Summons.menu();
 else if(finisherDemo){prefs.movies=true;CoreBreak.menu()}
 else if(bridge?.mode==='gauntlet'){duel();aboutRun()}
 else if(bridge?.mode==='lab')operation('lab');
 else if(!academy){if(B.phase==='mulligan')enterMatch();else if(B.over){audio.result(B.winner,false);results()}else schedule()}
-if(bridge&&prefs.sound)audio.start();
+if(bridge&&prefs.sound&&!fieldDemo)audio.start();
 
 
 function foilView(n,u){

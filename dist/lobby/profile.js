@@ -76,7 +76,7 @@
       campaignClears: 0,
       plusBest: 0,
       tutorialDone: false,
-      identity: { name: "", avatar: "aegis", frame: "standard", title: "operator", core: "relay", favorites: [] },
+      identity: { name: "", avatar: "aegis", frame: "standard", title: "operator", core: "relay", field: "citadel", favorites: [] },
       achv: {},
       pvpWins: 0,
       pvpPlayed: 0,
@@ -467,6 +467,7 @@
       eligible = true,
     },
   ) {
+    const lockedFields = FIELDS.filter(c => !c.test(p));
     const lockedCores = CORES.filter(c => !c.test(p));
     p.matchesPlayed++;
     p.wins += won ? 1 : 0;
@@ -530,6 +531,7 @@
         } else r.awaitingUpgrade = true;
       } else if (!draw) r.lives--;
     }
+    bd.extras.push(...lockedFields.filter(c => c.test(p)).map(c => "Battlefield unlocked — " + c.name));
     const earned = lockedCores.filter(c => c.test(p));
     if (earned.length) {
       bd.cores = earned.map(c => c.name);
@@ -955,6 +957,7 @@
     const rawIdn = input.identity && typeof input.identity === "object" ? input.identity : {};
     p.identity = {
       name: String(rawIdn.name || "").replace(/[<>]/g, "").slice(0, 20),
+      field: FIELDS.find(c => c.id === rawIdn.field && c.test(p))?.id || "citadel",
       core: CORES.find(c => c.id === rawIdn.core && c.test(p))?.id || "relay",
       avatar: AVATARS.some((a) => a.id === rawIdn.avatar) ? rawIdn.avatar : "aegis",
       frame: FRAMES.some((f) => f.id === rawIdn.frame) ? rawIdn.frame : "standard",
@@ -1116,6 +1119,14 @@
     return Math.max(0, ...Object.values(p.mastery || {}));
   }
   // Permanent milestones count existing saves. No inventory is spent to equip a Core.
+  const FIELDS = [
+    ["citadel", "Eclipse Citadel", "Standard issue", 0, () => 0],
+    ["network", "The Black Network", "Play a match", 1, p => p.matchesPlayed],
+    ["frozen", "Frozen Protocol", "Open 3 packs", 3, p => p.packsOpened + p.packsOpenedFt + p.packsOpenedRw],
+    ["celestial", "Celestial Firewall", "Win 3 battles", 3, p => p.wins],
+    ["drowned", "The Drowned Grid", "Play 10 matches", 10, p => p.matchesPlayed],
+    ["singularity", "Singularity", "Clear Network Recovery", 1, p => p.campaignClears],
+  ].map(([id, name, rule, goal, cur]) => ({id, name, rule, goal, cur, test: p => cur(p) >= goal}));
   const CORES = [
     ["relay", "Relay", "Standard issue", 0, () => 0],
     ["ember", "Ember", "Win a battle", 1, p => p.wins],
@@ -1215,13 +1226,13 @@
     return ACHIEVEMENTS.reduce((s, a) => s + (p.achv?.[a.id] ? a.pts : 0), 0);
   }
   function setIdentity(p, patch = {}) {
-    p.identity = p.identity && typeof p.identity === "object" ? p.identity : { name: "", avatar: "aegis", frame: "standard", title: "operator", core: "relay", favorites: [] };
+    p.identity = p.identity && typeof p.identity === "object" ? p.identity : { name: "", avatar: "aegis", frame: "standard", title: "operator", core: "relay", field: "citadel", favorites: [] };
     if ("name" in patch) {
       const nm = String(patch.name || "").replace(/[<>]/g, "").trim().slice(0, 20);
       if (!nm) throw Error("Enter a username.");
       p.identity.name = nm;
     }
-    for (const [key, catalog] of [["core", CORES], ["avatar", AVATARS], ["frame", FRAMES], ["title", TITLES]]) {
+    for (const [key, catalog] of [["field", FIELDS], ["core", CORES], ["avatar", AVATARS], ["frame", FRAMES], ["title", TITLES]]) {
       if (key in patch) {
         const def = catalog.find((x) => x.id === patch[key]);
         if (!def) throw Error("Unknown cosmetic.");
@@ -1279,6 +1290,7 @@
     deckStatsGroups,
     nextUnlock,
     deckPerformance,
+    FIELDS,
     CORES,
     AVATARS,
     FRAMES,

@@ -9,7 +9,7 @@ const audio=(()=>{
   if(!ended&&changed&&level>=2)play('siren',0,level===3?1.15:1,.54);
   for(const [k,g] of Object.entries(layers))g.gain.setTargetAtTime(k==='peril'?(level>=2?.65:0):(level>=3?.7:0),ctx.currentTime,.16);
  }
- const names='tap draw select heal turn deploy strike blast break rush charge victory defeat deny magic collapse rift vortex pierce shatter nova slice critical peril siren fracture dice-hit dice-lock'.split(' ');
+ const names='tap draw select heal turn deploy strike blast break rush charge victory defeat deny magic rift vortex pierce shatter nova slice critical peril siren fracture dice-hit dice-lock'.split(' ');
  const files=Object.fromEntries(names.map(n=>[n,fetch('audio/'+n+'.mp3').then(r=>r.arrayBuffer()).catch(()=>null)]));
  function volumes(){
   if(!ctx)return;
@@ -22,20 +22,52 @@ const audio=(()=>{
   const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-3;limiter.knee.value=5;limiter.ratio.value=7;limiter.attack.value=.003;
   music.connect(duck).connect(mix);fx.connect(mix);mix.connect(limiter).connect(ctx.destination);volumes();
   for(const n of names)tracks[n]=files[n].then(b=>b&&ctx.decodeAudioData(b)).catch(()=>null);
-  Promise.all([tracks.collapse,tracks.peril,tracks.critical]).then(buffers=>{
+  soundscape();
+  Promise.all([tracks.peril,tracks.critical]).then(buffers=>{
    if(live)return;live=true;
    const when=ctx.currentTime+.05;
    buffers.forEach((b,i)=>{
     if(!b)return;
     const s=ctx.createBufferSource();s.buffer=b;s.loop=true;
-    if(i){
-     const g=layers[i===1?'peril':'critical']=ctx.createGain();g.gain.value=0;
-     s.connect(g).connect(i===1?music:fx);
-    }else s.connect(music);
+    const g=layers[i?'critical':'peril']=ctx.createGain();g.gain.value=0;
+    s.connect(g).connect(i?fx:music);
     s.start(when)
    });
    danger(level)
   });
+ }
+ let arena='citadel',pending,loops=[];
+ function scene(id){
+  if(arena===id)return;
+  arena=id;if(ctx)soundscape()
+ }
+ function soundscape(){
+  pending?.abort();
+  const controller=pending=new AbortController(),{signal}=controller;
+  const now=ctx.currentTime;
+  for(const [src,g] of loops){
+   g.gain.cancelScheduledValues(now);g.gain.setTargetAtTime(0,now,.09);
+   src.stop(now+.5)
+  }
+  loops=[];
+  async function bed(name,volume){
+   try{
+    const res=await fetch('audio/'+name+'.mp3',{signal});
+    if(!res.ok)throw Error('Missing track');
+    const b=await ctx.decodeAudioData(await res.arrayBuffer());
+    if(signal.aborted)return;
+    const src=ctx.createBufferSource(),g=ctx.createGain();
+    src.buffer=b;src.loop=true;g.gain.value=0;
+    src.connect(g).connect(music);
+    src.onended=()=>{src.disconnect();g.disconnect()};
+    g.gain.setTargetAtTime(volume,ctx.currentTime,.16);
+    src.start();loops.push([src,g])
+   }catch{
+    if(!signal.aborted&&name!=='collapse'&&!name.startsWith('air-'))bed('collapse',1)
+   }
+  }
+  bed(arena==='citadel'?'collapse':arena,1);
+  bed('air-'+arena,.32)
  }
  function prepare(n){
   if(!ctx||!prefs.sound)return;
@@ -110,5 +142,5 @@ const audio=(()=>{
    sources.forEach(source=>source.stop(now+.055))
   }
  }
- return {play,prepare,releaseVoice,volumes,start,danger,result,resumeBattle,collapse}
+ return {scene,playing:()=>ctx?.state==="running",play,prepare,releaseVoice,volumes,start,danger,result,resumeBattle,collapse}
 })();

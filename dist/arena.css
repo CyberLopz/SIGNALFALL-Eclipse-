@@ -5,7 +5,7 @@ html,body{height:100%;margin:0;overflow:hidden;color:#f5fbff;background:#040818;
 button,input,select{font:inherit;color:inherit}button{display:inline-flex;align-items:center;justify-content:center;gap:.52em;cursor:pointer;background:none;border:none;padding:0;touch-action:manipulation}button:disabled{cursor:default}button:focus-visible{outline:2px solid #fff;outline-offset:4px}
 [hidden]{display:none!important}
 #arena,.world,canvas,#board{position:absolute;inset:0;width:100%;height:100%}
-.world{overflow:hidden;background:url(arena.webp) center/100% 100%}
+.world{overflow:hidden;background:var(--landscape) center/100% 100%}
 .world::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#020313c9,transparent 18%,#02041710 54%,transparent 73%,#00071cea),radial-gradient(ellipse at center,transparent 44%,#03011470)}
 canvas{pointer-events:none}#fx{z-index:32}
 .icon{width:1.16em;height:1.16em;flex:none;vertical-align:middle}.sword{color:#ffca69}.heart{color:#ff5f78}.gem{color:#66eaff}.signal,.bolt{color:#ffd273}
