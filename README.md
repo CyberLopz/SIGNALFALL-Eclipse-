@@ -10,6 +10,8 @@
 
 In the Eclipse arena, choose Full, Quick or Off under Legendary summons in Settings. Press Skip or Escape to return to the match early. Disabling motion keeps a still portrait and caption. The separate friend board retains its existing presentation. Run `node tools/summons-test.cjs` to check the roster, effects, media, settings and slot placement.
 
+[Check Sable and Griever](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?summons=voices) puts their two new male voices first. Both use single, centered synthetic speech with their own musical cues. Summons use the first 3.5 seconds of the original animated footage at its native resolution. Run `python tools/summon-masters.py /path/to/SIGNALFALL` with FFmpeg to rebuild them from the original repo. The small card loops remain separate.
+
 ## Test a Core finisher
 
 [Play the final blow](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?finishers) in the arena. Pick the crystal that will break, choose Victory or Defeat and press Play final blow. Replay repeats the same ending. Choose Core returns to the picker. This preview ignores the suspended Free Play match, suppresses writes and grants no rewards. The violet enemy finish is called Void in the preview.
@@ -32,7 +34,7 @@ Choose **Match details** after a duel to compare both pilots, review the battle 
 
 1. Open the play link directly in **Safari on iPhone** or **Chrome on Android**.
 2. On iPhone, tap **Share → Add to Home Screen**. Enable **Open as Web App** if shown and tap **Add**. On Android, choose **Install app** or **Add to Home screen** in Chrome's menu.
-3. Launch Eclipse from the new icon. For offline solo matches, open **Progress & Account → Install & offline play → Download game**. Keep it open on Wi-Fi until it says **Saved for offline play**. The download is about 96 MB. Use **Retry download** if the connection drops.
+3. Launch Eclipse from the new icon. For offline solo matches, open **Progress & Account → Install & offline play → Download game**. Keep it open on Wi-Fi until it says **Saved for offline play**. The download is about 113 MB. Use **Retry download** if the connection drops.
 
 Progress stays in this browser or installed app. Install before starting a long campaign. Clearing site data can erase your saves. Friend matches require an internet connection.
 

@@ -23,7 +23,10 @@ const Summons=(()=>{
   [153,'#86a6ff','#ff944a','fall',.015,'Griever,|The Destroyer'],
   [0,'#ff633e','#ffda87','eclipse',.03,'The Eleventh|Day']
  ].map(([n,light,gold,kind,focus,title])=>({n,light,gold,kind,focus,title}));
+ // Keep both the engine's card numbers and the ordinary gallery order stable.
+ const voicePreview=new URLSearchParams(location.search).get('summons')==='voices';
  const byId=Object.fromEntries(profiles.map(d=>[d.n,d]));
+ const gallery=voicePreview?[byId[135],byId[153],...profiles.filter(s=>s.n!==135&&s.n!==153)]:profiles;
  const {PI,min,max,abs,cos,sin}=Math,tau=PI*2;
  const sat=t=>min(1,max(0,t)),smooth=t=>(t=sat(t),t*t*(3-2*t));
  const widthFor=title=>Math.min(11.5,92/Math.max(...title.split('|').map(s=>s.length)));
@@ -220,7 +223,7 @@ const Summons=(()=>{
   const poster=art(n),name=spec.title.replace('|','<br>');
   stage.style.cssText='--light:'+spec.light+';--accent:'+spec.gold+';--art:url('+poster+');--focus:'+spec.focus*100+'%;--scale:'+widthFor(spec.title)+';--ms:'+ms+'ms';
   stage.innerHTML='<div class="sm-light"></div><div class="sm-scene"><div class="sm-wall"></div><div class="sm-art"><img src="'+poster+'" alt="">'+
-   (motion&&prefs.animated!==false?'<video muted playsinline loop preload="auto" poster="'+poster+'" src="art/'+n+'.mp4"></video>':'')+
+   (motion&&prefs.animated!==false?'<video muted playsinline preload="auto" poster="'+poster+'" src="art/summons/'+n+'.mp4"></video>':'')+
    '</div><div class="sm-fade"></div></div><canvas aria-hidden="true"></canvas>'+
    '<div class="sm-text"><div class="sm-seal"><svg viewBox="-5 -5 110 110"><path d="'+pulse.seal(n)+'"/></svg></div>'+
    '<div class="sm-rank">'+d.f+' <i></i> '+(d.secret?'Secret Rare':'Legendary')+'</div><h1>'+name+'</h1>'+
@@ -233,6 +236,8 @@ const Summons=(()=>{
   const start=performance.now();
   let done=false,raf,limit,voiceTimer,voice,flash=false;
   const token={cancelled:false};
+  // Match the perceived level of the processed cast while preserving clean speech dynamics.
+  const dialogue=n===135||n===153;
   return new Promise(resolve=>{
    function end(skipped=true){
     if(done)return;
@@ -240,7 +245,7 @@ const Summons=(()=>{
     clearTimeout(limit);clearTimeout(voiceTimer);cancelAnimationFrame(raf);
     document.removeEventListener('visibilitychange',visibility);
     if(skipped){voice?.then(src=>src?.stop()).catch(()=>{});audio.releaseVoice()}
-    if(video){video.pause();video.removeAttribute('src');video.load()}
+    if(video){video.onplaying=video.onerror=null;video.pause();video.removeAttribute('src');video.load()}
     stage.remove();document.body.classList.remove('summoning');arena.inert=prior;
     for(const v of paused)if(v.isConnected&&!document.hidden)v.play().catch(()=>{});
     resolve(true)
@@ -254,16 +259,23 @@ const Summons=(()=>{
     document.addEventListener('visibilitychange',visibility);
     limit=setTimeout(()=>end(false),ms+80);
     audio.prepare('summon-'+n);
-    voiceTimer=setTimeout(()=>{voice=audio.play('summon-'+n,0,1,1,token).catch(()=>null)},quick?0:335);
-    if(video){video.muted=true;video.play().catch(()=>video.remove())}
+    voiceTimer=setTimeout(()=>{voice=audio.play('summon-'+n,0,1,dialogue?1.41:1,token).catch(()=>null)},quick?0:335);
+    if(video){
+     // Keep the painting visible until a decoded frame is ready, even on slow connections.
+     video.muted=true;
+     video.onplaying=()=>video.classList.add('ready');
+     video.onerror=()=>video.remove();
+     video.play().catch(()=>video.remove())
+    }
     if(motion){
      const w=innerWidth,h=innerHeight,vertical=w/h<.84;
      const x=w*(vertical?.5:.705),y=h*(vertical?.315:.43),size=min(w*(vertical?1.02:.55),h*.93);
-     const r=min(2,devicePixelRatio,Math.sqrt(1450000/(w*h)));
+     const r=min(2.5,devicePixelRatio,Math.sqrt(2600000/(w*h)));
      canvas.width=Math.round(w*r);canvas.height=Math.round(h*r);
-     const frame=(p,k,angle,alpha,offset)=>({transform:'translate3d('+p[0]+'px,'+p[1]+'px,0) translate(-50%,-50%) perspective(800px) rotateY('+angle+'deg) scale('+k+')',opacity:alpha,offset});
+     // Paint the card at twice its base size so the flying text and foil stay crisp.
+     const frame=(p,k,angle,alpha,offset)=>({transform:'translate3d('+p[0]+'px,'+p[1]+'px,0) translate(-50%,-50%) perspective(800px) rotateY('+angle+'deg) scale('+(k/2)+')',opacity:alpha,offset});
      const lift=[w*.5,h*.47],dest=target?center(target):lift;
-     const unit=target?target.getBoundingClientRect().width/flight.offsetWidth:1;
+     const unit=target?2*target.getBoundingClientRect().width/flight.offsetWidth:1;
      flight.animate([frame(source,.84,side?108:-28,1,0),frame(lift,1.51,3,1,.112),frame(lift,2.63,-13,0,.19),
        frame([x,y],2.43,17,0,.784),frame([x,y],1.52,-5,1,.87),frame(dest,unit,0,1,.991),frame(dest,unit,0,1,1)],{duration:ms,fill:'both'});
      audio.play('draw',pan(source),.77,.63);
@@ -297,7 +309,7 @@ const Summons=(()=>{
   root.innerHTML='<div class="sp-wrap"><header><a href="./">‹ Home</a><span>SIGNALFALL &nbsp; / &nbsp; ECLIPSE</span><button id="sp-sound"></button></header>'+
    '<div class="sp-intro"><div><h1>Legendary summons</h1><p>Choose a card to see its entrance. Preview plays are never saved.</p></div>'+
    '<div class="sp-switch"><button id="sp-side"></button><button id="sp-speed"></button></div></div>'+
-   '<div class="sp-list">'+profiles.map((s,j)=>'<button data-show="'+j+'" style="--light:'+s.light+';--art:url('+art(s.n)+');--focus:'+s.focus*100+'%"><span>'+D[s.n].f+'</span><b>'+D[s.n].name+'</b></button>').join('')+'</div></div>';
+   '<div class="sp-list">'+gallery.map((s,j)=>'<button data-show="'+j+'" style="--light:'+s.light+';--art:url('+art(s.n)+');--focus:'+s.focus*100+'%"><span>'+D[s.n].f+'</span><b>'+D[s.n].name+'</b></button>').join('')+'</div></div>';
   document.body.append(root);$('#arena').inert=true;document.body.classList.add('core-browsing');
   $$('#board video').forEach(v=>v.pause());
   function update(){
@@ -320,7 +332,7 @@ const Summons=(()=>{
   return {type:'play',handIndex:2}
  }
  async function demo(index){
-  $('#sm-dock')?.remove();selected=index;const spec=profiles[index];
+  $('#sm-dock')?.remove();selected=index;const spec=gallery[index];
   const action=setup(spec.n,actor);
   prefs.summons=pace;$('#arena').inert=true;render();
   busy=true;audio.prepare('summon-'+spec.n);
@@ -330,9 +342,9 @@ const Summons=(()=>{
   bar.innerHTML='<button>All summons</button><button>Replay</button><button>Next ›</button>';
   document.body.append(bar);
   bar.onclick=e=>{e.stopPropagation();const el=e.target.closest('button');if(!el)return;
-   if(el===bar.firstElementChild)menu();else demo((selected+(el===bar.lastElementChild?1:0))%profiles.length)
+   if(el===bar.firstElementChild)menu();else demo((selected+(el===bar.lastElementChild?1:0))%gallery.length)
   };
   bar.firstElementChild.focus({preventScroll:true})
  }
- return {profiles,byId,length,play,skip,menu,setup,signature}
+ return {profiles,gallery,byId,length,play,skip,menu,setup,signature}
 })();

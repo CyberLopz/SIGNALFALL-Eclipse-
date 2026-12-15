@@ -3,9 +3,11 @@
 #summoning :is(.sm-scene,.sm-light,.sm-wall,.sm-art,.sm-fade,.sm-frame){position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .sm-light{background:radial-gradient(ellipse at var(--hero) 47%,var(--light),transparent 63%),linear-gradient(0deg,#03091b,transparent,#03091b);animation:sm-lit var(--ms) both}
 .sm-scene{background:#020513;animation:sm-open var(--ms) both}
-.sm-wall{background:linear-gradient(90deg,#050919bb,#01031254),var(--art) center var(--focus)/cover;opacity:.52}
-#summoning .sm-art{left:var(--hero);width:min(71vw,116dvh);transform:translateX(-50%);mask-image:linear-gradient(90deg,transparent,#000 24% 76%,transparent)}
-.sm-art img,.sm-art video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center var(--focus);animation:sm-camera var(--ms) both;transform-origin:50% var(--focus);filter:saturate(1.12) contrast(1.05)}
+.sm-wall{background:linear-gradient(90deg,#050919bb,#01031254),var(--art) var(--hero) var(--focus)/cover;opacity:.38}
+#summoning .sm-art{left:var(--hero);width:min(57vw,98dvh,975px);transform:translateX(-50%);mask-image:linear-gradient(90deg,transparent,#000 18% 82%,transparent)}
+.sm-art img,.sm-art video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center var(--focus);animation:sm-camera var(--ms) both;transform-origin:50% var(--focus);filter:saturate(1.08) contrast(1.06)}
+.sm-art video{opacity:0}
+.sm-art video.ready{opacity:1}
 .sm-fade{background:linear-gradient(90deg,#030718ef,#03071ecc 21%,transparent 60%),radial-gradient(ellipse at var(--hero) 43%,transparent 27%,#01051adc 93%)}
 .sm-frame{background:linear-gradient(#010312 0 5%,transparent 5.12% 94.88%,#010312 95%);animation:sm-bars var(--ms) both}
 .sm-text{position:absolute;z-index:2;left:7%;top:50%;transform:translateY(-50%);text-align:left;pointer-events:none;animation:sm-enter var(--ms) both}
@@ -17,12 +19,12 @@
 .sm-rule{width:100%;height:2px;background:linear-gradient(90deg,var(--light),white 12%,var(--accent) 30%,transparent 96%);position:relative}
 .sm-rule:after{content:'';position:absolute;left:12%;width:32%;height:18px;top:-8px;background:radial-gradient(ellipse,#fff,transparent 65%);opacity:.68;animation:sm-glint var(--ms) both}
 .sm-text p{color:white;text-shadow:0 2px 7px black;font:italic clamp(15px,min(2.2vw,3.8dvh),42px)/1.26 DM;margin:.85em 0 0;animation:sm-line var(--ms) both}
-.sm-flight{position:absolute;top:0;left:0;width:min(17vw,18dvh);aspect-ratio:3/4;filter:drop-shadow(0 0 14px var(--light));pointer-events:none}
+.sm-flight{position:absolute;top:0;left:0;width:min(34vw,36dvh);aspect-ratio:3/4;filter:drop-shadow(0 0 14px var(--light));pointer-events:none}
 #summoning .sm-skip{position:absolute;z-index:5;right:4%;bottom:max(6dvh,env(safe-area-inset-bottom));padding:10px 22px;font:15px Space;min-height:42px}
 .summoning :is(#toast,#tooltip,#fx,.attackTitle){visibility:hidden}
 @keyframes sm-lit{0%,100%{opacity:0}13%,88%{opacity:.77}}
 @keyframes sm-open{0%,10%{clip-path:polygon(56% 0,56% 0,43% 100%,43% 100%)}24%,79%{clip-path:polygon(-15% 0,115% 0,100% 100%,0 100%)}91%,100%{clip-path:polygon(56% 0,56% 0,43% 100%,43% 100%)}}
-@keyframes sm-camera{0%,10%{transform:scale(1.42)}27%{transform:scale(1)}80%{transform:scale(1.095)}100%{transform:scale(1.4)}}
+@keyframes sm-camera{0%,10%{transform:scale(1.16)}27%{transform:scale(1)}80%{transform:scale(1.035)}100%{transform:scale(1.14)}}
 @keyframes sm-bars{0%,100%{transform:scaleY(1.13)}17%,85%{transform:scaleY(1)}}
 @keyframes sm-enter{0%,16%{opacity:0;translate:-10vw 0}29%,73%{opacity:1;translate:0}86%,100%{opacity:0;translate:6vw 0}}
 @keyframes sm-glint{0%,20%{transform:translateX(-70%)}60%,100%{transform:translateX(180%)}}
@@ -39,7 +41,7 @@
  .sm-seal{display:none}
  #summoning h1{padding-right:.1em}
  .sm-text p{font-size:clamp(16px,4.4vw,28px)}
- .sm-flight{width:min(26vw,16dvh)}
+ .sm-flight{width:min(52vw,32dvh)}
  #summoning .sm-skip{bottom:max(4dvh,env(safe-area-inset-bottom))}
 }
 /* Standalone reel, using the battle engine and the same field as live play. */

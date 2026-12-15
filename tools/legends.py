@@ -17,10 +17,27 @@ voices=[
  (121,"Sleep can wait.","slt",1,56,-5),
  (133,"Let there be sound.","rms",.91,46,12),
  (134,"One death was not enough.","kal16",.92,44,1),
- (135,"I rewrite your fate.","slt",.88,49,-8),
+ (135,"I rewrite your fate.","awb",1,49,-8),
  (141,"I was the first.","kal16",.87,39,6),
- (153,"Let it all fall.","rms",.8,33,-6),
+ (153,"Let it all fall.","rms",1,33,-6),
  (0,"This day never was.","awb",.86,37,-11)]
+# Single, centered dialogue take. No chorus, oscillator, pitch doubling or distortion.
+def dialogue(x,n):
+ from scipy.ndimage import uniform_filter1d
+ from scipy.signal import sosfiltfilt
+ x=sosfiltfilt(butter(2,70,'highpass',fs=R,output='sos'),x)
+ # Give Sable a clear, deliberate cadence. Leave Griever's lower register intact.
+ # Emphasize the last word without pushing the consonants into the limiter.
+ u=np.linspace(0,1,len(x))
+ pace=np.interp(u,[0,.15,.4,.63,.73,1],
+     [1,.98,.945,.97,.95,.94] if n==135 else [1,1.02,.99,.97,.96,.965])
+ x=np.interp(np.arange(0,len(x)),np.cumsum(1/pace)-1,x)
+ x+=.35*filt(x,1850,'highpass')-.14*filt(filt(x,490),260,'highpass')
+ level=np.sqrt(np.maximum(0,uniform_filter1d(x*x,round(.046*R))))
+ x/=np.percentile(level,88)+1e-8
+ x/=np.maximum(1,level/(np.percentile(level,57)+1e-8))**.55
+ x*=np.interp(np.linspace(0,1,len(x)),[0,.53,.75,1],[1,1,1.22,1.1])
+ return x*.89/np.max(abs(x))
 meta={}
 for i,(n,line,voice,rate,key,step) in enumerate(voices):
  raw=subprocess.check_output(['ffmpeg','-v','error','-f','lavfi','-i',f"flite=text='{line}':voice={voice}",'-ar',str(R),'-ac','1','-f','f32le','-'])
@@ -28,13 +45,17 @@ for i,(n,line,voice,rate,key,step) in enumerate(voices):
  edges=np.nonzero(abs(x)>.006)[0];x=x[max(edges[0]-800,0):edges[-1]+1]
  rate=max(rate,len(x)/(R*1.96))
  m=np.zeros((round(R*2.78),2))
- for offset,pitch,gain,pan in [(.29,1,1,0),(.33,.969,.215,-.62),(.36,1.025,.17,.68),(.49,1,.125,.35)]:
+ spoken=n in (135,153)
+ if spoken:
+  x=dialogue(x,n)
+  add(m,.29,x*env(np.arange(len(x))/R,.004,0),1)
+ for offset,pitch,gain,pan in [] if spoken else [(.29,1,1,0),(.33,.969,.215,-.62),(.36,1.025,.17,.68),(.49,1,.125,.35)]:
   u=np.interp(np.arange(0,len(x),rate*pitch),np.arange(len(x)),x)
   t=np.arange(len(u))/R
   v=np.tanh(u*4.7)*(1+.16*sin((23+i*2)*t))
   if n==13 and pan:gain*=.52
   add(m,offset,v*env(t,.006,0),gain,pan)
- m=space(m,.135)
+ m=space(m,.032 if spoken else .135)
  motif=np.zeros_like(m)
  t=tsec(1.8)
  add(motif,0,np.tanh(sin(midi(key-12)*t+3*(1-np.exp(-22*t)))+.32*noise(t,190,1950)*np.exp(-9*t))*env(t,.006,4),.91)
@@ -42,7 +63,11 @@ for i,(n,line,voice,rate,key,step) in enumerate(voices):
   add(motif,[0,.135,1.94][j],note(key+[0,step,12+step][j],.8,['horn','bass','chime'][(i+j)%3]),[.43,.26,.23][j],(j-1)*.6)
  add(motif,1.84,drum('tom')[:int(R*.8)],.59)
  motif=space(motif,.29)
- save('summon-'+str(n),m+.7*motif,.93)
+ if spoken:
+  # Leave the onset and closing impact audible but keep the score under the words.
+  g=np.interp(np.arange(len(m))/R,[0,.18,.28,1.53,1.79,2.78],[.44,.39,.095,.095,.39,.26])
+  save('summon-'+str(n),m+motif*g[:,None],.93)
+ else:save('summon-'+str(n),m+.7*motif,.93)
  save('finish-'+str(n),motif[:int(1.19*R)]*np.linspace(1,0,int(1.19*R))[:,None],.88)
  meta[n]=[line,i,round((len(x)/rate/R+.68)*1000)]
 with open('dist/legends.js','w') as f:f.write('const legends = '+json.dumps(meta,indent=1)+';\n')
