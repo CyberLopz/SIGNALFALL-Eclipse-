@@ -39,7 +39,12 @@ const audio=(()=>{
  }
  function prepare(n){
   if(!ctx||!prefs.sound)return;
-  if(!tracks[n]&&/^(summon|finish)-[0-9]+$/.test(n))tracks[n]=fetch('audio/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).catch(()=>null);
+  if(tracks[n]||!/^(summon|finish)-[0-9]+$/.test(n))return;
+  const clip=(n.startsWith('summon-')&&D[Number(n.slice(7))]?.voiceClip)||n;
+  tracks[n]=fetch('audio/'+clip+'.mp3').then(r=>{
+   if(!r.ok)throw Error('Missing cue '+clip);
+   return r.arrayBuffer()
+  }).then(b=>ctx.decodeAudioData(b)).catch(()=>{delete tracks[n];return null});
  }
  function releaseVoice(){
   if(!ctx)return;

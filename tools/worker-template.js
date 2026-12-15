@@ -2,7 +2,8 @@
 const root=self.registration.scope, prefix='eclipse-pwa:'+root+':',bucket=prefix+inventory.build;
 const assets=new Map(inventory.index.map(([p,hash])=>[new URL(p,root).href,hash]));
 const entry=new URL('index.html',root).href;
-const shell=[...assets.keys()].filter(url=>/\.(?:js|css|html|webmanifest|ttf)$|\/icons\/|\/lobby\/key\.webp$/.test(url));
+// Include the two recast lines on upgrade, even if the full media download was saved previously.
+const shell=[...assets.keys()].filter(url=>/\/audio\/(sable|griever)-v3\.mp3$/.test(url)||/\.(?:js|css|html|webmanifest|ttf)$|\/icons\/|\/lobby\/key\.webp$/.test(url));
 const total=assets.size,bytes=inventory.bytes;
 async function fetchAsset(url,retry=false){
  // Use the content revision on retry when an intermediary still holds an older build.

@@ -77,7 +77,7 @@ const legends = {
  "135": [
   "I rewrite your fate.",
   15,
-  1987
+  2220
  ],
  "141": [
   "I was the first.",
@@ -87,7 +87,7 @@ const legends = {
  "153": [
   "Let it all fall.",
   17,
-  1863
+  1960
  ],
  "0": [
   "This day never was.",

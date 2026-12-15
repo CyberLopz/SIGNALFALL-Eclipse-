@@ -10,7 +10,7 @@
 
 In the Eclipse arena, choose Full, Quick or Off under Legendary summons in Settings. Press Skip or Escape to return to the match early. Disabling motion keeps a still portrait and caption. The separate friend board retains its existing presentation. Run `node tools/summons-test.cjs` to check the roster, effects, media, settings and slot placement.
 
-[Check Sable and Griever](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?summons=voices) puts their two new male voices first. Both use single, centered synthetic speech with their own musical cues. Summons use the first 3.5 seconds of the original animated footage at its native resolution. Run `python tools/summon-masters.py /path/to/SIGNALFALL` with FFmpeg to rebuild them from the original repo. The small card loops remain separate.
+[Check Sable and Griever](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?summons=voices) puts their two new male voices first. The gallery reads “Voice test 03” with this release. [Sable](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/audio/sable-v3.mp3) and [Griever](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/audio/griever-v3.mp3) use separate neural male voices with no added pitch effects. The arena and Vault play the same MP3s. The older numbered filenames also contain the new audio. Summons use the first 3.5 seconds of the original animated footage at its native resolution. Run `python tools/summon-masters.py /path/to/SIGNALFALL` with FFmpeg to rebuild them from the original repo. The small card loops remain separate.
 
 ## Test a Core finisher
 
@@ -79,7 +79,9 @@ In the local Eclipse arena, each pilot can shatter one equipped relic per match.
 
 The Collector's Vault stores display choices, mastery counts, crowns and the current draft in browser storage alongside the profile. These are local to the device and separate from career backup files. Five plays of an owned card outside Draft unlock a cosmetic foil. Five cards with alternate artwork also support switching the art. Draft cards expire at the end of a run. Scripted Academy exercises and friend matches retain the standard rules.
 
-Run `node tools/fracture-test.cjs` for Fracture, draft persistence, deck and media checks. `python -B tools/legends.py` regenerates the synthetic voice bank, danger layers and cinematic cues with NumPy, SciPy and a Flite-enabled FFmpeg.
+Run `node tools/fracture-test.cjs` for Fracture, draft persistence, deck and media checks. `python -B tools/legends.py` reuses the Sable and Griever masters and regenerates the rest of the synthetic voice bank, danger layers and cinematic cues with NumPy, SciPy and a Flite-enabled FFmpeg.
+
+To render the two standalone lines, run `python tools/character-voices.py /path/to/models` with FFmpeg and kokoro-onnx 0.6.1. Use [Kokoro v1.0](https://huggingface.co/hexgrad/Kokoro-82M) with [kokoro-v1.0.onnx and voices-v1.0.bin](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0). The site ships the finished clips only. When recasting, change the version in the render script, card metadata and cue bank together and run `node tools/offline.cjs` after export.
 
 ## Booster covers
 

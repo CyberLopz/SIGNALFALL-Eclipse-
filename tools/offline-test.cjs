@@ -63,7 +63,7 @@ function get(path,range){
  for(const [path,file] of [['?source=home','index.html'],['battle.html','battle.html'],['art/38.webp','art/38.webp']]){
   assert.deepEqual(Buffer.from(await (await get(path)).arrayBuffer()),fs.readFileSync('dist/'+file))
  }
- for(const path of ['art/63.mp4','audio/blast.mp3']){
+ for(const path of ['art/63.mp4','audio/blast.mp3','audio/sable-v3.mp3','audio/griever-v3.mp3']){
   const data=fs.readFileSync('dist/'+path);
   for(const [range,a,b] of [['bytes=0-25',0,26],['bytes=-8',data.length-8,data.length],['bytes=12-',12,data.length]]){
    const res=await get(path,range);
