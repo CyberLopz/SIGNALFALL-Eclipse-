@@ -4,6 +4,12 @@
 
 [Play SIGNALFALL Eclipse](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/)
 
+## Learn to play
+
+Open [Training Academy](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/?learn=academy) for 21 exercises on the Eclipse battlefield. First Contact takes you from your first deployment through the final Core strike. Guided exercises use loaned cards and save a checkpoint on this device. Tactical trials accept alternate solutions and record your best hint count.
+
+[How to Play](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/?learn=guide) includes a practice strike, card examples and a searchable keyword list. Open the book during a local match to pause the AI and review a rule.
+
 ## Install on a phone
 
 1. Open the play link directly in **Safari on iPhone** or **Chrome on Android**.
@@ -26,7 +32,7 @@ After changing any file in dist, run `node tools/offline.cjs` with Node 22 or la
 
 The home screen in dist/index.html brings the original menu, player profiles, collection economy, crafting, campaigns, daily rewards, rulebook and Academy into Eclipse. Profile progress lives in browser storage. The Account & Sync screen points to the original backup tools. The static edition has no connected account or trading backend. Direct friend play requires two clients, PeerJS signaling and working WebRTC connectivity. No real-money checkout is connected.
 
-Quick Battle, Faction Trials, full training and Network Recovery share a live engine through dist/lobby/hub.js with dist/battle.html. The host logs the moves, applies rewards and saves after actions. Scripted Academy exercises and direct friend duels use the original specialized board for their coach markers and peer synchronization. Both boards use the same attack particle renderer.
+Quick Battle, Faction Trials, full training and Network Recovery share a live engine through dist/lobby/hub.js with dist/battle.html. The host logs the moves, applies rewards and saves after actions. Scripted exercises run inside the local Eclipse arena with a separate practice engine. Direct friend duels use the original board for peer synchronization. Both boards use the same attack particle renderer.
 
 Free Play has its own eclipse2- save and unrestricted Deck Lab. With no suspended duel it opens on an authored turn-five encounter. New duel starts a shuffled game with a mulligan. Eclipse Gauntlet locks one deck for four encounters and uses the Free Play save. The original career backup does not include the separate Free Play save.
 
@@ -39,6 +45,7 @@ Drag to deploy or attack. Tap a card to show actions and target predictions. Use
 - dist/engine.js and dist/cards.js contain the shared rules and card database.
 - dist/arena.js manages input, presentation, AI turns, deck editing and save state. Physical slot selection is independent of engine field order.
 - dist/effects.js projects 3D facets and renders combat particles. dist/sound.js mixes the soundtrack and effects in Web Audio.
+- Run `node tools/academy-test.cjs` to exercise the 21 solutions, saved checkpoints and clean clears.
 - Run node tools/validate.cjs from this directory with FFprobe available. It checks art and media and simulates all starter pairings with snapshot restores and damage preview assertions.
 - Run python tools/score.py with NumPy, SciPy and FFmpeg to regenerate the original menu music and effects. Run python tools/collapse.py for the 148 BPM combat theme and new attack sounds.
 - All 19 Legendary cards have motion loops. Cards 38, 62, 63, 86 and 133 use the loop for their cinematic with the combat effects. The remaining 14 use dedicated attacks.
