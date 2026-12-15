@@ -37,12 +37,20 @@ const audio=(()=>{
    danger(level)
   });
  }
- async function play(n,pan=0,rate=1,volume=1){
+ function prepare(n){
   if(!ctx||!prefs.sound)return;
   if(!tracks[n]&&/^(summon|finish)-[0-9]+$/.test(n))tracks[n]=fetch('audio/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).catch(()=>null);
-  const buf=await tracks[n];if(!buf||!prefs.sound)return;
+ }
+ function releaseVoice(){
+  if(!ctx)return;
+  duck.gain.cancelScheduledValues(ctx.currentTime);duck.gain.setTargetAtTime(1,ctx.currentTime,.08)
+ }
+ async function play(n,pan=0,rate=1,volume=1,token){
+  if(!ctx||!prefs.sound)return;
+  prepare(n);
+  const buf=await tracks[n];if(!buf||!prefs.sound||token?.cancelled)return;
   const src=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner();g.gain.value=volume;p.pan.value=Math.max(-1,Math.min(1,pan));
-  src.buffer=buf;src.playbackRate.value=rate*(.976+Math.random()*.048);src.connect(g).connect(p).connect(fx);src.start();
+  src.buffer=buf;src.playbackRate.value=rate*(n.startsWith('summon-')?1:.976+Math.random()*.048);src.connect(g).connect(p).connect(fx);src.start();
   if(n.startsWith('summon-')||['rift','vortex','pierce','nova','blast','victory','defeat','strike','charge','deploy'].includes(n)){
    let t=ctx.currentTime;duck.gain.cancelScheduledValues(t);duck.gain.setTargetAtTime(n.startsWith('summon-')?.26:.62,t,.026);duck.gain.setTargetAtTime(1,t+(n.startsWith('summon-')?1.93:n==='charge'?.75:.23),.26);
   }
@@ -97,5 +105,5 @@ const audio=(()=>{
    sources.forEach(source=>source.stop(now+.055))
   }
  }
- return {play,volumes,start,danger,result,resumeBattle,collapse}
+ return {play,prepare,releaseVoice,volumes,start,danger,result,resumeBattle,collapse}
 })();

@@ -44,7 +44,7 @@ function openEclipse(mode,practice){
    applyLocalEvents(result.events,actor,action)
   },
   sync(p){
-   S.settings.music=p.music;S.settings.sfx=p.fx;S.settings.cine=p.movies;S.settings.mute=!p.sound;S.settings.speed=p.speed;
+   S.settings.music=p.music;S.settings.sfx=p.fx;S.settings.cine=p.movies;S.settings.summons=p.summons;S.settings.mute=!p.sound;S.settings.speed=p.speed;
    SFUI.set('motion',!p.motion);save();applyMusicVol()
   },
   leave(result=false,homeOnly=false){

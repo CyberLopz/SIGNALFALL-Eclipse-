@@ -3344,6 +3344,8 @@ function bindSettings() {
     save();
     if (e.target.checked) haptic(25);
   };
+  $("#set-summons").value = S.settings.summons ?? (S.settings.cine ? "full" : "off");
+  $("#set-summons").onchange = e => {S.settings.summons = e.target.value; save()};
   $("#set-speed").value = S.settings.speed;
   $("#set-speed").onchange = (e) => {
     S.settings.speed = +e.target.value;

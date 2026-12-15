@@ -127,7 +127,7 @@ const VFX=(()=>{
  function loop(now){
   requestAnimationFrame(loop);if(document.hidden)return;
   if(!sky&&!events.length&&!dirty)return;
-  if(sky&&(document.body?.classList.contains('showing-verdict')||document.body?.classList.contains('core-breaking')||document.body?.classList.contains('core-browsing')||!document.getElementById('movie').hidden))return;
+  if(sky&&(document.body?.classList.contains('showing-verdict')||document.body?.classList.contains('core-breaking')||document.body?.classList.contains('core-browsing')||document.body?.classList.contains('summoning')||!document.getElementById('movie').hidden))return;
   let motion=typeof prefs==='undefined'||prefs.motion;
   if(sky&&(stamp<0||motion&&now-stamp>32)){idle(now/1000);stamp=now}
   if(!events.length&&!aim&&!dirty)return;

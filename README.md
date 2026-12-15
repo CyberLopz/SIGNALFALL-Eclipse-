@@ -4,6 +4,12 @@
 
 [Play SIGNALFALL Eclipse](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/)
 
+## Test Legendary summons
+
+[Open the summon gallery](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?summons) to try all 19 entrances from either side. Select a card, then use Replay, Next or All summons. Preview plays leave saves, progress and rewards untouched.
+
+In the Eclipse arena, choose Full, Quick or Off under Legendary summons in Settings. Press Skip or Escape to return to the match early. Disabling motion keeps a still portrait and caption. The separate friend board retains its existing presentation. Run `node tools/summons-test.cjs` to check the roster, effects, media, settings and slot placement.
+
 ## Test a Core finisher
 
 [Play the final blow](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?finishers) in the arena. Pick the crystal that will break, choose Victory or Defeat and press Play final blow. Replay repeats the same ending. Choose Core returns to the picker. This preview ignores the suspended Free Play match, suppresses writes and grants no rewards. The violet enemy finish is called Void in the preview.

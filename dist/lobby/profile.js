@@ -65,6 +65,7 @@
         sfx: 80,
         mute: false,
         cine: true,
+        summons: "full",
         speed: 1,
         animatedArt: true,
         haptics: true,
@@ -894,6 +895,8 @@
     for (const k of ["mute", "cine", "animatedArt", "haptics"])
       if (typeof input.settings?.[k] === "boolean")
         p.settings[k] = input.settings[k];
+    p.settings.summons = ["full", "quick", "off"].includes(input.settings?.summons)
+      ? input.settings.summons : p.settings.cine ? "full" : "off";
     if (input.settings?.speed === 2) p.settings.speed = 2;
     for (const [n, v] of Object.entries(input.prints || {}))
       if (

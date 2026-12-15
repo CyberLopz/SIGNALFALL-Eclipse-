@@ -47,17 +47,17 @@ const pulse=(()=>{
   'M45 4A46 46 0 1 0 96 55Q25 80 45 4ZM58 8V45M74 8V45'
  ];
  async function sequence(kind,n,i){
-  const summon=kind==='summon',finish=kind==='finish',breaks=kind==='fracture',d=D[n];
+  const finish=kind==='finish',breaks=kind==='fracture',d=D[n];
   const [line,j,ms]=legends[n]||[],tint=palette[d.f];
-  if(!prefs.movies&&(summon||finish))return;
+  if(!prefs.movies&&finish)return;
   const sound=audio.play(line?kind+'-'+n:kind,0,1,finish?.68:1);
   const title=d.name,sub=breaks?'Core Fracture':finish?d.an+' · Finisher':d.f+' / Legendary';
-  if(!prefs.motion){say(title+(summon?' · “'+line+'”':''),ms||1100);return}
+  if(!prefs.motion){say(title,ms||1100);return}
   const stage=document.createElement('div');stage.id='surge';stage.className=kind;
-  const dur=summon?Math.max(ms,2120):finish?1050:1630;
+  const dur=finish?1050:1630;
   stage.style.cssText='--tint:'+tint+';--span:'+dur+'ms;--scene:url('+art(n)+')';
   const mark=line?'<svg viewBox="0 0 100 100"><path pathLength="1" d="'+sigil[j]+'"/></svg>':'';
-  stage.innerHTML='<div class="aura"></div><div class="lens">'+mark+'</div>'+(line?'<video autoplay muted playsinline loop poster="'+art(n)+'" src="art/'+(finish&&attackVideos.includes(n)?'hit':'')+n+'.mp4"></video>':'')+'<div class="rune">'+mark+'</div><div class="nameplate"><small>'+sub+'</small><b>'+title+'</b>'+(summon?'<span>“'+line+'”</span>':breaks?'<span>'+SFEngine.fractureText(n)+'</span>':'')+'</div><button class="small">Skip</button>';
+  stage.innerHTML='<div class="aura"></div><div class="lens">'+mark+'</div>'+(line?'<video autoplay muted playsinline loop poster="'+art(n)+'" src="art/'+(finish&&attackVideos.includes(n)?'hit':'')+n+'.mp4"></video>':'')+'<div class="rune">'+mark+'</div><div class="nameplate"><small>'+sub+'</small><b>'+title+'</b>'+(breaks?'<span>'+SFEngine.fractureText(n)+'</span>':'')+'</div><button class="small">Skip</button>';
   document.body.append(stage);
   const btn=stage.querySelector('button');btn.focus({preventScroll:true});
   if(line){
@@ -73,10 +73,10 @@ const pulse=(()=>{
   for(let k=0;k<44;k++){
    const mote=document.createElement('em'),r=k*2.4;
    stage.append(mote);
-   mote.animate([{opacity:0},{transform:'rotate('+r+'rad) scale(1)',opacity:1,offset:breaks?.45:finish?.25:.14},{transform:'translate('+Math.cos(r)*75+'vw,'+Math.sin(r)*77+'vh) rotate('+r+'rad) scaleX(8)',opacity:0}],{duration:dur,fill:'both',delay:k*2})
+   mote.animate([{opacity:0},{transform:'rotate('+r+'rad) scale(1)',opacity:1,offset:breaks?.45:.25},{transform:'translate('+Math.cos(r)*75+'vw,'+Math.sin(r)*77+'vh) rotate('+r+'rad) scaleX(8)',opacity:0}],{duration:dur,fill:'both',delay:k*2})
   }
   await new Promise(done=>{const timer=setTimeout(done,dur);btn.onclick=()=>{clearTimeout(timer);sound.then(src=>src?.stop());done()}});
   stage.remove()
  }
- return {sync,panel,sequence,impact}
+ return {sync,panel,sequence,impact,seal:n=>sigil[legends[n][1]]}
 })();

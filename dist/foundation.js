@@ -350,7 +350,7 @@ const Cores=(()=>{
   raf=0;
   if(!enabled||document.hidden)return;
   const active=states.some(s=>now-s.hit<920);
-  if(document.body?.classList.contains('showing-verdict')||document.body?.classList.contains('core-breaking')||document.body?.classList.contains('core-browsing')||document.getElementById('movie')?.hidden===false){raf=requestAnimationFrame(tick);return}
+  if(document.body?.classList.contains('showing-verdict')||document.body?.classList.contains('core-breaking')||document.body?.classList.contains('core-browsing')||document.body?.classList.contains('summoning')||document.getElementById('movie')?.hidden===false){raf=requestAnimationFrame(tick);return}
   if(now-last>(active?12:30)){
    last=now;
    for(const s of states)if(!s.still)draw(s,now)
