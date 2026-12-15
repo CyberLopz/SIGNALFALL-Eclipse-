@@ -237,7 +237,7 @@ const Summons=(()=>{
   let done=false,raf,limit,voiceTimer,voice,flash=false;
   const token={cancelled:false};
   // Match the perceived level of the processed cast while preserving clean speech dynamics.
-  const dialogue=n===135||n===153;
+  const dialogue=!!d.voiceClip;
   return new Promise(resolve=>{
    function end(skipped=true){
     if(done)return;
@@ -259,7 +259,7 @@ const Summons=(()=>{
     document.addEventListener('visibilitychange',visibility);
     limit=setTimeout(()=>end(false),ms+80);
     audio.prepare('summon-'+n);
-    voiceTimer=setTimeout(()=>{voice=audio.play('summon-'+n,0,1,dialogue?1.41:1,token).catch(()=>null)},quick?0:335);
+    voiceTimer=setTimeout(()=>{voice=audio.play('summon-'+n,0,1,dialogue?1.6:1,token).catch(()=>null)},quick?0:dialogue?520:335);
     if(video){
      // Keep the painting visible until a decoded frame is ready, even on slow connections.
      video.muted=true;
@@ -307,7 +307,7 @@ const Summons=(()=>{
   clearTimeout(aiTimer);$('#sm-dock')?.remove();
   const root=document.createElement('main');root.id='summon-picker';
   root.innerHTML='<div class="sp-wrap"><header><a href="./">‹ Home</a><span>SIGNALFALL &nbsp; / &nbsp; ECLIPSE</span><button id="sp-sound"></button></header>'+
-   '<div class="sp-intro"><div><h1>Legendary summons</h1><p>Choose a card to see its entrance. Preview plays are never saved.</p></div>'+
+   '<div class="sp-intro"><div><h1>Legendary summons</h1><p>'+(voicePreview?'Voice test 03 · Sable and Griever. Select a card to listen.':'Choose a card to see its entrance. Preview plays are never saved.')+'</p></div>'+
    '<div class="sp-switch"><button id="sp-side"></button><button id="sp-speed"></button></div></div>'+
    '<div class="sp-list">'+gallery.map((s,j)=>'<button data-show="'+j+'" style="--light:'+s.light+';--art:url('+art(s.n)+');--focus:'+s.focus*100+'%"><span>'+D[s.n].f+'</span><b>'+D[s.n].name+'</b></button>').join('')+'</div></div>';
   document.body.append(root);$('#arena').inert=true;document.body.classList.add('core-browsing');

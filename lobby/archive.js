@@ -129,7 +129,7 @@ const Archive=(()=>{
    case 'slot':slot=n;filter='Owned';page=0;return vault();
    case 'detail':return detail(n);
    case 'turn':find('.stand').classList.toggle('reverse');sfx('flip');return;
-   case 'voice':return playClip('summon-'+n);
+   case 'voice':return playClip(def(n).voiceClip||'summon-'+n);
    case 'alt':data.alt[n]=finish(n)!=='fa';save();return detail(n);
    case 'unpin':data.pins[n]=null;save();return showcase();
    case 'pin':{
