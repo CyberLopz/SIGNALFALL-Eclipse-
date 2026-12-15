@@ -23,11 +23,17 @@ const roster=[...SF_CARDS,SF_SECRET].filter(d=>d.r==='L');
 assert.equal(Summons.profiles.length,roster.length);
 assert.equal(new Set(Summons.profiles.map(s=>s.kind)).size,roster.length);
 const ctx=new Proxy({globalAlpha:1,createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]??((...args)=>args.forEach(v=>{if(typeof v==='number')assert(Number.isFinite(v))}))});
-for(const {n,name} of roster){
+for(const {n,name,voiceClip} of roster){
  const p=Summons.byId[n];
  assert.equal(p.title.replace('|',' ').toUpperCase(),name);
  assert(legends[n][0].length);assert(Summons.length('quick',n)<Summons.length('full',n));
  for(const path of ['audio/summon-'+n+'.mp3','art/'+n+'.mp4','art/'+n+'.webp'])assert(fs.statSync('dist/'+path).size>10000);
+ if(voiceClip){
+  const [take]=inspect('dist/audio/'+voiceClip+'.mp3');
+  assert.equal(take.channels,1);
+  assert(+take.duration*1000<=Summons.length('quick',n),name+' extends past the quick entrance');
+  assert(+take.duration*1000+520<=Summons.length('full',n),name+' extends past the full entrance');
+ }
  const streams=inspect('dist/art/summons/'+n+'.mp4'),clip=streams[0];
  assert.equal(streams.length,1);
  assert.equal(clip.codec_name,'h264');

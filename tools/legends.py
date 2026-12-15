@@ -23,7 +23,7 @@ voices=[
  (153,"Let it all fall.",None,1,33,-6),
  (0,"This day never was.","awb",.86,37,-11)]
 # Keep these lines out of the legacy synthesis and effects chain.
-cast={135:('sable-v3',2220),153:('griever-v3',1960)}
+cast={135:('sable-v4',2020),153:('griever-v4',2490)}
 meta={}
 for i,(n,line,voice,rate,key,step) in enumerate(voices):
  m=np.zeros((round(R*2.78),2))

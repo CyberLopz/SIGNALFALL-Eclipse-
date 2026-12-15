@@ -17,7 +17,7 @@ const player=vm.runInNewContext(`let voice;${vault.slice(vault.indexOf('function
  (n)=>{switch('voice'){${vault.match(/case 'voice':[^\n]+/)[0]}}}`,{
  def:n=>D[n],S:{settings:{sfx:100}},Audio:class{constructor(path){played.push(path)}play(){return Promise.resolve()} pause(){}}
 });
-for(const [n,clip] of [[135,'sable-v3'],[153,'griever-v3'],[13,'summon-13'],[0,'summon-0']]){
+for(const [n,clip] of [[135,'sable-v4'],[153,'griever-v4'],[13,'summon-13'],[0,'summon-0']]){
  const file='audio/'+clip+'.mp3';
  bank.prepare('summon-'+n);
  assert.equal(loaded.at(-1),file);

@@ -153,7 +153,7 @@ globalThis.SF_CARDS = [
    Its own pack product (SF_ECON.rwPackCost); the 18 cards are exclusive to
    that pack. Preview sheets numbered them SF-201-218; in the master
    sequence they are 135-152. */
-{n:135,voiceClip:'sable-v3',name:"SABLE, FIRST REVISION",f:"REWRITTEN",t:"C",r:"L",cost:4,hp:85,atk:40,an:"Static Arc",ab:"The first time SABLE would be KO'd, rewrite him instead: he survives at 25 HP and gains +10 ATK. Bond — THE WALL GUARDS THE BLADE: while GRIEVER is on your field, SABLE cannot be targeted by your opponent.",fx:"sableRewrite",oc:{c:2,t:"Overclock 2 Signal: Static Arc strikes every enemy for 15.",k:"ocSable"},art:"sable",ed:"RW"},
+{n:135,voiceClip:'sable-v4',name:"SABLE, FIRST REVISION",f:"REWRITTEN",t:"C",r:"L",cost:4,hp:85,atk:40,an:"Static Arc",ab:"The first time SABLE would be KO'd, rewrite him instead: he survives at 25 HP and gains +10 ATK. Bond — THE WALL GUARDS THE BLADE: while GRIEVER is on your field, SABLE cannot be targeted by your opponent.",fx:"sableRewrite",oc:{c:2,t:"Overclock 2 Signal: Static Arc strikes every enemy for 15.",k:"ocSable"},art:"sable",ed:"RW"},
 {n:136,name:"MOTHER OF REVISIONS",f:"REWRITTEN",t:"C",r:"C",cost:1,hp:55,atk:15,an:"Open Palm",ab:"Whenever another ally takes damage, she takes 10 of it instead.",fx:"motherRevisions",art:"mother-of-revisions",ed:"RW"},
 {n:137,name:"HALF-ERASED",f:"REWRITTEN",t:"C",r:"U",cost:2,hp:55,atk:25,an:"Unwritten Strike",ab:"When HALF-ERASED is KO'd, return him to your hand and gain 1 Signal. Once per battle.",fx:"halfErased",art:"half-erased",ed:"RW"},
 {n:138,name:"NO ENTRY",f:"REWRITTEN",t:"C",r:"R",cost:3,hp:120,atk:25,an:"Blank Slam",ab:"Taunt. Whenever NO ENTRY survives damage, he gains +5 ATK.",fx:"noEntry",art:"no-entry",ed:"RW"},
@@ -171,7 +171,7 @@ globalThis.SF_CARDS = [
 {n:150,name:"ERRATA",f:"REWRITTEN",t:"P",r:"U",cost:2,ab:"Set an enemy's ATK to 10 until the end of your next turn. Draw a card.",fx:"errata",art:"errata",ed:"RW"},
 {n:151,name:"PALIMPSEST",f:"REWRITTEN",t:"R",r:"R",cost:3,ab:"Relic. Your creatures that survive damage gain +5 ATK.",fx:"palimpsest",art:"palimpsest",ed:"RW"},
 {n:152,name:"STRIKETHROUGH",f:"REWRITTEN",t:"P",r:"R",cost:3,ab:"Delete an enemy with 25 or less HP.",fx:"strikethrough",art:"strikethrough",ed:"RW"},
-{n:153,voiceClip:'griever-v3',name:"GRIEVER, THE DESTROYER",f:"REWRITTEN",t:"C",r:"L",cost:5,hp:160,atk:30,an:"Twin Fall",ab:"Taunt. Armor: takes 5 less damage from every hit. Bond — THE WALL GUARDS THE BLADE: while GRIEVER stands, SABLE on your field cannot be targeted by your opponent.",fx:"tauntArmor",oc:{c:3,t:"Overclock 3 Signal: DOUBLE END \u2014 deal 40 damage to up to two different enemies.",k:"ocGriever"},art:"griever-the-destroyer",ed:"RW"}
+{n:153,voiceClip:'griever-v4',name:"GRIEVER, THE DESTROYER",f:"REWRITTEN",t:"C",r:"L",cost:5,hp:160,atk:30,an:"Twin Fall",ab:"Taunt. Armor: takes 5 less damage from every hit. Bond — THE WALL GUARDS THE BLADE: while GRIEVER stands, SABLE on your field cannot be targeted by your opponent.",fx:"tauntArmor",oc:{c:3,t:"Overclock 3 Signal: DOUBLE END \u2014 deal 40 damage to up to two different enemies.",k:"ocGriever"},art:"griever-the-destroyer",ed:"RW"}
 ];
 /* Secret Rare — pull-only, never craftable, duplicates convert to 50 shards */
 // v121: SR-01 is a standalone card — THE ELEVENTH DAY (Ryan's call: replace
