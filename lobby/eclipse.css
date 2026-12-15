@@ -147,3 +147,33 @@ body:not(.in-battle) #fx{display:none}
 #campaign-new{max-width:320px;text-align:center;justify-content:center}
 
 #app #opp-grid .deck-card{display:flex;flex-direction:column}#app #opp-grid .deck-card button[data-opponent]{margin-top:auto}
+
+/* The profile and arena use the same renderer for every Core. */
+.core-gallery{display:grid;grid-template-columns:40% 1fr;align-items:center;gap:2%;padding:16px 2%;margin:12px 0;border:1px solid #426489;border-radius:12px;background:linear-gradient(105deg,#07183070,#050c1bee 48%,#0c1429fc),url(../arena.webp) center 88%/cover;color:white;text-align:left}
+.core-display{display:flex;align-items:center;gap:3%;min-height:138px}
+.core-display canvas{width:49%;max-width:215px;aspect-ratio:1;display:block;filter:drop-shadow(0 8px 14px #0009)}
+.core-display small,.core-caption{font:13px Space,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--aqua)}
+#profile-content .core-display h3{margin:3px 0 7px;font:italic clamp(32px,4vw,54px)/1 Bar,sans-serif;text-transform:uppercase;color:white}
+.core-display p{margin:0;font:14px/1.35 DM,sans-serif;color:#dae8ff;max-width:18ch}
+.core-display progress{width:100%;max-width:130px;accent-color:var(--aqua);height:8px}
+.core-gallery button{cursor:pointer;color:white;position:relative}
+.core-display button{padding:10px 18px;background:linear-gradient(145deg,#caffff,#46dfff);color:#04162b;border:none;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);font:18px Bar;text-transform:uppercase}
+.core-caption{display:flex;justify-content:space-between;color:#f0f6ff;margin-bottom:10px}
+.core-caption span{color:var(--aqua)}
+.core-choices{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.core-choices button{display:grid;justify-items:center;align-items:center;min-width:0;padding:0 0 9px;border:1px solid #324762;border-radius:6px;background:linear-gradient(0deg,#14203990,#020a19ba);font:17px Bar;text-transform:uppercase}
+.core-choices button:is(:hover,[aria-pressed=true]){background:linear-gradient(#091529,#153951);border-color:var(--aqua);box-shadow:inset 0 0 12px #57edff2e}
+.core-choices i,.core-choices svg{position:absolute;top:6px;right:5px;width:13px;font:700 14px Space;color:var(--aqua)}
+.core-choices svg{color:#ccd7eb;width:11px}
+.core-choices canvas{display:block;width:100%;aspect-ratio:1}
+@media(max-width:920px){
+ .core-gallery{grid-template-columns:1fr;gap:0;padding:0 14px 16px}
+ .core-display{justify-content:center}.core-display canvas{max-width:168px}.core-display>div{width:48%;max-width:175px}
+ .core-caption{font-size:11px;margin-top:4px}
+}
+@media(max-width:550px){
+ .core-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .core-choices button{font-size:16px;padding-bottom:6px}.core-choices canvas{max-width:76px}
+ .core-display small{font-size:11px}.core-display p{font-size:13px}
+ .pf-head-text{min-width:0;overflow-wrap:anywhere}.pf-head .pf-avatar{flex-shrink:0}
+}

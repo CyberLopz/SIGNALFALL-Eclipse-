@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="relic.css">
 <link rel="stylesheet" href="archive.css">
 <link rel="stylesheet" href="learn.css">
+<link rel="stylesheet" href="../verdict.css">
 </head>
 <body>
 <dialog id="install-panel" aria-labelledby="install-title">
@@ -263,17 +264,6 @@
 </div>
 
 <!-- ANNOUNCEMENT OVERLAY (boot transmissions) -->
-<div id="result-flash" class="hidden" role="status" aria-label="Battle result">
-  <div class="rf-strobe" aria-hidden="true"></div>
-  <div class="rf-particles" id="rf-particles" aria-hidden="true"></div>
-  <div class="rf-inner">
-    <div class="rf-ring" aria-hidden="true"></div>
-    <div class="rf-word" id="rf-word">VICTORY</div>
-    <svg class="rf-line" viewBox="0 0 300 44" preserveAspectRatio="none" aria-hidden="true"><polyline id="rf-poly" pathLength="100" points="" fill="none"/></svg>
-    <div class="rf-sub" id="rf-sub"></div>
-    <div class="rf-hint">TAP TO CONTINUE</div>
-  </div>
-</div>
 <div id="announce" class="modal hidden" role="dialog" aria-modal="true" aria-label="Announcement">
   <div class="modal-shade"></div>
   <div class="ann-card">
@@ -389,7 +379,7 @@
       </footer>
     </div>
   </dialog>
-<script src="../cards.js"></script>
+<script src="../foundation.js"></script><script src="../verdict.js"></script><script src="../cards.js"></script>
 <script src="artmap.js"></script>
 <canvas id="fx" aria-hidden="true"></canvas><script src="../effects.js"></script>
 <script src="../engine.js"></script>

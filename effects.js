@@ -1,9 +1,9 @@
 'use strict';
 const VFX=(()=>{
  const sky=document.querySelector('#sky'),fx=document.querySelector('#fx'),s=sky?.getContext('2d'),g=fx.getContext('2d');
- let w,h,r,events=[],aim=null,stamp=-1;
+ let w,h,r,events=[],aim=null,stamp=-1,dirty=false;
  const tau=Math.PI*2, rnd=Math.random, dust=Array.from({length:160},()=>[rnd(),rnd(),rnd(),rnd()]);
- function fit(){w=innerWidth;h=innerHeight;r=Math.min(2,devicePixelRatio);for(const c of [sky,fx]){if(!c)continue;c.width=w*r;c.height=h*r;c.getContext('2d').scale(r,r)}stamp=-1}
+ function fit(){w=innerWidth;h=innerHeight;r=Math.min(2,devicePixelRatio,Math.max(1,Math.sqrt(2600000/(w*h))));for(const c of [sky,fx]){if(!c)continue;c.width=w*r;c.height=h*r;c.getContext('2d').scale(r,r)}stamp=-1}
  fit();addEventListener('resize',fit);
  function line(c,ps,color,size=1,fill=false){
   c.beginPath();ps.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=color;c.lineWidth=size;
@@ -126,25 +126,29 @@ const VFX=(()=>{
  }
  function loop(now){
   requestAnimationFrame(loop);if(document.hidden)return;
-  if(!sky&&!events.length)return;
+  if(!sky&&!events.length&&!dirty)return;
+  if(sky&&(document.body.classList.contains('showing-verdict')||!document.getElementById('movie').hidden))return;
   let motion=typeof prefs==='undefined'||prefs.motion;
   if(sky&&(stamp<0||motion&&now-stamp>32)){idle(now/1000);stamp=now}
-  g.clearRect(0,0,w,h);g.globalCompositeOperation='lighter';
+  if(!events.length&&!aim&&!dirty)return;
+  g.clearRect(0,0,w,h);dirty=!!(aim||events.length);g.globalCompositeOperation='lighter';
   if(aim){line(g,[aim.p,aim.q],'#74faffaa',3);flare(g,...aim.q,26,'#8bfaff')}
   events=events.filter(e=>(now-e.start)<e.len);
   for(let e of events){
    let f=Math.max(0,(now-e.start)/e.len),[x,y]=e.p;g.save();g.globalAlpha=(1-f)**1.55;
    if(e.type==='wind'||e.type==='contact')wave(e,f);else if(e.type==='cast'){
     const rad=Math.min(w,h)*.17*(.4+Math.sin(f*Math.PI)*.66);g.globalAlpha=Math.sin(f*Math.PI);
-    g.shadowColor=e.color;g.shadowBlur=9;
+    // Put the glow on each ring, not every tiny face of its satellites.
+    g.shadowColor=e.color;
     for(let j=0;j<3;j++){
      let axis=(j-1)*.7+.25*Math.sin(f*tau),r=rad*(.9+j*.08),t=f*4*(j===1?-1:1),posts=[];
+     const ca=Math.cos(axis),sa=Math.sin(axis);
      for(let k=0;k<=64;k++){
       let a=t+k*tau/64,z=.82*Math.sin(a),dist=4/(4-z),dx=Math.cos(a)*r*dist,dy=Math.sin(a)*.44*r*dist;
-      let px=x+dx*Math.cos(axis)-dy*Math.sin(axis),py=y+dx*Math.sin(axis)+dy*Math.cos(axis);posts.push([px,py]);
-      if(!(k%16))prism(g,px,py,a,Math.max(3,r/14),axis);
+      let px=x+dx*ca-dy*sa,py=y+dx*sa+dy*ca;posts.push([px,py]);
+      if(k<64&&!(k%16)){flare(g,px,py,Math.max(8,r/7),e.color);prism(g,px,py,a,Math.max(3,r/14),axis)}
      }
-     line(g,posts,j===1?'#fff':e.color,1.5)
+     g.shadowBlur=9;line(g,posts,j===1?'#fff':e.color,1.5);g.shadowBlur=0
     }
    }else if(e.type==='bolt'){
     const [a,b]=e.q;g.shadowColor=e.color;g.shadowBlur=14;

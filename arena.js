@@ -74,12 +74,50 @@ function seatField(s,preferred,uid){
  }
  return slots
 }
-function side(s,i){
- const seats=seatField(s);
- const idx=deckKeys.indexOf(i?theirDeck:myDeck), face=career&&!i?(bridge.avatar??10):faces[idx]||10, Max=Math.max(s.bw,Math.min(5,s.turn)),col=i?'foe':'ally';
- return '<section class="half '+col+'"><button id="core'+i+'" class="pilot" data-op="pilot:'+i+'"><div class="bust"><div style="background-image:url('+art(face)+')"></div></div><div class="meta"><div class="pilotname">'+s.name+(i?'<small>AI</small>':'')+'</div><div class="life">'+icon('heart')+Math.max(0,s.core)+' <small>/ '+(s.maxCore||30)+'</small></div><div class="hp"><i style="width:'+Math.max(0,s.core/(s.maxCore||30)*100)+'%"></i></div><div class="funds">'+icon('gem')+s.bw+'<small>/'+Max+'</small><span>'+icon('signal')+s.signal+'</span></div></div></button><div class="line" id="row'+i+'">'+[0,1,2].map(j=>{
- let c=seats[j];return c?'<button data-uid="'+c.uid+'" id="u'+c.uid+'" data-n="'+c.n+'" class="slot live '+(c.sick||c.attacked?'exhaust':'')+'" aria-label="'+D[c.n].name+'">'+card(c.n,c,false,true)+'</button>':'<button class="slot empty" data-slot="'+j+'" data-op="slot:'+i+'" aria-label="Empty '+(i?'enemy':'allied')+' slot">'+(i?emblem:icon('plus'))+'</button>'
- }).join('')+'</div><button data-op="stack:'+i+'" aria-label="'+s.name+' deck, '+s.pile.length+' cards" class="stack" style="--size:'+s.pile.length+'">'+s.pile.map((n,j)=>j===s.pile.length-1?'<div class="back">'+emblem+'</div>':'<i class="leaf" style="--i:'+j+'"></i>').join('')+'<b>'+s.pile.length+'</b></button></section>'
+// Keep both sides mounted. A surviving legendary must retain the same
+// decoder, playback position and DOM node even when its stats change.
+function refreshSide(s,i){
+ const seats=seatField(s),col=i?'foe':'ally';
+ let half=$('.half.'+col);
+ if(!half){
+  half=document.createElement('section');half.className='half '+col;
+  half.innerHTML='<div class="line" id="row'+i+'"></div>';$('#board').append(half)
+ }
+ half.style.removeProperty('z-index');
+ const row=half.querySelector('.line');
+ const idx=deckKeys.indexOf(i?theirDeck:myDeck), face=career&&!i?(bridge.avatar??10):faces[idx]||10, Max=Math.max(s.bw,Math.min(5,s.turn));
+ const pilot='<button id="core'+i+'" class="pilot" data-op="pilot:'+i+'"><div class="bust"><div style="background-image:url('+art(face)+')"></div></div><div class="meta"><div class="pilotname">'+s.name+(i?'<small>AI</small>':'')+'</div><div class="life">'+icon('heart')+Math.max(0,s.core)+' <small>/ '+(s.maxCore||30)+'</small></div><div class="hp"><i style="width:'+Math.max(0,s.core/(s.maxCore||30)*100)+'%"></i></div><div class="funds">'+icon('gem')+s.bw+'<small>/'+Max+'</small><span>'+icon('signal')+s.signal+'</span></div></div></button>';
+ if(half.pilotMarkup!==pilot){
+  half.querySelector('.pilot')?.remove();row.insertAdjacentHTML('beforebegin',pilot);half.pilotMarkup=pilot;
+  if(career&&!i)$('#core0 .pilotname').textContent=bridge.profileName
+ }
+ for(let j=0;j<3;j++){
+  const old=row.children[j],c=seats[j];
+  if(old&&!c&&old.classList.contains('empty'))continue;
+  const markup=c?'<button data-uid="'+c.uid+'" id="u'+c.uid+'" data-n="'+c.n+'" class="slot live '+(c.sick||c.attacked?'exhaust':'')+'" aria-label="'+D[c.n].name+'">'+card(c.n,c,false,true)+'</button>':'<button class="slot empty" data-slot="'+j+'" data-op="slot:'+i+'" aria-label="Empty '+(i?'enemy':'allied')+' slot">'+(i?emblem:icon('plus'))+'</button>';
+  if(old&&c&&old.id==='u'+c.uid&&old.dataset.n===String(c.n)){
+   old.style.removeProperty('z-index');
+   if(old.slotMarkup===markup)continue;
+   const scratch=document.createElement('template');scratch.innerHTML=markup;
+   const fresh=scratch.content.firstElementChild;
+   if(fresh.querySelector('video')?.getAttribute('src')===old.querySelector('video')?.getAttribute('src')&&
+      fresh.querySelector('img')?.getAttribute('src')===old.querySelector('img')?.getAttribute('src')){
+    old.className=fresh.className;
+    old.querySelector('.stats').innerHTML=fresh.querySelector('.stats').innerHTML;
+    old.querySelector('.effects').replaceWith(fresh.querySelector('.effects'));
+    old.slotMarkup=markup;continue
+   }
+  }
+  if(old){old.insertAdjacentHTML('beforebegin',markup);old.remove()}else row.insertAdjacentHTML('beforeend',markup);
+  row.children[j].slotMarkup=markup
+ }
+ if(half.deckCount!==s.pile.length||half.deckName!==s.name){
+  half.querySelector('.stack')?.remove();half.insertAdjacentHTML('beforeend','<button data-op="stack:'+i+'" aria-label="'+s.name+' deck, '+s.pile.length+' cards" class="stack" style="--size:'+s.pile.length+'">'+s.pile.map((n,j)=>j===s.pile.length-1?'<div class="back">'+emblem+'</div>':'<i class="leaf" style="--i:'+j+'"></i>').join('')+'<b>'+s.pile.length+'</b></button>');
+  half.deckCount=s.pile.length;half.deckName=s.name
+ }
+}
+function updateHand(el,html){
+ if(el.lastHand!==html){el.innerHTML=html;el.lastHand=html}
 }
 function animateDraws(old){
  B.sides.forEach((s,i)=>{
@@ -200,10 +238,9 @@ function acceptsExercise(a){
 
 function render(){
  B.fractureEnabled=true;
- $('#board').innerHTML=B.sides.map(side).join('');
- if(career)$('#core0 .pilotname').textContent=bridge.profileName;
- $('#enemyhand').innerHTML=B.sides[1].hand.map((n,i,h)=>'<div class="back" style="--r:'+(i-(h.length-1)/2)*6+'deg;--x:'+(i-(h.length-1)/2)*Math.min(69,335/h.length)+'%">'+emblem+'</div>').join('');
- $('#hand').innerHTML=B.sides[0].hand.map((n,i,h)=>{let x=i-(h.length-1)/2,gap=Math.min(102,530/h.length);return '<button class="held" data-idx="'+i+'" data-n="'+n+'" aria-label="'+D[n].name+'" style="--r:'+x*Math.min(4,22/h.length)+'deg;--x:'+x*gap+'%;--y:'+Math.pow(x*gap/95,2)*1.55+'%">'+card(n,null,true)+'</button>'}).join('');
+ B.sides.forEach(refreshSide);
+ updateHand($('#enemyhand'),B.sides[1].hand.map((n,i,h)=>'<div class="back" style="--r:'+(i-(h.length-1)/2)*6+'deg;--x:'+(i-(h.length-1)/2)*Math.min(69,335/h.length)+'%">'+emblem+'</div>').join(''));
+ updateHand($('#hand'),B.sides[0].hand.map((n,i,h)=>{let x=i-(h.length-1)/2,gap=Math.min(102,530/h.length);return '<button class="held" data-idx="'+i+'" data-n="'+n+'" aria-label="'+D[n].name+'" style="--r:'+x*Math.min(4,22/h.length)+'deg;--x:'+x*gap+'%;--y:'+Math.pow(x*gap/95,2)*1.55+'%">'+card(n,null,true)+'</button>'}).join(''));
  pulse.sync();
  $('#round').innerHTML=(isDraft?'Draft '+bridge.stage+'/3 · ':'')+(B.stage>=0?(B.stage===3?'Boss':'Duel '+(B.stage+1)+'/4')+' · ':'')+'Turn '+String(Math.max(...B.sides.map(s=>s.turn))).padStart(2,'0');
  $('#end').disabled=busy||B.active===1||B.over||B.phase!=='battle';$('#end').textContent=B.active?'Enemy turn':'End turn';
@@ -402,7 +439,9 @@ async function execute(a,preferred){
    else if(move&&v<0&&imp.uid!=null)el.animate([{filter:'brightness(3.2)'},{filter:'brightness(1)'}],{duration:420})
   }
   if(ko)setTimeout(()=>audio.play('shatter',0,1,.85),100);
-  if(isAtk||impacts.length||B.over)await wait(move?(B.over&&B.sides.some(s=>s.core<=0)?940:leg||a.overclock?575:415):160);
+  // A deploy already has an arrival animation. Let its nonlethal
+  // sparks and numbers finish independently of the next input.
+  if(isAtk||B.over||ko||(!isPlay&&impacts.length))await wait(move?(B.over&&B.sides.some(s=>s.core<=0)?940:leg||a.overclock?575:415):160);
   if(leg&&(impacts.some(imp=>imp.side!==i&&imp.uid!=null&&!getUnit(imp.uid))||B.over&&B.winner===i))await pulse.sequence('finish',n,i);
   if(B.over&&B.sides.some(s=>s.core<=0))await pulse.sequence('implode',null,B.sides.findIndex(s=>s.core<=0));
  }finally{
@@ -415,26 +454,48 @@ function schedule(){
  if(B.active===1&&!B.over&&B.phase==='battle'&&!busy&&$('#shade').hidden)aiTimer=setTimeout(()=>execute(game.chooseAI(1,career?(B.trialDeck||B.tutorial?'trial':'standard'):prefs.level||'standard')||{type:'end'}),prefs.speed===2?160:620)
 }
 function finish(){
- if(career){busy=true;audio.play(B.winner===0?'victory':'defeat');setTimeout(()=>bridge.leave(true),780);return}
- record[B.winner===0?0:B.winner===1?1:2]++;write('record',record);
- if(B.winner===0&&B.stage===3){prefs.gilded=true;prefs.unlocked=true;write('preferences',prefs);render()}
- audio.play(B.winner===0?'victory':'defeat');results()
+ if(career&&!isDraft){
+  busy=true;bridge.leave(true);return
+ }
+ if(!isDraft){
+  record[B.winner===0?0:B.winner===1?1:2]++;write('record',record);
+  if(B.winner===0&&B.stage===3){prefs.gilded=true;prefs.unlocked=true;write('preferences',prefs)}
+ }
+ audio.result(B.winner);
+ if(prefs.haptics&&navigator.vibrate)navigator.vibrate(B.winner===0?[40,65,110]:B.winner===1?[155,70,40]:40);
+ results(true)
 }
-function results(){
- let won=B.winner===0,st=B.stats[0],run=B.stage>=0,more=run&&won&&B.stage<3;
- let next=more?button('advance','Next duel','','primary'):button('repeat',run?'Restart run':'Rematch','','primary');
- openPanel(B.winner===-1?'Draw':won?(B.stage===3?'Gauntlet cleared':'Victory'):'Defeat',(run?'<p class=gold>'+(B.stage===3&&won?'Gold card back unlocked.':more?'Gauntlet · '+(B.stage+1)+' / 4 wins':'Run ended · '+B.stage+' / 4 wins')+'</p>':'')+'<p>'+ (won?'You broke through '+enemy()+'’s defenses.':B.winner===-1?'Both sides reached the limit.':'Your Core went offline.')+'</p><div class="metrics"><b>'+st.dmg+'<small>Damage</small></b><b>'+st.absorbed+'<small>Blocked</small></b><b>'+st.heal+'<small>Healed</small></b></div><p>Record &nbsp; '+record[0]+' wins · '+record[1]+' losses · '+record[2]+' draws</p><div class="buttons">'+next+button('duel','New duel','','small')+button('history','Battle log','','small')+'</div>')
+function results(intro=false){
+ const won=B.winner===0,run=B.stage>=0,more=run&&won&&B.stage<3;
+ const primary=isDraft?button('route',won&&bridge.stage<3?'Continue draft':'Draft results'):
+  more?button('advance','Next duel'):button('repeat',run?'Restart run':won?'Rematch':'Try again');
+ const summary=isDraft?(won&&bridge.stage===3?'Draft champion · Showcase unlocked':(won?'Route':'Run ended')+' · '+(bridge.stage-(won?0:1))+' / 3 wins'):
+  run?(won&&B.stage===3?'Gauntlet cleared · Gold back unlocked':(more?'Gauntlet':'Run ended')+' · '+(B.stage+(won?1:0))+' / 4 wins'):'';
+ clearTimeout(toastTimer);$('#toast').classList.remove('on');
+ $('#shade').hidden=false;$('#arena').inert=true;
+ document.body.classList.add('showing-verdict');
+ $$('#board video').forEach(v=>v.pause());
+ const host=$('#modal');host.className='endcard';host.setAttribute('aria-label','Match result');
+ Verdict.show(host,{b:B,mode:isDraft?'Relic Draft':run?'Eclipse Gauntlet':'Free Play',opponent:B.sides[1].name,
+  primary,extra:isDraft?'':button('duel','New duel'),home:button(isDraft?'draftHome':'home','Home','home'),
+  summary,details:isDraft?'':'<h2>Free Play record</h2><p>'+record[0]+' wins · '+record[1]+' losses · '+record[2]+' draws</p>',
+  intro,motion:prefs.motion})
 }
-
-
+function clearVerdict(){
+ if(!document.body.classList.contains('showing-verdict'))return;
+ document.body.classList.remove('showing-verdict');
+ $('#modal').removeAttribute('aria-label');$('#modal').className=''
+}
 let swaps=[],draft=[],labFilter='All',query='',detail=null;
 function openPanel(title,html,cls=''){
+ clearVerdict();
  clearTimeout(aiTimer);$('#tooltip').innerHTML='';
  $('#shade').hidden=false;$('#arena').inert=true;
  $('#modal').className=cls;$('#modal').innerHTML='<div class="modalhead"><h1>'+title+'</h1><button data-op="close" aria-label="Close">'+icon('close')+'</button></div>'+html;
  $('#modal').scrollTop=0;$('#modal .modalhead button').focus({preventScroll:true});
 }
 function closePanel(){
+ clearVerdict();
  $('#shade').hidden=true;$('#modal').innerHTML='';$('#arena').inert=false;schedule();
 }
 function inspect(n,u,msg){
@@ -454,6 +515,7 @@ function aboutRun(){
 }
 function start(intro=false,stage=-1,locked=null){
  clearTimeout(aiTimer);reset();seen.clear();swaps=[];
+ audio.resumeBattle();
  if(intro)opening();else{showcase=false;if(stage>=0)theirDeck=circuit[stage];init(null,stage,locked)}
  if(!intro)B.rollPending=true;
  closePanel();persist();render();audio.play('turn');if(!intro)enterMatch();else say('Eclipse  ·  Turn 5')
@@ -529,6 +591,8 @@ function operation(str){
  case 'progress':if(academy)loadExercise(true);return;
  case 'reason':if(academy)explainExercise();return;
  case 'settings':return settings();
+ case 'route':return bridge.leave(true);
+ case 'draftHome':return bridge.leave(false,true);
  case 'home':return leave();
  case 'concede':return openPanel('Concede match?','<p>This match will count as a loss.</p><div class="buttons">'+button('giveup','Concede','','primary')+button('close','Keep playing','','small')+'</div>');
  case 'giveup':closePanel();clearTimeout(aiTimer);return execute({type:'concede'});
@@ -624,6 +688,7 @@ function drop(e){
 }
 document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
 document.addEventListener('keydown',e=>{
+ if(document.body.classList.contains('showing-verdict')){if(e.key==='Escape'&&!isDraft)closePanel();return}
  if(document.body.classList.contains('rolling')||$('.school[open]'))return;
  if(e.key==='Escape'){if($('#surge button'))return $('#surge button').click();if(!$('#movie').hidden)return $('#movie button').click();if(!$('#shade').hidden)return press($('#modal [data-op=close]'));return reset()}
  if(!$('#shade').hidden||busy||e.repeat||drag)return;
@@ -632,7 +697,7 @@ document.addEventListener('keydown',e=>{
 });
 if(bridge?.mode==='gauntlet'){duel();aboutRun()}
 else if(bridge?.mode==='lab')operation('lab');
-else if(!academy){if(B.phase==='mulligan')enterMatch();else if(B.over)results();else schedule()}
+else if(!academy){if(B.phase==='mulligan')enterMatch();else if(B.over){audio.result(B.winner,false);results()}else schedule()}
 if(bridge&&prefs.sound)audio.start();
 
 
