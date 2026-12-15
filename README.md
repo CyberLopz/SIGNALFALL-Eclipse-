@@ -4,6 +4,12 @@
 
 [Play SIGNALFALL Eclipse](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/)
 
+## Test a Core finisher
+
+[Play the final blow](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?finishers) in the arena. Pick the crystal that will break, choose Victory or Defeat and press Play final blow. Replay repeats the same ending. Choose Core returns to the picker. This preview ignores the suspended Free Play match, suppresses writes and grants no rewards. The violet enemy finish is called Void in the preview.
+
+In a normal Eclipse arena duel, a lethal hit triggers a skippable close-up of the damaged Core. Cinematics and motion must both be enabled. Concessions, nonlethal outcomes, Academy exercises and the separate friend board do not trigger this camera. Run `node tools/finisher-test.cjs` for the choreography, style and preview checks.
+
 ## Learn to play
 
 Open [Training Academy](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/?learn=academy) for 21 exercises on the Eclipse battlefield. First Contact takes you from your first deployment through the final Core strike. Guided exercises use loaned cards and save a checkpoint on this device. Tactical trials accept alternate solutions and record your best hint count.

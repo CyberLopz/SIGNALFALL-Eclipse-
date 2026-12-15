@@ -11,7 +11,6 @@
 #surge video{height:105%;max-width:100%;object-fit:cover;mask-image:radial-gradient(ellipse,#000 42%,transparent 71%)}
 #surge .lens,#surge .rune{width:min(95vw,84dvh);aspect-ratio:1;border-radius:100%;border:1px solid var(--tint);box-shadow:0 0 5vmin var(--tint),inset 0 0 5vmin var(--tint);animation:orbitSeal var(--span) ease-out both}
 #surge .lens{scale:1.33;animation-direction:reverse}
-#surge.implode .lens{animation:none;background:radial-gradient(circle,#010112 46%,#ffe2a5 49%,#ff3649 51%,transparent 70%)}
 #surge svg{width:100%;fill:none;stroke:var(--tint);stroke-width:.48;stroke-dasharray:1;filter:drop-shadow(0 0 5px var(--tint));animation:traceSeal var(--span) both}
 #surge i{width:min(44vw,38dvh);aspect-ratio:3/4;background:var(--scene) center/cover;border:3px solid white;top:16%}
 #surge em{width:12px;height:2px;background:white;box-shadow:0 0 7px 2px var(--tint)}
