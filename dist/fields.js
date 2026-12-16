@@ -83,6 +83,7 @@ const Fields=(()=>{
    <div class="fg-strip">${all.map((f,i)=>`<button data-id="${f.id}" style="--art:url(${f.image});--edge:${f.color}"><i>0${i+1}</i><span>${f.name}</span></button>`).join('')}</div>`;
   document.body.append(pane);
   const find=q=>pane.querySelector(q),equip=find('[data-do=equip]');
+  const preview=scorePreview(pane,new URLSearchParams(location.search).has('score'));
   let saving=false;
   function labelSound(){
    find('[data-do=sound]').innerHTML=(prefs.sound&&audio.playing()?icon('sound')+' Mute':icon('mute')+' Listen')
@@ -98,7 +99,7 @@ const Fields=(()=>{
     el.setAttribute('aria-pressed',el.dataset.id===f.id);
     el.classList.toggle('equipped',el.dataset.id===bridge?.field)
    });
-   labelSound()
+   labelSound();preview.refresh()
   }
   pane.onclick=async e=>{
    e.stopPropagation();
@@ -111,7 +112,9 @@ const Fields=(()=>{
     audio.volumes()
    }
    audio.start();
+   preview.action(action,el);
    if(action==='test'){
+    preview.dispose();
     browsing=false;pane.remove();document.body.classList.remove('exploring');$('#arena').inert=false;
     clips.forEach(v=>v.play().catch(()=>{}));VFX.refresh();schedule();return
    }
@@ -125,6 +128,7 @@ const Fields=(()=>{
    show();requestAnimationFrame(labelSound)
   };
   pane.onkeydown=e=>{
+   if(e.target.matches('input'))return;
    if(e.key==='Escape')leave();
    if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();find(e.key==='ArrowLeft'?'.prev':'.next').click()}
   };

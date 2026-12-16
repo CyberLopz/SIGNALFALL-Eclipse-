@@ -46,3 +46,40 @@
  #field-gallery .fg-strip button{height:18dvh;font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){#field-gallery button{transition:none}}
+
+#field-gallery .score-switch{font:clamp(11px,1.05vw,16px) Space;color:#e6edff;letter-spacing:.1em;margin-top:1.2dvh;padding:.65em 1em;text-shadow:0 1px 5px #000}
+#field-gallery .score-switch:hover{color:var(--tint)}
+#field-gallery.mixing h1{font-size:min(6.1vw,8dvh)}
+.mixing .fg-unlock,.mixing [data-do=equip]{display:none}
+.mixing .fg-main{top:43%}
+.score-panel{margin:3dvh auto 2dvh;width:min(600px,90%);font:clamp(14px,1vw,19px) Space}
+.score-readout{display:flex;justify-content:space-between;align-items:center;gap:1em;color:var(--tint)}
+.score-readout strong{font:1.65em Bar;text-align:left;min-width:3em}
+.score-readout span{font-size:.9em;letter-spacing:.05em;text-align:right;min-width:6em}
+.score-readout canvas{position:static;inset:auto;width:48%;height:4dvh;opacity:.83}
+.score-panel input[type=range]{display:block;width:100%;max-width:none;height:32px;cursor:pointer;margin:.4em 0;accent-color:var(--tint);touch-action:none}
+.score-scenes{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+#field-gallery .score-scenes button{flex-direction:column;gap:.19em;background:#04091bce;border:1px solid #c1e8ff54;padding:.55em 0;border-radius:5px;font:1.3em Bar}
+.score-scenes small{font:64% Space;color:#d4dbed}
+#field-gallery .score-scenes button[aria-pressed=true]{color:var(--tint);border-color:var(--tint);box-shadow:0 0 14px var(--rim),inset 0 -2px var(--tint)}
+#field-gallery.mixing .fg-actions{margin-top:2.4dvh}
+.mixing .fg-actions [data-do=demo]{background:linear-gradient(105deg,white,var(--tint) 57%);color:#050b20;clip-path:var(--cut)}
+.mixing .fg-actions [data-do=test]{background:#060d20df;color:white;clip-path:none;border-radius:6px}
+@media(max-aspect-ratio:1/1){
+ #field-gallery.mixing h1{font-size:min(9vw,6.2dvh)}
+ #field-gallery.mixing .fg-main{top:40%}
+ .mixing .score-panel{width:118%;margin:2.5dvh -9% 1.5dvh;font-size:clamp(10px,2.85vw,16px)}
+ .mixing .fg-arrow{display:none}
+ .score-panel input[type=range]{height:42px}
+ #field-gallery .score-scenes button{min-height:44px}
+ .fg-actions{font-size:clamp(11px,3.2vw,16px)}
+}
+@media(max-height:520px){
+ #field-gallery.mixing h1{font-size:7.5dvh;margin:.1em 0}
+ .mixing .fg-info small,.mixing .fg-score{display:none}
+ .score-panel{width:min(58vw,500px);font-size:11px;margin:1dvh auto}
+ .score-panel input[type=range]{height:22px;margin:0}
+ #field-gallery .score-scenes button{padding:.24em}
+ #field-gallery .score-switch{margin:0;padding:.35em}
+ .mixing .fg-actions button{padding:.38em .8em}
+}

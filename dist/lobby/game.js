@@ -558,15 +558,43 @@ function preferredPrint(n) {
 
 /* ================= AUDIO ================= */
 const AUD = "../audio/";
-let bgmMode = "";
+let bgmMode = "", lobbyScore, victoryMusic;
+function equippedArena(){
+  return PROFILE.FIELDS.find(c=>c.id===identityOf().field&&c.test(S))?.id||'citadel'
+}
+function stopVictory(){
+  if(!victoryMusic)return;
+  const clip=victoryMusic;victoryMusic=null;clip.pause();applyMusicVol()
+}
+// The friend board runs in this window. Local battles own a separate audio
+// context inside their frame and hand the career verdict back to the lobby.
+function syncLobbyScore(){
+  if(!window.AudioContext||!B||B.over||window.eclipseView||currentScreen!=='battle')return;
+  if(!lobbyScore){
+    const ctx=new AudioContext(),bus=ctx.createGain();
+    bus.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
+    lobbyScore={ctx,bus,player:Adaptive.create(ctx,bus,AUD)}
+  }
+  lobbyScore.player.change(Math.max(...Adaptive.levels(B.sides)));
+  lobbyScore.player.cue(equippedArena());
+  if(!document.hidden&&lobbyScore.ctx.state==='suspended')lobbyScore.ctx.resume().catch(()=>{})
+}
+function stopLobbyScore(){
+  if(!lobbyScore)return;
+  lobbyScore.player.stop();lobbyScore.ctx.close().catch(()=>{});lobbyScore=null
+}
 const activeSounds = new Set();
 function setMusic(mode) {
+  if(mode==='battle'&&B?.over)mode='menu';
+  if(mode==='battle'){stopVictory();syncLobbyScore()}
+  else stopLobbyScore();
   const bgm = $("#bgm");
   if (bgmMode === mode) {
     applyMusicVol();
     return;
   }
   bgmMode = mode;
+  if(lobbyScore){bgm.pause();applyMusicVol();return}
   bgm.src = AUD + (mode === "battle" ? "collapse.mp3" : "eclipse.mp3");
   applyMusicVol();
   if (!document.hidden && !S.settings.mute) bgm.play().catch(() => {});
@@ -574,9 +602,11 @@ function setMusic(mode) {
 function applyMusicVol() {
   const bgm = $("#bgm");
   window.refreshSpeaker?.();
+  if(lobbyScore)lobbyScore.bus.gain.setTargetAtTime(S.settings.mute?0:S.settings.music*.0072,lobbyScore.ctx.currentTime,.035);
+  if(victoryMusic)victoryMusic.volume=S.settings.mute?0:S.settings.music*.008;
   bgm.volume = S.settings.mute ? 0 : (S.settings.music / 100) * (bgmMode==="battle" ? .75 : .58);
   if(document.querySelector('#battle-root .verdict'))bgm.volume*=.24;
-  bgm.muted = !!S.settings.mute;
+  bgm.muted = !!(S.settings.mute||lobbyScore||victoryMusic);
 }
 function sfx(name) {
   if(S.settings.mute || document.hidden || window.eclipseView) return;
@@ -773,6 +803,10 @@ const SCREENS = [
 ];
 let currentScreen = "title";
 function show(name) {
+  if(name!=='battle'){
+    stopVictory();
+    if(lobbyScore)setMusic('menu')
+  }
   if(name!=='battle'&&document.querySelector('#battle-root .verdict')){
     $('#battle-root').replaceChildren();$('#battle-root').classList.remove('result-mode');
     applyMusicVol()
@@ -1839,6 +1873,14 @@ function requestEndTurn() {
 let endAudio;
 function scoreMatch(outcome){
   if(document.hidden||S.settings.mute)return;
+  if(outcome===0&&S.settings.music>0){
+    stopVictory();
+    const clip=victoryMusic=new Audio(AUD+'score/'+equippedArena()+'-win.mp3');
+    applyMusicVol();
+    clip.onended=()=>{if(victoryMusic===clip)stopVictory()};
+    clip.play().catch(()=>{if(victoryMusic===clip){stopVictory();sfx('victory')}});
+    return
+  }
   sfx(outcome===0?'victory':outcome===1?'defeat':'turn');
   try{
     if(window.AudioContext){
@@ -1850,6 +1892,10 @@ function scoreMatch(outcome){
 function renderBattle() {
   requestAnimationFrame(() => kickVideos());
   if (!B) return;
+  if(lobbyScore){
+    if(B.over)setMusic("menu");
+    else syncLobbyScore()
+  }
   SFArena.cancelDrag();
   const root = $("#battle-root"),
     handScroll = root.querySelector(".mobile-hand")?.scrollLeft || 0,
@@ -3798,11 +3844,13 @@ function handleAppVisibility() {
     persistBattle();
     SFArena.cancel(); SFBattleFX.cancel();
     $("#bgm").pause();
+    lobbyScore?.ctx.suspend().catch(()=>{});
+    stopVictory();
     activeSounds.forEach(a => a.pause()); activeSounds.clear();
     return;
   }
   kickVideos();
-  if (bgmMode && !S.settings.mute) $("#bgm").play().catch(() => {});
+  if (!window.eclipseView && !lobbyScore && bgmMode && !S.settings.mute) $("#bgm").play().catch(() => {});
   if (currentScreen === "battle" && B && !battleBusy) {
     renderBattle();
     if (networkMatch) refreshMatch(); else scheduleOpponent();
@@ -3810,7 +3858,8 @@ function handleAppVisibility() {
 }
 document.addEventListener("visibilitychange", handleAppVisibility);
 document.addEventListener("pointerdown", () => {
-  if (!window.eclipseView && !document.hidden && bgmMode && !S.settings.mute && $("#bgm").paused) $("#bgm").play().catch(() => {});
+  if(lobbyScore?.ctx.state==='suspended')lobbyScore.ctx.resume().catch(()=>{});
+  if (!window.eclipseView && !lobbyScore && !document.hidden && bgmMode && !S.settings.mute && $("#bgm").paused) $("#bgm").play().catch(() => {});
 }, {passive:true});
 window.addEventListener("pagehide", () => { persistBattle(); clearTimeout(pollTimer); SFArena.cancel(); SFBattleFX.cancel(); });
 window.addEventListener("pageshow", e => { if (e.persisted) handleAppVisibility(); });

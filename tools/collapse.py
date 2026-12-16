@@ -83,5 +83,6 @@ def impact():
   z=(noise(t,550,6700)*.24+sin((74+j*2)*t+37*v*v+.15*sin(40*t))*.55)*np.sin(pi*v)**2.6
   add(m,0,z,.82,j)
  save('slice',m,.78)
-impact()
-song()
+if __name__=="__main__":
+ impact()
+ song()

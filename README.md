@@ -4,6 +4,23 @@
 
 [Play SIGNALFALL Eclipse](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/)
 
+## Adaptive soundtrack
+
+[Open the soundtrack preview](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?score) or choose **Settings → Battlefields → Adaptive soundtrack**. Play demo cycles through a battle and its victory ending. Use the Core HP slider or tap a section to audition damage and recovery. Test duel restores the actual Core values. Preview HP and sound preferences stay local to the preview.
+
+The lower remaining Core percentage controls both players’ musical intensity. Each arrangement follows its own tempo and key. The following values assume a 30 HP Core.
+
+| HP | Section | Arrangement |
+| --- | --- | --- |
+| 30–21 | Tension | Atmospheric synths and fragments of the arena melody |
+| 20–11 | Drive | Distorted bass and heavy percussion |
+| 10–6 | Metal | Layered guitars, drums and brass |
+| 5–1 | Critical | Heartbeat, alarm and synthesized choir |
+
+Musical parts stay on one clock and crossfade at eighth-note boundaries. Victory restates the arena melody with a major-key ending. The Music slider controls the score and its ending. Existing defeat, draw and fallback cues use the effects slider.
+
+Run `python -B tools/adaptive.py` to regenerate the 30 new recordings. Run `node tools/adaptive-test.cjs` to check audio, thresholds, phase alignment, recovery, cancellation and fallback. Rebuild the offline inventory after changing files.
+
 ## Dynamic battlefields
 
 [Try all six battlefields](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?fields). Select Listen to start the music and ambient sound. Test duel puts you in a playable turn five encounter, even in a locked arena. Arenas returns to the gallery. Test matches leave saved games and progression untouched.
@@ -51,7 +68,7 @@ Choose **Match details** after a duel to compare both pilots, review the battle 
 
 1. Open the play link directly in **Safari on iPhone** or **Chrome on Android**.
 2. On iPhone, tap **Share → Add to Home Screen**. Enable **Open as Web App** if shown and tap **Add**. On Android, choose **Install app** or **Add to Home screen** in Chrome's menu.
-3. Launch Eclipse from the new icon. For offline solo matches, open **Progress & Account → Install & offline play → Download game**. Keep it open on Wi-Fi until it says **Saved for offline play**. The download is about 122 MB. Use **Retry download** if the connection drops.
+3. Launch Eclipse from the new icon. For offline solo matches, open **Progress & Account → Install & offline play → Download game**. Keep it open on Wi-Fi until it says **Saved for offline play**. The download is about 130 MB. Use **Retry download** if the connection drops.
 
 Progress stays in this browser or installed app. Install before starting a long campaign. Clearing site data can erase your saves. Friend matches require an internet connection.
 
