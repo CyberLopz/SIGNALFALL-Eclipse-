@@ -25,7 +25,7 @@ const emblem='<svg viewBox="0 0 100 120" class="emblem" fill="currentColor"><pat
 let game, B, myDeck='bulwark',theirDeck='requiem', busy=false, sel=null, aiTimer, matchID=0, showcase=true;
 const finisherDemo=new URLSearchParams(location.search).has('finishers');
 const summonDemo=!finisherDemo&&new URLSearchParams(location.search).has('summons');
-const fieldDemo=!finisherDemo&&!summonDemo&&new URLSearchParams(location.search).has('fields');
+const fieldDemo=!finisherDemo&&!summonDemo&&['fields','score'].some(key=>new URLSearchParams(location.search).has(key));
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('eclipse2-'+k))??f}catch{return f}},write=(k,v)=>{if(finisherDemo||summonDemo||fieldDemo)return;try{localStorage.setItem('eclipse2-'+k,JSON.stringify(v))}catch{}};
 let prefs=read('preferences',{sound:true,fx:94,music:82,motion:true,movies:true,speed:1}),custom=read('deck',[]), record=read('record',[0,0,0]);
 let bridge;
@@ -434,7 +434,6 @@ async function execute(a,preferred){
   }
   else audio.play('heal');
   if(closeup){
-   audio.danger(0);
    await CoreBreak.play(destroyed);
    pulse.impact(true);
    return

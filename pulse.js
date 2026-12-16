@@ -1,8 +1,9 @@
 'use strict';
 const pulse=(()=>{
  const palette={FIREWALL:'#56eeff',GLITCH:'#ff458d',DEEP:'#53acff',REWRITTEN:'#bb8aff',CHOIR:'#ffd78b',SYSTEM:'#a9ffef'};
- const level=hp=>hp<=5?3:hp<=10?2:hp<=20?1:0;
+
  function impact(settled=false){
+  if(!B.over)audio.danger(Math.max(...Adaptive.levels(B.sides)));
   Cores.update(B.sides,matchID,prefs.motion&&!settled,(i,loss,dead)=>{
    if(settled)return;
    const pos=i?-.42:.56;
@@ -13,8 +14,7 @@ const pulse=(()=>{
   },finisherDemo?CoreBreak.selection():[bridge?.core,null])
  }
  function sync(){
-  const levels=B.sides.map(s=>level(30*s.core/(s.maxCore||30)));
-  audio.danger(B.over?0:Math.max(...levels));
+  const levels=Adaptive.levels(B.sides);
   impact();
   levels.forEach((k,i)=>{if(k)$('#core'+i).dataset.alert=['','Unstable','Breach','Critical'][k]});
   $('#fracture').hidden=!!(B.over||B.active||B.phase!=='battle'||B.sides[0].fractured||!Object.keys(B.sides[0].relics).length)

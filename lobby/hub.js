@@ -20,10 +20,10 @@ document.addEventListener('click',e=>{if(currentScreen==='title'&&e.target.close
 $('#field-open').onclick=()=>{$('#settings').classList.add('hidden');openEclipse('fields')};
 function openEclipse(mode,practice){
  if(window.eclipseView)return;
- clearTimeout(pollTimer);$('#bgm').pause();activeSounds.forEach(a=>a.pause());
+ clearTimeout(pollTimer);stopVictory();$('#bgm').pause();activeSounds.forEach(a=>a.pause());
  const frame=document.createElement('iframe');frame.id='playfield';frame.title='Eclipse battle';frame.allow='autoplay; fullscreen';
  window.eclipseView={
-  field:PROFILE.FIELDS.find(c=>c.id===identityOf().field&&c.test(S))?.id||'citadel',
+  field:equippedArena(),
   fields:mode==='fields'?PROFILE.FIELDS.map(c=>({id:c.id,open:c.test(S),progress:c.cur(S)})):null,
   async equipField(id){
    if(mode!=='fields'||!PROFILE.FIELDS.some(c=>c.id===id&&c.test(S)))return false;
