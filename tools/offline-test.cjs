@@ -75,6 +75,9 @@ function get(path,range){
   assert.equal((await get(path,'bytes='+data.length+'-')).status,416)
  }
  assert.equal(get('https://other.example/'),undefined);
+ // The badge compares the cached version.js with the live version.json.
+ assert.equal(get('version.json?t=1'),undefined);
+ assert.equal(await (await get('version.js')).text(),'window.SF_VERSION='+fs.readFileSync('dist/version.json','utf8').trim()+';\n');
  assert.equal(get('/other-game/index.html'),undefined);
  console.log('Verified integrity checks, interrupted download, resume, offline launch, media ranges and scope',result)
 })().catch(e=>{console.error(e);process.exitCode=1});
