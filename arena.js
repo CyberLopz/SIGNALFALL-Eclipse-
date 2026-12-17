@@ -266,6 +266,32 @@ const center=el=>{if(!el)return null;let b=el.getBoundingClientRect();return [b.
 const paint=i=>i?'#fb66fc':'#4cdcfa',pan=p=>p?(p[0]/innerWidth-.5)*1.65:0;
 const persist=()=>!career&&write('match',B.over&&!(B.winner===0&&B.stage>=0&&B.stage<3)?null:{myDeck,theirDeck,showcase,state:game.snapshot()});
 let toastTimer=0,seen=new Set(),drag=null;
+// Chrome can keep treating everything inside an element as inert after a panel closes, if that
+// element was moved with element.animate(). Cards then ignore every tap. #arena and #board hold
+// the buttons, so set their styles by hand, and never call animate() on them.
+function sweep(el,prop,ms,at){
+ const start=performance.now();
+ const step=now=>{
+  const t=(now-start)/ms;
+  if(t>=1){el.style[prop]='';return}
+  el.style[prop]=at(Math.max(0,t));requestAnimationFrame(step)
+ };
+ requestAnimationFrame(step)
+}
+const between=(t,stops)=>{
+ const j=Math.max(1,stops.findIndex(s=>s[0]>=t)),[a,x]=stops[j-1],[b,y]=stops[j];
+ return x+(y-x)*(t-a)/(b-a)
+};
+// Safety net, run as a finger lands. If the open board ignores touches, locking and unlocking it
+// clears Chrome's copy in time for the same tap to reach the card.
+function wakeBoard(){
+ const arena=$('#arena'),slot=$('#board .slot');
+ if(!slot||arena.inert||!$('#shade').hidden||!$('#movie').hidden||$('dialog[open],#summoning,#surge,#core-break,#field-gallery')||document.body.classList.contains('rolling'))return;
+ const b=slot.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2;
+ if(x<0||y<0||x>innerWidth||y>innerHeight||document.elementFromPoint(x,y)?.closest('#board'))return;
+ arena.inert=true;document.elementFromPoint(x,y);arena.inert=false;
+ return true
+}
 function say(text,ms=1550){
  clearTimeout(toastTimer);let el=$('#toast');el.textContent=text;el.classList.add('on');toastTimer=setTimeout(()=>el.classList.remove('on'),ms)
 }
@@ -389,7 +415,7 @@ async function execute(a,preferred){
     src.closest('.half').style.zIndex=3;
     src.style.zIndex=10;
     src.animate([frame(0,0,9,1,0),frame(-.13,138,-17,1.1,.32),frame(.76,78,24,1,.58),frame(.76,78,24,1,.67),frame(-.03,20,-6,1,.9),frame(0,0,9,1,1)],{duration:duration/.58,easing:'linear'});
-    $('#board').animate([{filter:'brightness(1)'},{filter:'brightness(.67) saturate(1.35)',offset:.4},{filter:'brightness(1.32)',offset:.66},{filter:'brightness(1)'}],duration*1.57);
+    sweep($('#board'),'filter',duration*1.57,t=>'brightness('+between(t,[[0,1],[.4,.67],[.66,1.32],[1,1]])+') saturate('+between(t,[[0,1],[.4,1.35],[.66,1],[1,1]])+')');
     await wait(duration)
    }
    const impactSound=strong?'nova':({FIREWALL:'rift',GLITCH:'vortex',DEEP:'nova',CHOIR:'pierce',REWRITTEN:'vortex'}[d.f]||'rift');
@@ -400,7 +426,11 @@ async function execute(a,preferred){
     VFX.combat('contact',v,source,color,d.f,power,strong?900:715);
     if(prefs.haptics&&navigator.vibrate)navigator.vibrate(strong?[32,30,55]:22);
     let cam=$('#arena');cam.style.transformOrigin=v[0]+'px '+v[1]+'px';
-    cam.animate(['scale(1)','scale('+(1+.065*power)+') translate(3px,-5px)','scale(1.043) translate(-6px,3px)','scale(1.023) translate(2px,-2px)','scale(1)'].map(transform=>({transform})),{duration:strong?480:325,easing:'ease-out'});
+    const shake=[[1,0,0],[1+.065*power,3,-5],[1.043,-6,3],[1.023,2,-2],[1,0,0]];
+    sweep(cam,'transform',strong?480:325,t=>{
+     const [k,x,y]=[0,1,2].map(i=>between(t*(2-t),shake.map((v,j)=>[j/4,v[i]])));
+     return 'scale('+k+') translate('+x+'px,'+y+'px)'
+    });
     if(strong)VFX.bolt(source,v,color)
    }
   }else if(a.type==='fracture'){
@@ -676,8 +706,10 @@ document.addEventListener('contextmenu',e=>{let el=e.target.closest('[data-n]');
 document.addEventListener('pointerover',e=>{let el=e.target.closest('[data-n]');if(el&&!el.contains(e.relatedTarget))hoverInfo(el)});
 document.addEventListener('pointerout',e=>{let el=e.target.closest('[data-n]');if(el&&!el.contains(e.relatedTarget))$('#tooltip').innerHTML=''});
 document.addEventListener('pointerdown',e=>{
- suppress=false;if(busy||B.active||B.over||e.button!==0||drag)return;
- let el=e.target.closest('.held,.ally .live');if(!el||el.classList.contains('valid'))return;
+ suppress=false;if(busy||B.over)return;
+ const target=wakeBoard()?document.elementFromPoint(e.clientX,e.clientY):e.target;
+ if(B.active||e.button!==0||drag)return;
+ let el=target?.closest('.held,.ally .live');if(!el||el.classList.contains('valid'))return;
  drag={id:e.pointerId,el,p:[e.clientX,e.clientY],start:center(el),hand:el.matches('.held'),active:false}
 });
 document.addEventListener('pointermove',e=>{
