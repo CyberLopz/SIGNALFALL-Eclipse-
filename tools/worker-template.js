@@ -41,10 +41,11 @@ async function fill(list,cache,report=()=>{}){
 }
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(bucket);
- await fill(shell,cache)
+ await fill(shell,cache);
+ // Phones keep old copies alive, so a waiting worker could hold an update back indefinitely.
+ await self.skipWaiting()
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
- // Allow old tabs to finish before retiring their version.
  const cache=await caches.open(bucket);
  for(const name of await caches.keys()){
   if(!name.startsWith(prefix)||name===bucket)continue;

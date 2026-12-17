@@ -20,7 +20,8 @@ const caches={
  match:async(req,{cacheName})=>stores.get(cacheName)?.match(req)
 };
 let transient=0,online=true,corrupt=false,dropAt=Infinity;
-const self={registration:{scope:root},clients:{claim:async()=>{}},addEventListener:(name,fn)=>handlers[name]=fn};
+let takeover=0;
+const self={registration:{scope:root},skipWaiting:async()=>{takeover++},clients:{claim:async()=>{}},addEventListener:(name,fn)=>handlers[name]=fn};
 async function fetch(req){
  const url=key(req).split("?")[0];
  assert(url.startsWith(root));
@@ -46,7 +47,7 @@ function get(path,range){
 }
 (async()=>{
  await caches.open('unrelated');
- await run('install');await run('activate');
+ await run('install');assert.equal(takeover,1);await run('activate');
  assert(stores.has('unrelated'));
  assert.equal((await message('status')).state,'available');
  corrupt=true;
