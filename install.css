@@ -13,3 +13,10 @@
 #install-panel progress{width:100%;height:8px;margin-top:10px;accent-color:#78edff}
 #offline-note{color:#7cf6fc;font:14px DM;margin-top:8px}
 #offline-note:empty{margin:0}
+#build-tag{position:absolute;z-index:2;top:8px;right:0;display:flex;align-items:center;gap:.6em;min-height:0;padding:4px 9px;border:1px solid #82e8ff5c;border-radius:6px;background:#061227d9;color:#c2d1e6;font:12px/16px DM,sans-serif;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+#build-tag[hidden]{display:none}
+#build-tag:after{content:"";position:absolute;inset:-9px 0}
+#build-tag b{font:12px/16px Space,sans-serif;color:#ecf6ff}
+#build-tag[data-state=latest] b{color:#7cf6fc}
+#build-tag[data-state=stale]{background:#ffd98a;border-color:#ffd98a;color:#2a1c00}
+#build-tag[data-state=stale] b{color:#2a1c00}

@@ -39,6 +39,42 @@
   save.disabled=true;
   note.textContent='Offline setup failed. Check your connection and available storage, then reload in Safari or Chrome over HTTPS.'
  }
+ // Version badge. version.json is never cached, so it names the build on the live site.
+ const tag=get('build-tag'),mine=window.SF_VERSION;
+ let checked=0;
+ function badge(state,text,detail){
+  tag.hidden=false;tag.dataset.state=state;
+  tag.innerHTML='<b>'+text+'</b><span>'+(detail||new Date(mine.date+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})+' · '+mine.build.slice(0,4))+'</span>'
+ }
+ async function checkVersion(){
+  if(!mine||tag.dataset.state==='updating'||Date.now()-checked<3000)return;
+  checked=Date.now();
+  if(tag.hidden)badge('checking','Checking version');
+  let state='unknown';
+  try{
+   const res=await fetch(new URL('version.json?t='+checked,root),{cache:'no-store',signal:AbortSignal.timeout?.(10000)});
+   if(res.ok)state=(await res.json()).build===mine.build?'latest':'stale'
+  }catch{}
+  if(tag.dataset.state==='updating')return;
+  if(state==='stale')badge(state,'New version','Tap to update');
+  else badge(state,state==='latest'?'✓ Latest version':'Can’t check for updates')
+ }
+ async function update(){
+  badge('updating','Updating','Keep Eclipse open');
+  try{
+   const reg=await navigator.serviceWorker?.getRegistration(root.href);
+   await reg?.update();
+   const next=reg?.installing||reg?.waiting;
+   if(next)await new Promise(done=>{
+    const look=()=>{if(['activated','redundant'].includes(next.state))done()};
+    next.addEventListener('statechange',look);look();setTimeout(done,60000)
+   })
+  }catch{}
+  location.reload()
+ }
+ tag.onclick=()=>tag.dataset.state==='stale'?update():checkVersion();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});
+ checkVersion();
  if('serviceWorker' in navigator && window.isSecureContext){
   navigator.serviceWorker.register(new URL('sw.js',root),{scope:root.href,updateViaCache:'none'})
    .then(async r=>{
