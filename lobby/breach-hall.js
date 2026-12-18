@@ -41,7 +41,7 @@ const Raid=(()=>{
     <aside class="brLoot"><canvas aria-hidden="true"></canvas><div><small>${owned?'UNLOCKED':'CLEAR REWARD'}</small><strong>${d.reward} Core</strong><span>+ ${d.short||d.name} foil</span></div></aside>
     <div class="brAction">
       <p>${cleared?'Permanent rewards · Foil applies to owned copies.':'12 rounds per attempt · Damage carries over until reset.'}</p>
-      ${cleared?`<button id="brEquip" ${identityOf().core===d.skin?'disabled':''}>${identityOf().core===d.skin?'Equipped':'Equip '+d.reward+' Core'}</button>`:
+      ${cleared?`<button id="brEquip" ${!identityOf().coreKit&&identityOf().core===d.skin?'disabled':''}>${!identityOf().coreKit&&identityOf().core===d.skin?'Equipped':'Equip '+d.reward+' Core'}</button>`:
        `${s.active?'':`<select aria-label="Breach deck" id="brSelect">${decks.map((deck,i)=>'<option value="'+i+'" '+(index===i?'selected':'')+'>'+esc(deck.label||deck.name)+'</option>').join('')}</select>`}<button id="brEnter">${s.active?'Resume attempt':s.attempts?'Try again':'Enter Breach'} <span>⟫</span></button>`}
     </div>
    </div>`;

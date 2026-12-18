@@ -969,6 +969,8 @@
       title: TITLES.some((t) => t.id === rawIdn.title) ? rawIdn.title : "operator",
       favorites: [...new Set((Array.isArray(rawIdn.favorites) ? rawIdn.favorites : []).filter((n) => Number.isInteger(n) && (n === 0 || byId[n]) && count(p, n) > 0))].slice(0, 3),
     };
+    const kit=coreKit(p,rawIdn.coreKit);
+    if(kit)p.identity.coreKit=kit;
     if (input.achv && typeof input.achv === "object")
       for (const a of ACHIEVEMENTS)
         if (Number.isFinite(input.achv[a.id]) && input.achv[a.id] > 0)
@@ -1128,6 +1130,39 @@
     ["echo", "Echo", "Defeat Sable in BREACH", 1, p => +!!p.breach?.cores?.includes("echo")],
     ["abyss", "Abyss", "Defeat the Drowned Root in BREACH", 1, p => +!!p.breach?.cores?.includes("abyss")],
   ].map(([id, name, rule, goal, cur]) => ({id, name, rule, goal, cur, test: p => cur(p) >= goal}));
+  // Parts inherit the original finish's unlock. Two free sets make mixing
+  // possible before a pilot has earned their first match reward.
+  const coreSlots = ["crystal","energy","housing","particles","shatter","sound"];
+  const coreSets = [
+    ["relay", "Shard","Cyan","Relay","Sparks","Lightning","Pulse"],
+    ["ion", "Pillar","Frost","Gimbal","Orbit","Supernova","Glass"],
+    ["nova", "Star","Ultraviolet","Turbine","Stardust","Implosion","Gravity"],
+    ["ember", "Fang","Ember","Phoenix","Cinders","Wildfire","Inferno"],
+    ["aurora", "Helix","Jade","Seraph","Fireflies","Aurora","Chorus"],
+    ["rift", "Obelisk","Iris","Bastion","Rifts","Rupture","Distort"],
+    ["lotus", "Bud","Rose","Lotus","Petals","Bloom","Chime"],
+    ["corona", "Sol","Solar","Crown","Sun rays","Sunburst","Anthem"],
+    ["ruin", "Cleaver","Ruin","Griever","Shrapnel","Hammerfall","Aftershock"],
+    ["echo", "Cipher","Echo","Sable","Glyphs","Erasure","Rewind"],
+    ["abyss", "Pearl","Abyss","Root","Bubbles","Undertow","Sonar"]
+  ].map(([id,...names])=>({id,names,unlock:CORES.find(c=>c.id===id)}));
+  const corePreset = id => Object.fromEntries(coreSlots.map(k=>[k,id]));
+  function coreKit(p,raw,strict=false){
+    if(!raw||typeof raw!=="object"){
+      if(strict)throw Error("Choose a Core design.");
+      return null;
+    }
+    const kit={};
+    for(const key of coreSlots){
+      const set=coreSets.find(s=>s.id===raw[key]);
+      if(!set||set.unlock&&!set.unlock.test(p)){
+        if(strict)throw Error(set?"Locked · "+set.unlock.rule:"Unknown Core component.");
+        return null;
+      }
+      kit[key]=set.id;
+    }
+    return kit;
+  }
   const AVATARS = [
     { id: "aegis", name: "AEGIS PRIME", n: N("aegis-prime"), art: "aegis-prime", anim: false, rule: "Standard issue", test: () => true },
     { id: "gatekeeper", name: "GATEKEEPER", n: N("gatekeeper"), art: "gatekeeper", anim: false, rule: "Standard issue", test: () => true },
@@ -1220,6 +1255,7 @@
   }
   function setIdentity(p, patch = {}) {
     p.identity = p.identity && typeof p.identity === "object" ? p.identity : { name: "", avatar: "aegis", frame: "standard", title: "operator", core: "relay", field: "citadel", favorites: [] };
+    const kit="coreKit" in patch ? coreKit(p,patch.coreKit,true) : null;
     if ("name" in patch) {
       const nm = String(patch.name || "").replace(/[<>]/g, "").trim().slice(0, 20);
       if (!nm) throw Error("Enter a username.");
@@ -1233,6 +1269,8 @@
         p.identity[key] = def.id;
       }
     }
+    if(kit)p.identity.coreKit=kit;
+    else if("core" in patch)delete p.identity.coreKit;
     if ("favorites" in patch) {
       const favs = patch.favorites;
       if (!Array.isArray(favs) || favs.length > 3) throw Error("Showcase holds at most 3 cards.");
@@ -1284,7 +1322,7 @@
     nextUnlock,
     deckPerformance,
     FIELDS,
-    CORES,
+    CORES, coreSets, coreSlots, corePreset, coreKit,
     AVATARS,
     FRAMES,
     TITLES,

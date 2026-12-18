@@ -50,21 +50,58 @@ const Cores=(()=>{
   }
   return faces
  }
- const solid=crystal();
+ // Convex, lathed cuts. Every facet gets its own normal for the glass shader.
+ // Layout: sides, width, depth, and [height, radius] steps between the two tips.
+ const cuts={
+  ion:[6,1,1,[[-58,0],[-38,31],[33,31],[54,0]]],
+  nova:[5,1,1,[[-46,0],[-17,45],[8,44],[51,0]]],
+  ember:[4,1,.82,[[-63,0],[15,41],[55,0]]],
+  aurora:[7,1,1,[[-55,0],[-31,24],[0,35],[29,27],[53,0]]],
+  rift:[4,1,1,[[-53,0],[-26,34],[42,34],[49,0]]],
+  lotus:[9,1,1,[[-63,0],[0,35],[21,36],[41,24],[49,0]]],
+  corona:[8,1,1,[[-45,0],[-33,31],[-2,46],[33,30],[46,0]]],
+  ruin:[4,1.3,.62,[[-59,0],[-31,34],[14,31],[55,0]]],
+  echo:[3,1,.93,[[-61,0],[-10,45],[55,0]]],
+  abyss:[10,1,1,[[-45,0],[-40,21],[-21,40],[0,45],[21,40],[40,21],[45,0]]]
+ };
+ function gem([count,xScale,zScale,steps]){
+  const faces=[];
+  const point=([y,r],j)=>[r*xScale*cos(j*TAU/count),y,r*zScale*sin(j*TAU/count)];
+  for(let i=1;i<steps.length;i++)for(let j=0;j<count;j++){
+   const a=steps[i-1],b=steps[i],v=[point(a,j)];
+   if(a[1])v.push(point(a,j+1));
+   v.push(point(b,j+1));
+   if(b[1])v.push(point(b,j));
+   let n=unit(cross(sub(v[1],v[0]),sub(v[2],v[0])));
+   if(dot(n,mean(v))<0)n=scale(n,-1);
+   faces.push({id:faces.length,n,v})
+  }
+  return faces
+ }
  // Stable 3D Voronoi cells ensure the same pieces slot back into the same
  // sockets on repair, rematch and restore. Neither side consumes gameplay RNG.
  const seeds=[[2,-44,1],[-9,-24,6],[10,-25,-7],[7,-16,14],[-12,-11,-11],
   [-16,4,11],[18,1,6],[4,-1,-17],[-2,4,1],[4,11,20],[-14,14,-9],
   [16,16,-10],[-4,25,7],[2,38,-1]];
- const chunks=seeds.map((s,j)=>{
+ const cache=new Map();
+ function model(id){
+  if(!Object.hasOwn(cuts,id))id='relay';
+  if(cache.has(id))return cache.get(id);
+  const solid=id==='relay'?crystal():gem(cuts[id]);
+  const chunks=seeds.map((s,j)=>{
   let faces=solid;
   for(const other of seeds)if(s!==other){
    const n=unit(sub(other,s));
    faces=clip(faces,n,dot(n,scale(add(s,other),.5)))
   }
+  if(!faces.length)return null;
   const c=mean(faces.flatMap(f=>f.v)),dir=unit([c[0],c[1]*.53,c[2]]);
   return {faces,c,dir,j,at:[.42,.08,.6,.27,.53,.01,.32,.14,.9,.16,.69,.04,.49,.23][j]}
- });
+  }).filter(Boolean);
+  const mesh={solid,chunks,tip:cuts[id]?.[3][0][0]??-61};
+  cache.set(id,mesh);return mesh
+ }
+ const {solid,chunks}=model('relay');
  function pose(chunk,d,clock,burst=0,death=0){
   const {c,dir,j,at}=chunk;
   const loose=smooth((d-at)/.42),shed=smooth((d-.47-at*.64)/.38);
@@ -79,8 +116,7 @@ const Cores=(()=>{
   ['#061447','#0a399d','#007bff','#00dcff','#81ffff','#f4ffff'],
   ['#1d063e','#471791','#9837ff','#f04eff','#ffb4fc','#fff7ff']
  ];
- // The same crystal, damage cells and hit area serve all finishes. Only the
- // optics and the cached metalwork change. Preview canvases never enter combat.
+ // The socket stays fixed while the crystal, alloy and energy change.
  const finishes={
   relay:colors[0],
   ember:['#390524','#8c1233','#fa3422','#ff8019','#ffe696','#ffffe8'],
@@ -90,19 +126,31 @@ const Cores=(()=>{
   ruin:['#150410','#580321','#ed1233','#ff5931','#ffcc9c','#fff4ea'],
   echo:['#120836','#491092','#963fff','#ee82ff','#ffcbfe','#fff6ff'],
   abyss:['#031b29','#065360','#00a6af','#25ebda','#bdfff6','#ffffff'],
-  corona:['#43220a','#9e5214','#ed9911','#ffd43a','#fff2a7','#fffffc']
+  corona:['#43220a','#9e5214','#ed9911','#ffd43a','#fff2a7','#fffffc'],
+  ion:['#101931','#305479','#829dc7','#c0e4fa','#e2ffff','#ffffff'],
+  nova:['#200638','#542d99','#942fe7','#ba76ff','#efdfff','#fff8ff']
  };
  // Cut and polish each surround once, behind the crystal.
- function filigree(ctx,p){
-  if(p===colors[0]||p===colors[1])return;
+ function filigree(ctx,p,housing){
+  if(housing==='relay'||housing==='void')return;
   ctx.save();ctx.translate(0,-5);
-  const index=Object.values(finishes).indexOf(p);
-  const count=[0,8,6,4,10,7,5,12,24][index];
+  const index=Object.keys(finishes).indexOf(housing);
+  const count=[0,8,6,4,10,7,5,12,24,3,16][index];
   for(let j=0;j<count;j++){
    ctx.save();ctx.rotate(j*TAU/count);
    const bevel=index===1||index===8?'#ffe19a':'#c3f5ff';
    const inlay=grad(ctx.createLinearGradient(-9,-78,9,-67),p[0],p[3],p[5],p[2],p[0]);
-   if(index===1){
+   if(index===9){
+    const metal=grad(ctx.createLinearGradient(-45,-60,45,-75),...steel);
+    ctx.beginPath();ctx.arc(0,0,84,-2.48,-.66);ctx.strokeStyle=metal;ctx.lineWidth=9;ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,83,-2.42,-.72);ctx.strokeStyle=p[4];ctx.lineWidth=1.6;ctx.stroke();
+    poly(ctx,[[-13,-89],[0,-101],[13,-89],[0,-75]],metal,bevel);
+    poly(ctx,[[-6,-89],[0,-95],[6,-89],[0,-81]],inlay,p[4])
+   }else if(index===10){
+    poly(ctx,[[-13,-66],[-21,-87],[0,-86],[9,-67]],inlay,bevel);
+    poly(ctx,[[-9,-70],[-16,-83],[-4,-82],[1,-71]],p[0],p[2]);
+    poly(ctx,[[-5,-67],[5,-67],[13,-81]],'#97a7c3',p[5])
+   }else if(index===1){
     poly(ctx,[[-13,-61],[-10,-77],[12,-93],[3,-72],[11,-63],[0,-54]],inlay,bevel,1);
     poly(ctx,[[-10,-73],[9,-89],[-1,-69],[-6,-61]],p[1],p[3]);
    }else if(index===2){
@@ -152,7 +200,7 @@ const Cores=(()=>{
  const gold=['#442520','#d09656','#ffefba','#a56941','#51261e','#ffe7ab','#b17545','#fff1ce','#684125'];
  // Lathed stepped socket, metal knurling, inset light pipes and engraved
  // astrolabe. Its stationary surfaces are rasterized only on resize.
- function mount(ctx,p,front){
+ function mount(ctx,p,front,housing){
   const metal=(w,trim=false)=>grad(ctx.createLinearGradient(-w,-5,w,9),...(trim?gold:steel));
   const ellipse=(r,y,h,fill,stroke,lw=1)=>{
    ctx.beginPath();ctx.ellipse(0,y,r,h,0,0,TAU);
@@ -182,12 +230,28 @@ const Cores=(()=>{
     const a=i*TAU/84;
     arc(66,-5,1,a,a+.012,i%7===0?'#ffedc8':p[4]+'88',i%7===0?5:1.5)
    }
-   filigree(ctx,p);
+   filigree(ctx,p,housing);
    light(ctx,0,44,59,p[3],.9,.35);
    return
   }
   for(const s of [-1,1]){
    ctx.save();ctx.scale(s,1);
+   if(['ion','rift','echo','abyss'].includes(housing)){
+    for(let j=0;j<3;j++){
+     ctx.save();ctx.translate(45-j*11,56+j*8);ctx.rotate(-.22+j*.29);
+     poly(ctx,[[1,-42],[15,-58],[20,-20],[9,3],[-6,4]],metal(25),'#91aacf');
+     poly(ctx,[[2,-38],[11,-47],[11,-20],[0,-4]],'#061027',p[4]);
+     poly(ctx,[[5,-29],[9,-37],[9,-20],[2,-10]],p[3],p[4]);
+     ctx.restore()
+    }
+    ctx.restore();continue
+   }
+   if(['nova','ruin','ember'].includes(housing)){
+    poly(ctx,[[20,73],[40,39],[57,18],[74,-24],[83,34],[52,70]],metal(84),'#8999b0');
+    poly(ctx,[[29,68],[63,32],[72,1],[72,40],[50,64]],grad(ctx.createLinearGradient(52,0,62,62),p[1],p[3],p[0],p[1]),p[4]);
+    poly(ctx,[[30,70],[64,44],[48,64]],p[3],p[5]);
+    ctx.restore();continue
+   }
    // Gilt ridges, dark interior and a polished outer bevel on each claw.
    for(const [x,y,f,t] of [[57,43,.88,.06],[34,70,.66,-.24]]){
     ctx.save();ctx.translate(x,y);ctx.rotate(t);ctx.scale(f,f);
@@ -207,8 +271,9 @@ const Cores=(()=>{
   poly(ctx,[[0,66],[5,72],[0,80],[-5,72]],p[3],p[5]);
   light(ctx,0,73,17,p[3],.68)
  }
- function glass(ctx,p,d,t,burst,death,breakup){
-  const angle=t*.36+.35,tilt=.14+.045*sin(t),roll=.054*sin(t*1.31);
+ function glass(ctx,p,d,t,burst,death,breakup,shape='relay',yaw=0){
+  const {solid,chunks,tip:top}=model(shape);
+  const angle=t*.36+.35+yaw,tilt=.14+.045*sin(t),roll=.054*sin(t*1.31);
   const rotate=v=>turn(v,angle,tilt,roll);
   const view=[0,0,490],hot=d>.64?'#ff802d':p[3];
   const visible=[];
@@ -273,7 +338,7 @@ const Cores=(()=>{
   if(d>.38){
    light(ctx,0,0,27,hot,shine*clamp((d-.38)*1.6),1.3)
   }
-  const tip=project(rotate([0,-61,0]));
+  const tip=project(rotate([0,top,0]));
   light(ctx,...tip,19,p[3],shine);light(ctx,...tip,13,'#fffafa',energy,.09);
   light(ctx,...tip,6,'#ffffff',energy,1.6)
  }
@@ -294,10 +359,21 @@ const Cores=(()=>{
   ctx.beginPath();ctx.arc(0,0,radius,0,TAU);ctx.lineWidth=2.2*(1-progress);ctx.strokeStyle=col;ctx.stroke();
   light(ctx,0,0,113,col,(1-progress)**3*1.5);ctx.restore()
  }
- function layer(size,p,front){
+ function layer(size,p,front,housing){
   const c=document.createElement('canvas');c.width=c.height=size;
   const ctx=c.getContext('2d');ctx.scale(size/240,size/240);ctx.translate(120,120);
-  mount(ctx,p,front);return c
+  mount(ctx,p,front,housing);return c
+ }
+ function design(look,side=0){
+  const fallback=side?'void':'relay';
+  const valid=id=>Object.hasOwn(finishes,id)||id==='void'?id:fallback;
+  const part=k=>valid(typeof look==='object'?look?.[k]:look);
+  const energy=part('energy');
+  return {p:finishes[energy]||colors[1],housing:part('housing'),crystal:part('crystal'),
+   particles:part('particles'),style:part('shatter'),sound:part('sound')}
+ }
+ function buildMount(s,size){
+  s.back=layer(size,s.p,false,s.housing);s.front=layer(size,s.p,true,s.housing)
  }
  const damage=(hp,total=30)=>1-clamp(hp/(total||30));
  const states=[];
@@ -334,25 +410,45 @@ const Cores=(()=>{
     }
     ctx.restore()
    }
-   for(let j=0;j<23;j++){
-    const u=(time*(.15+.035*(j%4))+.618*j)%1,x=sin(44*j+t*.6)*52;
-    ctx.fillStyle=j%4?p[4]:'#ffcb74';ctx.globalAlpha=sin(u*PI)**2;
-    ctx.fillRect(x,50-126*u,1.2,1.6+(j%4===0?3:0))
-   }
-   ctx.globalAlpha=1;
-   ctx.save();ctx.translate(0,-4+sin(2*t)*2.6);glass(ctx,p,d,t,burst,death);ctx.restore();
+   particles(ctx,s.particles,p,t);
+   ctx.save();ctx.translate(0,-4+sin(2*t)*2.6);glass(ctx,p,d,t,burst,death,null,s.crystal,s.yaw);ctx.restore();
    if(critical)light(ctx,0,70,44,'#ff590f',critical*(.6+.36*cos(7*t)),.24)
   }
   ctx.globalAlpha=.56+.44*dim;ctx.drawImage(s.front,-120,-120,240,240);ctx.globalAlpha=1;
   if(h<1)sparks(ctx,p,h,heal,to===1);
   ctx.restore();s.still=!alive
  }
+ function particles(ctx,id,p,t){
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  const time=t;
+  for(let j=0;j<23;j++){
+    const u=(time*(.15+.035*(j%4))+.618*j)%1,x=sin(44*j+t*.6)*52;
+    ctx.fillStyle=j%4?p[4]:'#ffcb74';ctx.globalAlpha=sin(u*PI)**2;
+    const a=u*TAU+j*2.4,r=68+14*sin(j*39+t);
+    const y=53-136*u,xx=cos(a)*r,yy=sin(a)*r;
+    ctx.strokeStyle=p[4];ctx.lineWidth=.95;
+    switch(id){
+     case 'ion':ctx.beginPath();ctx.ellipse(xx,yy*.47+sin(t+j)*18,2,2,0,0,TAU);ctx.fill();break;
+     case 'nova':ctx.fillRect(xx-4,yy,8,.9);ctx.fillRect(xx,yy-4,.9,8);break;
+     case 'ember':ctx.fillStyle=j%2?p[3]:'#ffaa45';ctx.fillRect(x,y,1.5,4+6*u);break;
+     case 'aurora':light(ctx,xx,yy,7,p[4],.95);break;
+     case 'rift':ctx.fillRect(xx,yy,11,1.4);ctx.fillRect(xx+6,yy+3,6,1);break;
+     case 'lotus':ctx.beginPath();ctx.ellipse(xx,yy,1.7,4,a,0,TAU);ctx.fill();break;
+     case 'corona':ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx*1.18,yy*1.18);ctx.stroke();break;
+     case 'ruin':poly(ctx,[[xx-2,yy],[xx+6,yy-8],[xx+1,yy+3]],p[3],p[4]);break;
+     case 'echo':ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+4,y+4);ctx.lineTo(x+8,y);ctx.stroke();break;
+     case 'abyss':ctx.beginPath();ctx.arc(x,y,1.2+3*u,0,TAU);ctx.stroke();break;
+     default:ctx.fillRect(x,y,1.2,1.6+(j%4===0?3:0))
+    }
+  }
+  ctx.restore()
+ }
  function resize(){
   for(const s of states){
    const size=max(180,min(720,Math.round(s.canvas.clientWidth*max(1.6,devicePixelRatio))));
    if(size===s.canvas.width&&s.back)continue;
    s.canvas.width=s.canvas.height=size;
-   s.back=layer(size,s.p,false);s.front=layer(size,s.p,true);
+   buildMount(s,size);
    draw(s,performance.now())
   }
  }
@@ -374,11 +470,11 @@ const Cores=(()=>{
   sides.forEach(({core,maxCore=30},side)=>{
    const el=document.getElementById('reactor'+side),canvas=el.querySelector('canvas');
    const skin=Array.isArray(finish)?finish[side]:side?null:finish;
-   const p=skin==='void'?colors[1]:Object.hasOwn(finishes,skin)?finishes[skin]:colors[side];
-   const s=states[side]??={side,p,el,canvas,ctx:canvas.getContext('2d')};
-   if(p!==s.p){
-    s.p=p;s.back=layer(canvas.width,p,false);s.front=layer(canvas.width,p,true)
-   }
+   const spec=design(skin,side);
+   const s=states[side]??={side,el,canvas,ctx:canvas.getContext('2d')};
+   const changed=s.p!==spec.p||s.housing!==spec.housing;
+   Object.assign(s,spec);
+   if(changed&&s.back)buildMount(s,canvas.width);
    const to=damage(core,maxCore),fresh=s.id!==id;
    if(fresh||!enabled||s.to!==to){
     s.from=fresh||!enabled?to:s.to;
@@ -387,7 +483,7 @@ const Cores=(()=>{
     s.id=id;s.to=to
    }
    el.setAttribute('aria-label',(side?'Enemy':'Your')+' Core, '+max(0,core)+' of '+maxCore+' HP');
-   if(s.back&&(fresh||s.hit===now||!enabled))draw(s,now)
+   if(s.back&&(fresh||changed||s.hit===now||!enabled))draw(s,now)
   });
   if(init){
    resize();window.addEventListener('resize',resize);
@@ -396,18 +492,25 @@ const Cores=(()=>{
   }
   run()
  }
- function preview(canvas,id,animate=false){
-  const p=id==='void'?colors[1]:Object.hasOwn(finishes,id)?finishes[id]:colors[0],size=animate?520:224;
+ function sample(canvas,id,size=224){
   canvas.width=canvas.height=size;
-  const s={side:0,p,ctx:canvas.getContext('2d'),canvas,back:layer(size,p,false),front:layer(size,p,true),from:0,to:0,hit:-Infinity};
-  draw(s,0);
+  const s={...design(id),side:0,ctx:canvas.getContext('2d'),canvas,from:0,to:0,hit:-Infinity,yaw:0};
+  buildMount(s,size);
+  return {
+   paint(now,d=0,yaw=0){s.yaw=yaw;s.from=s.to=d;draw(s,now)},
+   lens:now=>capture(s,now)
+  }
+ }
+ function preview(canvas,id,animate=false){
+  const view=sample(canvas,id,animate?520:224);
+  view.paint(0);
   if(!animate)return;
   let last=0;
   function paint(now){
    if(!canvas.isConnected||canvas.closest('.hidden'))return;
    if(now-last>45){
     const r=canvas.getBoundingClientRect();
-    if(r.bottom>0&&r.top<innerHeight)draw(s,now);
+    if(r.bottom>0&&r.top<innerHeight&&!document.querySelector('#foundry[open]'))view.paint(now);
     last=now
    }
    requestAnimationFrame(paint)
@@ -417,10 +520,13 @@ const Cores=(()=>{
  // Capture the actual last visible HP and rotation before the engine updates the
  // socket. Each cell keeps its existing position and spin until the impact.
  function closeup(side,now){
-  const {p,to:d}=states[side],clock=now*.001+side*2.17;
-  const back=layer(760,p,false),front=layer(760,p,true);
+  return capture(states[side],now)
+ }
+ function capture({p,side,housing,crystal,style,sound,to:d,yaw},now){
+  const clock=now*.001+side*2.17;
+  const back=layer(760,p,false,housing),front=layer(760,p,true,housing);
   return {
-   p,style:Object.keys(finishes).find(k=>finishes[k]===p)||'void',
+   p,style,sound,
    mount(ctx,near){ctx.drawImage(near?front:back,-120,-120,240,240)},
    pieces(ctx,seconds,spread,pull,twist){
     const t=clock+seconds*.18,turns=spread*.38+pull*twist;
@@ -433,9 +539,18 @@ const Cores=(()=>{
      return {size,loose:max(m.loose,spread),rotate,point:v=>add(at,scale(rotate(sub(v,c)),size))}
     };
     ctx.save();ctx.translate(0,-4+sin(2*t)*2.6);
-    glass(ctx,p,d*(1-spread*.55),t,0,pull,breakup);ctx.restore()
+    glass(ctx,p,d*(1-spread*.55),t,0,pull,breakup,crystal,yaw);ctx.restore()
    }
   }
  }
- return {update,damage,pose,solid,chunks,preview,closeup}
+ function cutIcon(ctx,look){
+  const {crystal,p}=design(look);
+  ctx.save();ctx.scale(1.17,1.17);glass(ctx,p,0,0,0,0,null,crystal);ctx.restore()
+ }
+ function particleIcon(ctx,id,p){
+  ctx.save();ctx.scale(.95,.95);ctx.shadowBlur=5;ctx.shadowColor=p[3];
+  for(const t of [1,1.12,1.25])particles(ctx,id,p,t);
+  ctx.restore()
+ }
+ return {update,damage,pose,solid,chunks,preview,closeup,sample,design,model,cutIcon,particleIcon}
 })();
