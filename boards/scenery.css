@@ -16,6 +16,8 @@
 .landmark:focus-visible{outline:2px solid var(--glow);outline-offset:-3px}
 body[data-field=singularity] #shrine i{background:radial-gradient(closest-side,transparent 38%,#ff53ee 60%,transparent)}
 @media(aspect-ratio > 4/5){
+ /* Use the same scale as the relighting pass, including square tablets. */
+ body[data-field]:not(.exploring) .world{background-size:100% 100%}
  /* Keep HUD and deck stacks clear of the vaulted chest and the turret. */
  body:not(.drill) header{right:22.5%}
  body[data-field=hollow]:not(.drill) .ally .pilot{top:47.6%}
@@ -42,20 +44,34 @@ body[data-field=singularity] #shrine i{background:radial-gradient(closest-side,t
 }
 @media(aspect-ratio > 4/5) and (max-aspect-ratio:6/5){
  body:not(.drill) .stack{right:18%}
- body:not(.drill) .pilot{font-size:1.39vw}
+ body:not(.drill) .pilot{font-size:1.22vw}
+ body:not(.drill) .history{font-size:1.42vw}
+ body:not(.drill) .brand{font-size:2.42vw}
+ body:not(.drill) header{right:19%}
+ body:not(.drill) nav{font-size:1.04vw;gap:.7em}
+ body:not(.drill) #hand{left:49%;width:12.1vw;height:16.1vw;bottom:4.7%}
  body:not(.drill) #fracture{left:15%;font-size:1.58vw}
 }
 @media(max-height:600px) and (orientation:landscape){
  body:not(.drill) .stack{right:5%;width:8.8dvh;height:11.6dvh}
  body:not(.drill) .foe .stack{top:31%}
  body:not(.drill) .ally .stack{top:70%}
- body:not(.drill) .turn{top:55%;font-size:min(3.1dvh,1.9vw)}
- body:not(.drill) #fracture{left:max(16%,110px);font-size:2.1dvh}
+ /* Keep the full Core silhouette clear of the turn button at 4:3. */
+ body:not(.drill) .turn{top:56%;right:1.2%;font-size:min(3.1dvh,1.9vw)}
+ body:not(.drill) #end{width:min(8.8em,14.5vw);padding-inline:.8em}
+ body:not(.drill) .turn small{max-width:14.5vw;padding-inline:.9em;text-align:center}
+ body:not(.drill) #fracture{left:16%;font-size:min(2.1dvh,1.5vw)}
+ body:not(.drill) .history{left:2%;font-size:min(11px,1.62vw)}
+ body:not(.drill) header{right:19%}
+ body:not(.drill) nav{font-size:min(11px,1.12vw);gap:.7em}
+ body:not(.drill) nav button{font-size:1.22em}
 }
 /* Narrow screens use the same painted walls at the table's crossbar and
    upper rail. The masks feather into the play surface beyond the masonry. */
 @media(max-aspect-ratio:4/5){
- body:not(.exploring) .world{background-size:195% 100%}
+ /* Only the empty table belongs behind the rows. Keep the original
+    muzzle outside the crop so it appears just once at the crossbar. */
+ body[data-field]:not(.exploring) .world{background-size:285% 100%}
  .world:after{background:linear-gradient(#01031566,#0a082573 23%,transparent 46%,#01182755 67%,#030720ab)}
  .landmark::before{content:'';position:absolute;left:var(--ax);top:50%;width:var(--wide);height:var(--tall);translate:calc(-1 * var(--x)) calc(-1 * var(--y));background:var(--landscape) center/100% 100%;pointer-events:none;mask-image:radial-gradient(ellipse var(--fade) at var(--x) var(--y),black 45%,transparent 100%)}
  #shrine{left:14%;top:45.8%;--ax:53%;--w:26vw;--h:10dvh;--wide:103vw;--tall:31dvh;--fade:28% 24%}
@@ -70,13 +86,19 @@ body[data-field=singularity] #shrine i{background:radial-gradient(closest-side,t
  body:not(.drill) .stack{right:41%;width:min(8.3vw,4.7dvh);height:min(10.8vw,6.1dvh)}
  body:not(.drill) .history{left:30%;font-size:0;width:10vw;height:9vw;max-height:5.4dvh}
  body:not(.drill) .history svg{width:5.3vw;height:5.3vw}
- body:not(.drill):has(#fracture:not([hidden])) .history{top:45%}
- body:not(.drill) #fracture{top:47.6%;left:26%;font-size:min(2.55vw,1.5dvh)}
+ body:not(.drill):has(#fracture:not([hidden])) .history{top:44%}
+ body:not(.drill) #fracture{top:47.1%;left:26%;font-size:min(2.55vw,1.5dvh)}
  body:not(.drill) .turn{right:25%;font-size:min(2.8vw,1.88dvh);transform:translateY(-55%)}
  body:not(.drill) #end{width:7.7em;padding:.72em .8em}
  body:not(.drill) #end:before,body:not(.drill) #end:after{display:none}
  body:not(.drill) .turn small{max-width:21vw;font-size:.72em;letter-spacing:.02em;text-align:center}
  .drill #cache{display:none}
+}
+@media(3/5 <= aspect-ratio <= 4/5){
+ body:not(.drill) .brand{font-size:4.15vw}
+ body:not(.drill) #enemyhand{top:4.5%}
+ body:not(.drill) #hand{width:9.4dvh;height:12.7dvh;bottom:6%}
+ body:not(.drill) #fracture{top:46.95%;padding-block:.38em}
 }
 #scenic-fx .gilt{background:conic-gradient(from -55deg at 50% 100%,transparent,#ffaf2b99 10deg,#fff6ad 45deg,#ffa836ab 82deg,transparent 110deg);mask-image:linear-gradient(transparent,#000);transform-origin:50% 100%}
 #scenic-fx .breath{background:radial-gradient(closest-side,#fff,var(--tint) 18%,transparent);mix-blend-mode:screen}
