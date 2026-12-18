@@ -1,7 +1,23 @@
 'use strict';
 // Exercise the actual generated worker at the production subpath with an in-memory Cache API.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const root='https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/', handlers={}, stores=new Map(), hits=new Map();
+const root='https://cyberlopz.github.io/SIGNALFALL-Eclipse-/', handlers={}, stores=new Map(), hits=new Map();
+// Resolve the manifest relative to the lobby base, just as an installed app will.
+const html=fs.readFileSync('dist/index.html','utf8');
+const base=new URL(html.match(/<base href="([^"]+)"/)[1],root);
+const link=rel=>new URL(html.match(new RegExp('<link rel="'+rel+'"[^>]* href="([^"]+)"'))[1],base);
+const manifest=link('manifest');
+assert.equal(manifest.href,root+'manifest.webmanifest');
+const app=JSON.parse(fs.readFileSync('dist/manifest.webmanifest'));
+for(const field of ['start_url','scope','id'])assert.equal(new URL(app[field],manifest).href,root);
+assert.equal(app.display,'standalone');
+for(const icon of [...app.icons,{src:link('apple-touch-icon').href,sizes:'180x180'}]){
+ const url=new URL(icon.src,manifest);
+ assert(url.href.startsWith(root));
+ const file=fs.readFileSync('dist/'+url.href.slice(root.length));
+ assert.equal(file.toString('ascii',1,4),'PNG');
+ assert.equal(file.readUInt32BE(16)+'x'+file.readUInt32BE(20),icon.sizes);
+}
 const key=req=>req.url||req;
 const caches={
  async open(name){
@@ -61,7 +77,7 @@ function get(path,range){
  assert.equal((await message('status')).state,'ready');
  for(const [url,count] of saved)assert.equal(hits.get(url),count,'re-downloaded '+url);
  online=false;
- for(const [path,file] of [['?source=home','index.html'],['battle.html','battle.html'],['art/38.webp','art/38.webp']]){
+ for(const [path,file] of [['?source=home','index.html'],['?resonance=preview','index.html'],['manifest.webmanifest','manifest.webmanifest'],['icons/eclipse-512.png','icons/eclipse-512.png'],['battle.html','battle.html'],['art/38.webp','art/38.webp']]){
   assert.deepEqual(Buffer.from(await (await get(path)).arrayBuffer()),fs.readFileSync('dist/'+file))
  }
  for(const path of ['art/63.mp4','audio/blast.mp3','audio/sable-v4.mp3','audio/griever-v4.mp3']){

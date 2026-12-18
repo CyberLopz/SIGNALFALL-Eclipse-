@@ -2,11 +2,11 @@
 
 <img src="dist/icons/eclipse-192.png" alt="Eclipse crest" width="96">
 
-[Play SIGNALFALL Eclipse](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/)
+[Play SIGNALFALL Eclipse](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/)
 
 ## Core Resonance
 
-[Try the upgrade simulator](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/?resonance=preview) or [open your own cards](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/?resonance). The simulator gives every card a temporary 50 plays. Choose a card, select a milestone and try Solar or Lunar. Close it to discard the preview.
+[Try the upgrade simulator](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/?resonance=preview) or [open your own cards](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/?resonance). The simulator gives every card a temporary 50 plays. Choose a card, select a milestone and try Solar or Lunar. Close it to discard the preview.
 
 In Collection or Collector’s Vault, open **Core Resonance**. Each successful play of an owned card counts once in Quick Battle, campaign, trials, Gauntlet and Free Play. All copies share one count. AI plays, attacks, Fracture, friend duels, Draft, Academy, tutorials and arena previews give no progress. Choose **Most played** in Collection to find favorites.
 
@@ -43,9 +43,9 @@ These figures compare deck recipes under the same engine, seeds and AI. They do 
 
 ## Friend duels
 
-[Practice both sides](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/duel.html) without changing your profile. Choose an opening hand for both Relay and Nyx. Relay goes first. On a phone, switch seats using the names at the top. Reset restarts the same deal.
+[Practice both sides](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/duel.html) without changing your profile. Choose an opening hand for both Relay and Nyx. Relay goes first. On a phone, switch seats using the names at the top. Reset restarts the same deal.
 
-[Play Together](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/?duel) opens the live lobby. Both players need a deck. One chooses **Create Duel**, the other enters the six-character code and chooses **Join Duel**. Keep both pages open. The host supplies the battlefield. Open **Duelists** during play to see the equipped portraits, frames, titles and Core styles. Rematches alternate first player.
+[Play Together](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/?duel) opens the live lobby. Both players need a deck. One chooses **Create Duel**, the other enters the six-character code and chooses **Join Duel**. Keep both pages open. The host supplies the battlefield. Open **Duelists** during play to see the equipped portraits, frames, titles and Core styles. Rematches alternate first player.
 
 These are unranked, peer-to-peer games. Both peers receive the decks and run the same rules locally. Play with people you trust. The interface hides the opponent’s hand, but the client can reconstruct it. Cosmetics come from local profiles. The game records results on each device and awards no currency or mastery.
 
@@ -53,7 +53,7 @@ Run `node tools/friend-test.cjs` for synchronized matches, guest perspectives, d
 
 ## Adaptive soundtrack
 
-[Open the soundtrack preview](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?score) or choose **Settings → Battlefields → Adaptive soundtrack**. Play demo cycles through a battle and its victory ending. Use the Core HP slider or tap a section to audition damage and recovery. Test duel restores the actual Core values. Preview HP and sound preferences stay local to the preview.
+[Open the soundtrack preview](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/battle.html?score) or choose **Settings → Battlefields → Adaptive soundtrack**. Play demo cycles through a battle and its victory ending. Use the Core HP slider or tap a section to audition damage and recovery. Test duel restores the actual Core values. Preview HP and sound preferences stay local to the preview.
 
 The lower remaining Core percentage controls both players’ musical intensity. Each arrangement follows its own tempo and key. The following values assume a 30 HP Core.
 
@@ -70,7 +70,7 @@ Run `python -B tools/adaptive.py` to regenerate the 30 new recordings. Run `node
 
 ## Dynamic battlefields
 
-[Try all six battlefields](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?fields). Select Listen to start the music and ambient sound. Test duel puts you in a playable turn five encounter, even in a locked arena. Arenas returns to the gallery. Test matches leave saved games and progression untouched.
+[Try all six battlefields](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/battle.html?fields). Select Listen to start the music and ambient sound. Test duel puts you in a playable turn five encounter, even in a locked arena. Arenas returns to the gallery. Test matches leave saved games and progression untouched.
 
 In the main game, open Settings → Battlefields or visit your profile. Equip an unlocked battlefield to use it in the Eclipse arena. Existing career progress counts. Direct friend duels use the host’s equipped battlefield.
 
@@ -87,23 +87,23 @@ Run `node tools/fields-test.cjs` to verify arena unlocks, assets and preview sav
 
 ## Test Legendary summons
 
-[Open the summon gallery](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?summons) to try all 19 entrances from either side. Select a card, then use Replay, Next or All summons. Preview plays leave saves, progress and rewards untouched.
+[Open the summon gallery](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/battle.html?summons) to try all 19 entrances from either side. Select a card, then use Replay, Next or All summons. Preview plays leave saves, progress and rewards untouched.
 
 In the Eclipse arena, choose Full, Quick or Off under Legendary summons in Settings. Press Skip or Escape to return to the match early. Disabling motion keeps a still portrait and caption. Each duelist controls their own animation and audio settings. Run `node tools/summons-test.cjs` to check the roster, effects, media, settings and slot placement.
 
-[Check Sable and Griever](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?summons=voices) puts their two new male voices first. The gallery reads “Voice test 04” with this release. [Sable](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/audio/sable-v4.mp3) and [Griever](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/audio/griever-v4.mp3) use separate neural performances. Sable speaks American English. Griever delivers the last word in a low growl. The arena and Vault play the same MP3s. The older numbered filenames also contain the new audio. Summons use the first 3.5 seconds of the original animated footage at its native resolution. Run `python tools/summon-masters.py /path/to/SIGNALFALL` with FFmpeg to rebuild them from the original repo. The small card loops remain separate.
+[Check Sable and Griever](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/battle.html?summons=voices) puts their two new male voices first. The gallery reads “Voice test 04” with this release. [Sable](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/audio/sable-v4.mp3) and [Griever](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/audio/griever-v4.mp3) use separate neural performances. Sable speaks American English. Griever delivers the last word in a low growl. The arena and Vault play the same MP3s. The older numbered filenames also contain the new audio. Summons use the first 3.5 seconds of the original animated footage at its native resolution. Run `python tools/summon-masters.py /path/to/SIGNALFALL` with FFmpeg to rebuild them from the original repo. The small card loops remain separate.
 
 ## Test a Core finisher
 
-[Play the final blow](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?finishers) in the arena. Pick the crystal that will break, choose Victory or Defeat and press Play final blow. Replay repeats the same ending. Choose Core returns to the picker. This preview ignores the suspended Free Play match, suppresses writes and grants no rewards. The violet enemy finish is called Void in the preview.
+[Play the final blow](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/battle.html?finishers) in the arena. Pick the crystal that will break, choose Victory or Defeat and press Play final blow. Replay repeats the same ending. Choose Core returns to the picker. This preview ignores the suspended Free Play match, suppresses writes and grants no rewards. The violet enemy finish is called Void in the preview.
 
 In a normal Eclipse arena duel, a lethal hit triggers a skippable close-up of the damaged Core. Cinematics and motion must both be enabled. Concessions, nonlethal outcomes and Academy exercises do not trigger this camera. Run `node tools/finisher-test.cjs` for the choreography, style and preview checks.
 
 ## Learn to play
 
-Open [Training Academy](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/?learn=academy) for 21 exercises on the Eclipse battlefield. First Contact takes you from your first deployment through the final Core strike. Guided exercises use loaned cards and save a checkpoint on this device. Tactical trials accept alternate solutions and record your best hint count.
+Open [Training Academy](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/?learn=academy) for 21 exercises on the Eclipse battlefield. First Contact takes you from your first deployment through the final Core strike. Guided exercises use loaned cards and save a checkpoint on this device. Tactical trials accept alternate solutions and record your best hint count.
 
-[How to Play](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/?learn=guide) includes a practice strike, card examples and a searchable keyword list. Open the book during a local match to pause the AI and review a rule.
+[How to Play](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/?learn=guide) includes a practice strike, card examples and a searchable keyword list. Open the book during a local match to pause the AI and review a rule.
 
 ## Core collection and match results
 
@@ -112,6 +112,8 @@ Open **Player profile → Core collection** to preview a finish. Choose **Equip 
 Choose **Match details** after a duel to compare both pilots, review the battle log and see any rewards. Run `node tools/verdict-test.cjs` to check outcome text, unlocks and old saves.
 
 ## Install on a phone
+
+**Moving an existing installation**  Open the new play link in the same browser and profile. If your old app still opens, export a backup in Settings before replacing its shortcut. Check your collection at the new address and import the backup if needed. Keep your browser data. Install from the new address and download the offline files there.
 
 1. Open the play link directly in **Safari on iPhone** or **Chrome on Android**.
 2. On iPhone, tap **Share → Add to Home Screen**. Enable **Open as Web App** if shown and tap **Add**. On Android, choose **Install app** or **Add to Home screen** in Chrome's menu.
