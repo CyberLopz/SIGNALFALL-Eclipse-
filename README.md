@@ -4,6 +4,16 @@
 
 [Play SIGNALFALL Eclipse](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/)
 
+## Friend duels
+
+[Practice both sides](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/duel.html) without changing your profile. Choose an opening hand for both Relay and Nyx. Relay goes first. On a phone, switch seats using the names at the top. Reset restarts the same deal.
+
+[Play Together](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/?duel) opens the live lobby. Both players need a deck. One chooses **Create Duel**, the other enters the six-character code and chooses **Join Duel**. Keep both pages open. The host supplies the battlefield. Open **Duelists** during play to see the equipped portraits, frames, titles and Core styles. Rematches alternate first player.
+
+These are unranked, peer-to-peer games. Both peers receive the decks and run the same rules locally. Play with people you trust. The interface hides the opponent’s hand, but the client can reconstruct it. Cosmetics come from local profiles. The game records results on each device and awards no currency or mastery.
+
+Run `node tools/friend-test.cjs` for synchronized matches, guest perspectives, damage and disconnect safeguards. To rehearse locally, open `?duel&p2ptest` in two tabs of the same browser. That mode substitutes BroadcastChannel for PeerJS and still records local results. Use the practice preview for a save-free test.
+
 ## Adaptive soundtrack
 
 [Open the soundtrack preview](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?score) or choose **Settings → Battlefields → Adaptive soundtrack**. Play demo cycles through a battle and its victory ending. Use the Core HP slider or tap a section to audition damage and recovery. Test duel restores the actual Core values. Preview HP and sound preferences stay local to the preview.
@@ -25,7 +35,7 @@ Run `python -B tools/adaptive.py` to regenerate the 30 new recordings. Run `node
 
 [Try all six battlefields](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?fields). Select Listen to start the music and ambient sound. Test duel puts you in a playable turn five encounter, even in a locked arena. Arenas returns to the gallery. Test matches leave saved games and progression untouched.
 
-In the main game, open Settings → Battlefields or visit your profile. Equip an unlocked battlefield to use it in the Eclipse arena. Existing career progress counts. The separate friend board keeps its original layout.
+In the main game, open Settings → Battlefields or visit your profile. Equip an unlocked battlefield to use it in the Eclipse arena. Existing career progress counts. Direct friend duels use the host’s equipped battlefield.
 
 | Battlefield | Unlock | Music |
 | --- | --- | --- |
@@ -42,7 +52,7 @@ Run `node tools/fields-test.cjs` to verify arena unlocks, assets and preview sav
 
 [Open the summon gallery](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?summons) to try all 19 entrances from either side. Select a card, then use Replay, Next or All summons. Preview plays leave saves, progress and rewards untouched.
 
-In the Eclipse arena, choose Full, Quick or Off under Legendary summons in Settings. Press Skip or Escape to return to the match early. Disabling motion keeps a still portrait and caption. The separate friend board retains its existing presentation. Run `node tools/summons-test.cjs` to check the roster, effects, media, settings and slot placement.
+In the Eclipse arena, choose Full, Quick or Off under Legendary summons in Settings. Press Skip or Escape to return to the match early. Disabling motion keeps a still portrait and caption. Each duelist controls their own animation and audio settings. Run `node tools/summons-test.cjs` to check the roster, effects, media, settings and slot placement.
 
 [Check Sable and Griever](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?summons=voices) puts their two new male voices first. The gallery reads “Voice test 04” with this release. [Sable](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/audio/sable-v4.mp3) and [Griever](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/audio/griever-v4.mp3) use separate neural performances. Sable speaks American English. Griever delivers the last word in a low growl. The arena and Vault play the same MP3s. The older numbered filenames also contain the new audio. Summons use the first 3.5 seconds of the original animated footage at its native resolution. Run `python tools/summon-masters.py /path/to/SIGNALFALL` with FFmpeg to rebuild them from the original repo. The small card loops remain separate.
 
@@ -50,7 +60,7 @@ In the Eclipse arena, choose Full, Quick or Off under Legendary summons in Setti
 
 [Play the final blow](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/battle.html?finishers) in the arena. Pick the crystal that will break, choose Victory or Defeat and press Play final blow. Replay repeats the same ending. Choose Core returns to the picker. This preview ignores the suspended Free Play match, suppresses writes and grants no rewards. The violet enemy finish is called Void in the preview.
 
-In a normal Eclipse arena duel, a lethal hit triggers a skippable close-up of the damaged Core. Cinematics and motion must both be enabled. Concessions, nonlethal outcomes, Academy exercises and the separate friend board do not trigger this camera. Run `node tools/finisher-test.cjs` for the choreography, style and preview checks.
+In a normal Eclipse arena duel, a lethal hit triggers a skippable close-up of the damaged Core. Cinematics and motion must both be enabled. Concessions, nonlethal outcomes and Academy exercises do not trigger this camera. Run `node tools/finisher-test.cjs` for the choreography, style and preview checks.
 
 ## Learn to play
 
@@ -86,7 +96,7 @@ After changing any file in dist, run `node tools/offline.cjs` with Node 22 or la
 
 The home screen in dist/index.html brings the original menu, player profiles, collection economy, crafting, campaigns, daily rewards, rulebook and Academy into Eclipse. Profile progress lives in browser storage. The Account & Sync screen points to the original backup tools. The static edition has no connected account or trading backend. Direct friend play requires two clients, PeerJS signaling and working WebRTC connectivity. No real-money checkout is connected.
 
-Quick Battle, Faction Trials, full training and Network Recovery share a live engine through dist/lobby/hub.js with dist/battle.html. The host logs the moves, applies rewards and saves after actions. Scripted exercises run inside the local Eclipse arena with a separate practice engine. Direct friend duels use the original board for peer synchronization. Both boards use the same attack particle renderer.
+Quick Battle, Faction Trials, full training and Network Recovery share a live engine through dist/lobby/hub.js with dist/battle.html. The host logs the moves, applies rewards and saves after actions. Scripted exercises run inside the local Eclipse arena with a separate practice engine. Direct friend duels use the Eclipse arena when both peers support it. Older peers and server rooms retain the original board.
 
 Free Play has its own eclipse2- save and unrestricted Deck Lab. With no suspended duel it opens on an authored turn-five encounter. New duel starts a shuffled game with a mulligan. Eclipse Gauntlet locks one deck for four encounters and uses the Free Play save. The original career backup does not include the separate Free Play save.
 

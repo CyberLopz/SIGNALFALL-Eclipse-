@@ -23,6 +23,10 @@
   return popup()!==el
  }
  function goHome(){
+  if(window.eclipseView?.friend){
+   document.getElementById('playfield')?.contentDocument?.querySelector('[data-op="home"]')?.click();
+   return
+  }
   window.eclipseView?.leave(false,true);
   // Leaving an exercise reopens the Academy menu.
   closePopup();

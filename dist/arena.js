@@ -26,12 +26,13 @@ let game, B, myDeck='bulwark',theirDeck='requiem', busy=false, sel=null, aiTimer
 const finisherDemo=new URLSearchParams(location.search).has('finishers');
 const summonDemo=!finisherDemo&&new URLSearchParams(location.search).has('summons');
 const fieldDemo=!finisherDemo&&!summonDemo&&['fields','score'].some(key=>new URLSearchParams(location.search).has(key));
-const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('eclipse2-'+k))??f}catch{return f}},write=(k,v)=>{if(finisherDemo||summonDemo||fieldDemo)return;try{localStorage.setItem('eclipse2-'+k,JSON.stringify(v))}catch{}};
+const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('eclipse2-'+k))??f}catch{return f}},write=(k,v)=>{if(finisherDemo||summonDemo||fieldDemo||bridge?.exhibition)return;try{localStorage.setItem('eclipse2-'+k,JSON.stringify(v))}catch{}};
 let prefs=read('preferences',{sound:true,fx:94,music:82,motion:true,movies:true,speed:1}),custom=read('deck',[]), record=read('record',[0,0,0]);
 let bridge;
-try{bridge=window.parent.eclipseView}catch{}
+try{bridge=window.parent.friendPreview?.(window)||window.parent.eclipseView}catch{}
+const friend=bridge?.friend;
 const academy=bridge?.academy;
-const isDraft=bridge?.mode==='draft',career=!!academy||isDraft||bridge?.mode==='career';
+const isDraft=bridge?.mode==='draft',career=!!friend||!!academy||isDraft||bridge?.mode==='career';
 if(bridge){
  const p=bridge.settings;
  Object.assign(prefs,{sound:!p.mute,fx:p.sfx,music:p.music,motion:p.motion,movies:p.cine,summons:p.summons,speed:p.speed,fast:p.speed===2,animated:p.animatedArt,haptics:p.haptics})
@@ -42,7 +43,7 @@ const leave=()=>bridge?bridge.leave(false):location.assign('./');
 Fields.select((fieldDemo&&new URLSearchParams(location.search).get('fields'))||bridge?.field);
 const attackVideos=vids.filter(n=>![38,62,63,86,133].includes(n));
 const circuit=['deep','choir','bulwark','requiem'];
-const enemy=()=>names[deckKeys.indexOf(theirDeck)],deckOf=id=>id==='custom'?custom:SF_DECKS[id].cards;
+const enemy=()=>typeof friend!=="undefined"&&friend?B.sides[1].name:names[deckKeys.indexOf(theirDeck)],deckOf=id=>id==='custom'?custom:SF_DECKS[id].cards;
 function init(b,stage=-1,locked=null){
  game=SFEngine.create(b?{state:b}:{decks:[locked||deckOf(myDeck),deckOf(theirDeck)],modifier:stage===3?"final-boss":null,seed:Math.random()*4294967295,aiDeckId:theirDeck,names:['Relay',enemy()]});B=game.state;if(!b)B.stage=stage;matchID++;busy=false;sel=null;
 }
@@ -61,10 +62,10 @@ function opening(){
 }
 function tools(){
  $('#tools').innerHTML=[['home','home','Main menu'],['guide','book','How to play'],['sound',prefs.sound?'sound':'mute',prefs.sound?'Mute audio':'Enable audio'],['settings','gear','Settings']].map(([o,i,t])=>'<button data-op="'+o+'" aria-label="'+t+'" title="'+t+'">'+icon(i)+'</button>').join('');
- $('#foot').innerHTML=fieldDemo?button('fields','Arenas','deck')+button('duel','New duel','duel'):career?button('home','Save & exit','home')+button('concede','Concede','duel'):button('lab','Deck lab','deck')+button('duel','New duel','duel');
+ $('#foot').innerHTML=friend?button('duelists','Duelists','shield')+button('concede','Concede','duel'):fieldDemo?button('fields','Arenas','deck')+button('duel','New duel','duel'):career?button('home','Save & exit','home')+button('concede','Concede','duel'):button('lab','Deck lab','deck')+button('duel','New duel','duel');
 }
-function card(n,c=null,hand=false,loop=false){
- const finish=career&&(!c||B.sides[0].field.includes(c))?bridge.prints[n]:'std';
+function card(n,c=null,hand=false,loop=false,owner=c&&B.sides[1].field.includes(c)?1:0){
+ const finish=friend?(friend.looks[owner].prints[n]||'std'):career&&(!c||B.sides[0].field.includes(c))?bridge.prints[n]:'std';
  const useAlt=finish==='fa'&&['the-eleventh-day','subject-zero','saint-of-small-hours','duplex-wraith-legendary','the-drowned-root'].includes(D[n].art);
  const d=D[n], name=d.name, stats=d.t==='C', atk=c?game.damage(B.sides[0].field.includes(c)?0:1,c,null):d.atk;
  return '<div class="card print-'+finish+' '+(d.r==='L'?'legend ':'')+(hand?'handcard':'unit')+'"><div class="face"><img alt="" draggable="false" src="'+(useAlt?'lobby/'+d.art+'-fa.webp':art(n))+'">'+(loop&&!useAlt&&prefs.animated!==false&&vids.includes(n)&&prefs.motion?'<video autoplay muted loop playsinline preload="metadata" poster="'+art(n)+'" src="art/'+n+'.mp4"></video>':'')+'<div class="trim"></div><div class="cardname" style="font-size:'+Math.min(12.1,145/name.length)+'cqw">'+name+'</div><div class="stats">'+(stats?'<b>'+icon('sword')+atk+'</b><b>'+icon('heart')+(c?c.hp:d.hp)+'</b>':'<strong>'+kind[d.t]+'</strong>')+'</div></div>'+(hand?'<div class="cost">'+d.cost+'</div>':'')+(c?'<div class="effects">'+(c.shield?'<span>'+icon('shield')+c.shield+'</span>':'')+(c.corr?'<span class="corrupt">! '+c.corr+'</span>':'')+(c.depth?'<span>D '+c.depth+'</span>':'')+(c.quar?'<span>Lock</span>':'')+(c.sick?'<span>ZZ</span>':c.attacked?'<span>Used</span>':'')+'</div>':'')+'</div>';
@@ -90,11 +91,17 @@ function refreshSide(s,i){
  }
  half.style.removeProperty('z-index');
  const row=half.querySelector('.line');
- const idx=deckKeys.indexOf(i?theirDeck:myDeck), face=career&&!i?(bridge.avatar??10):faces[idx]||10, Max=Math.max(s.bw,Math.min(5,s.turn));
- const pilot='<button id="core'+i+'" class="pilot" data-op="pilot:'+i+'"><div class="bust"><div style="background-image:url('+art(face)+')"></div></div><div class="meta"><div class="pilotname">'+s.name+(i?'<small>AI</small>':'')+'</div><div class="life">'+icon('heart')+Math.max(0,s.core)+' <small>/ '+(s.maxCore||30)+'</small></div><div class="hp"><i style="width:'+Math.max(0,s.core/(s.maxCore||30)*100)+'%"></i></div><div class="funds">'+icon('gem')+s.bw+'<small>/'+Max+'</small><span>'+icon('signal')+s.signal+'</span></div></div></button>';
+ const idx=deckKeys.indexOf(i?theirDeck:myDeck), face=friend?friend.looks[i].face:career&&!i?(bridge.avatar??10):faces[idx]||10, Max=Math.max(s.bw,Math.min(5,s.turn));
+ const pilot='<button id="core'+i+'" class="pilot" data-op="pilot:'+i+'"><div class="bust"><div style="background-image:url('+art(face)+')"></div></div><div class="meta"><div class="pilotname">'+s.name+(i&&!friend?'<small>AI</small>':'')+'</div><div class="life">'+icon('heart')+Math.max(0,s.core)+' <small>/ '+(s.maxCore||30)+'</small></div><div class="hp"><i style="width:'+Math.max(0,s.core/(s.maxCore||30)*100)+'%"></i></div><div class="funds">'+icon('gem')+s.bw+'<small>/'+Max+'</small><span>'+icon('signal')+s.signal+'</span></div></div></button>';
  if(half.pilotMarkup!==pilot){
   half.querySelector('.pilot')?.remove();row.insertAdjacentHTML('beforebegin',pilot);half.pilotMarkup=pilot;
-  if(career&&!i)$('#core0 .pilotname').textContent=bridge.profileName
+  if(friend){
+   const look=friend.looks[i],bust=half.querySelector('.bust');
+   if(look.color)bust.style.setProperty('--c',look.color);
+   if(look.animated&&prefs.animated!==false&&prefs.motion&&vids.includes(face)){
+    bust.firstChild.innerHTML='<video autoplay muted loop playsinline src="art/'+face+'.mp4"></video>'
+   }
+  }else if(career&&!i)$('#core0 .pilotname').textContent=bridge.profileName
  }
  for(let j=0;j<3;j++){
   const old=row.children[j],c=seats[j];
@@ -257,7 +264,8 @@ function render(){
 const saved=finisherDemo||summonDemo||fieldDemo?null:read('match',null);
 if(career){
  game=bridge.engine;B=game.state;myDeck=bridge.deck;theirDeck=B.aiDeckId;showcase=false;B.stage=-1;
- B.sides[0].name='Relay';B.sides[1].name=academy?'Trainer':enemy()||'Rival'
+ if(friend)B.rollPending=true;
+ else{B.sides[0].name='Relay';B.sides[1].name=academy?'Trainer':enemy()||'Rival'}
 }else if(saved?.state){myDeck=saved.myDeck;theirDeck=saved.theirDeck;showcase=saved.showcase;init(saved.state)}else opening();
 tools();render();
 
@@ -383,16 +391,18 @@ async function cinematic(n,d,actor){
  });
  v.pause();m.hidden=true;m.innerHTML='';
 }
-async function execute(a,preferred){
+async function execute(a,preferred,packet){
  if(academy&&!acceptsExercise(a))return;
- if(busy||B.over)return;reset();let i=a.type==='concede'?0:B.active,s=B.sides[i],n=a.type==='fracture'?a.n:a.type==='play'?s.hand[a.handIndex]:getUnit(a.uid)?.n,d=D[n],src=a.uid?$('#u'+a.uid):null;
+ if(busy||B.over)return;reset();let i=packet?packet.i:friend?0:a.type==='concede'?0:B.active;
+ if(friend&&game.legal(i,a)){if(packet)friend.reject();else say(game.legal(i,a));return}
+ let s=B.sides[i],n=a.type==='fracture'?a.n:a.type==='play'?s.hand[a.handIndex]:getUnit(a.uid)?.n,d=D[n],src=a.uid?$('#u'+a.uid):null;
  const isAtk=a.type==='attack',isPlay=a.type==='play',leg=isAtk&&d.r==='L',col=a.overclock?'#ffcb5f':paint(i),move=prefs.motion;
  const oldPiles=B.sides.map(side=>side.pile.length);
- const out=game.dispatch(i,a);if(!out.ok){say(out.error);return}
+ const out=game.dispatch(i,a,preferred,packet);if(!out.ok){say(out.error);return}
  const destroyed=B.over&&!academy&&a.type!=='concede'?B.sides.findIndex(side=>side.core<=0):-1;
  const closeup=destroyed>=0&&move&&prefs.movies!==false;
  const deploy=out.events.find(v=>v.type==='deploy');
- if(deploy)seatField(s,preferred,deploy.uid);
+ if(deploy)seatField(B.sides[i],preferred,deploy.uid);
  busy=true;bridge?.commit(i,a,out,n);$('#end').disabled=true;$('#fracture').hidden=true;persist();
  const impacts=out.events.flatMap(e=>e.impacts||[]),id=matchID;
  let source=center(src),victim=a.targetUid?$('#u'+a.targetUid):$('#reactor'+(1-i));
@@ -442,7 +452,7 @@ async function execute(a,preferred){
    const entrance=d.r==='L'&&await Summons.play(n,i,origin,t,prefs.summons);
    if(move&&!entrance){
     if(field)VFX.cast(pt,col);
-    let splash=document.createElement('div');splash.className='arrival';splash.innerHTML=card(n,null,true);document.body.append(splash);
+    let splash=document.createElement('div');splash.className='arrival';splash.innerHTML=card(n,null,true,false,i);document.body.append(splash);
     let key=(p,k,rot)=>({transform:'translate(-50%,-50%) translate3d('+p[0]+'px,'+p[1]+'px,0) perspective(620px) rotateY('+rot+'deg) scale('+k+')'});
     splash.animate([key(origin,.72,i?95:8),key([innerWidth/2,innerHeight*.46],1.24,0),key(pt,field?1:.25,0)],{duration:i?660:355,easing:'ease-in-out',fill:'forwards'});
     audio.play('draw',pan(origin));await wait(i?650:350);splash.remove()
@@ -490,16 +500,29 @@ async function execute(a,preferred){
   if(id===matchID){busy=false;render();animateDraws(oldPiles);if(academy){if(B.academy.passed)audio.play(B.academy.finished?'victory':'select')}else if(B.over)finish();else schedule()}
  }
 }
+function drainFriend(){
+ if(busy||B.over||B.phase!=='battle')return;
+ if(openingPending){
+  openingPending=false;closePanel();render();say(B.active?enemy()+' moves first':'Your turn');
+  animateDraws(B.sides.map(s=>s.hand.length+s.pile.length))
+ }
+ const packet=friend.take();
+ if(!packet)return;
+ if(!$('#shade').hidden)closePanel();
+ execute(packet.a,packet.seat,packet)
+}
+let openingPending=true;
 function schedule(){
+ if(friend){queueMicrotask(drainFriend);return}
  if(academy||summonDemo)return;
  clearTimeout(aiTimer);
  if(B.active===1&&!B.over&&B.phase==='battle'&&!busy&&$('#shade').hidden)aiTimer=setTimeout(()=>execute(game.chooseAI(1,career?(B.trialDeck||B.tutorial?'trial':'standard'):prefs.level||'standard')||{type:'end'}),prefs.speed===2?160:620)
 }
 function finish(){
- if(career&&!isDraft){
+ if(career&&!isDraft&&!bridge.exhibition){
   busy=true;bridge.leave(true);return
  }
- if(!isDraft&&!finisherDemo&&!summonDemo&&!fieldDemo){
+ if(!friend&&!isDraft&&!finisherDemo&&!summonDemo&&!fieldDemo){
   record[B.winner===0?0:B.winner===1?1:2]++;write('record',record);
   if(B.winner===0&&B.stage===3){prefs.gilded=true;prefs.unlocked=true;write('preferences',prefs)}
  }
@@ -509,7 +532,7 @@ function finish(){
 }
 function results(intro=false){
  const won=B.winner===0,run=B.stage>=0,more=run&&won&&B.stage<3;
- const primary=finisherDemo?button('replayBreak','Replay'):isDraft?button('route',won&&bridge.stage<3?'Continue draft':'Draft results'):
+ const primary=friend?button('again','Play again'):finisherDemo?button('replayBreak','Replay'):isDraft?button('route',won&&bridge.stage<3?'Continue draft':'Draft results'):
   more?button('advance','Next duel'):button('repeat',run?'Restart run':won?'Rematch':'Try again');
  const summary=isDraft?(won&&bridge.stage===3?'Draft champion · Showcase unlocked':(won?'Route':'Run ended')+' · '+(bridge.stage-(won?0:1))+' / 3 wins'):
   run?(won&&B.stage===3?'Gauntlet cleared · Gold back unlocked':(more?'Gauntlet':'Run ended')+' · '+(B.stage+(won?1:0))+' / 4 wins'):'';
@@ -518,9 +541,9 @@ function results(intro=false){
  document.body.classList.add('showing-verdict');
  $$('#board video').forEach(v=>v.pause());
  const host=$('#modal');host.className='endcard';host.setAttribute('aria-label','Match result');
- Verdict.show(host,{b:B,mode:fieldDemo?'Test duel':finisherDemo?'Preview':isDraft?'Relic Draft':run?'Eclipse Gauntlet':'Free Play',opponent:B.sides[1].name,
-  primary,extra:fieldDemo?button('fields','Arenas'):finisherDemo?button('browseBreak','Choose Core'):isDraft?'':button('duel','New duel'),home:button(isDraft?'draftHome':'home','Home','home'),
-  summary,details:fieldDemo||finisherDemo||isDraft?'':'<h2>Free Play record</h2><p>'+record[0]+' wins · '+record[1]+' losses · '+record[2]+' draws</p>',
+ Verdict.show(host,{b:B,mode:friend?'Duel preview':fieldDemo?'Test duel':finisherDemo?'Preview':isDraft?'Relic Draft':run?'Eclipse Gauntlet':'Free Play',opponent:B.sides[1].name,
+  primary,extra:friend?'':fieldDemo?button('fields','Arenas'):finisherDemo?button('browseBreak','Choose Core'):isDraft?'':button('duel','New duel'),home:button(isDraft?'draftHome':'home','Home','home'),
+  summary,details:friend||fieldDemo||finisherDemo||isDraft?'':'<h2>Free Play record</h2><p>'+record[0]+' wins · '+record[1]+' losses · '+record[2]+' draws</p>',
   intro,motion:prefs.motion})
 }
 function clearVerdict(){
@@ -570,19 +593,24 @@ async function enterMatch(){
   await Initiative.ready();
   if(id!==matchID)return;
   // Persist before the first bounce so a reload cannot reroll the opening.
-  const dice=Initiative.roll();
+  const dice=bridge?.friend?.roll||Initiative.roll();
   B.active=dice[0]>dice[1]?0:1;
   B.initiative=dice;B.rollPending=false;
   B.log.push('Turn order · You '+dice[0]+' / '+enemy()+' '+dice[1]+' · '+(B.active?enemy()+' goes first.':'You go first.'));
-  bridge?.saveInitiative();persist();
+  bridge?.saveInitiative?.();persist();
   await Initiative.show(dice,enemy(),prefs);
  }finally{
   document.body.classList.remove('rolling');
-  if(id===matchID){busy=false;render();mulligan()}
+  if(id===matchID){busy=false;render();mulligan();bridge?.friend?.ready(schedule)}
  }
 }
+function duelists(){
+ if(!friend)return '';
+ return '<div class="roster">'+friend.looks.map((x,i)=>'<div style="--rim:'+(x.color||paint(i))+'"><img alt="" src="'+art(x.face)+'"><div><b>'+B.sides[i].name+'</b><strong>'+x.titleName+'</strong><span>'+x.coreName+' Core · '+x.frameName+'</span></div></div>').join('')+'</div>'
+}
 function mulligan(){
- openPanel('Opening hand','<p>'+(B.initiative?'Dice · You '+B.initiative[0]+' / '+enemy()+' '+B.initiative[1]+' · ':'')+(B.active?enemy()+' moves first.':'You move first.')+(B.tutorial?' Keep Sentipup for a 1 BW opening and Aegis Prime for turn four.':' Choose cards to exchange or keep your hand. Draw one card at the start of your turn.')+'</p><div class="mull">'+B.sides[0].hand.map((n,i)=>'<button data-op="swap:'+i+'" class="'+(swaps.includes(i)?'picked':'')+'">'+card(n,null,true)+'</button>').join('')+'</div><div class="buttons">'+button('keep',swaps.length?'Exchange '+swaps.length:'Keep hand','','primary')+(career?button('home','Main menu','','small'):button('duel','Change matchup','','small'))+'</div>','wide required')
+ if(friend?.locked)return openPanel('Hand locked',duelists()+'<p role="status">'+(bridge.exhibition?'Choose '+enemy()+'’s hand on the other board. On a phone, tap '+enemy()+' at the top.':'Waiting for '+enemy()+' to choose an opening hand.')+'</p>'+button('home','Leave duel','','small'),'wide required');
+ openPanel('Opening hand',duelists()+'<p>'+(B.initiative?'Dice · You '+B.initiative[0]+' / '+enemy()+' '+B.initiative[1]+' · ':'')+(B.active?enemy()+' moves first.':'You move first.')+(B.tutorial?' Keep Sentipup for a 1 BW opening and Aegis Prime for turn four.':' Choose cards to exchange or keep your hand. Draw one card at the start of your turn.')+'</p><div class="mull">'+B.sides[0].hand.map((n,i)=>'<button data-op="swap:'+i+'" class="'+(swaps.includes(i)?'picked':'')+'">'+card(n,null,true)+'</button>').join('')+'</div><div class="buttons">'+button('keep',swaps.length?'Exchange '+swaps.length:'Keep hand','','primary')+(career?button('home',friend?'Leave duel':'Main menu','','small'):button('duel','Change matchup','','small'))+'</div>','wide required')
 }
 function settings(){
  const range=(k,t)=>'<label>'+t+' <input type="range" data-key="'+k+'" min="0" max="100" value="'+prefs[k]+'"><output>'+prefs[k]+'</output></label>';
@@ -639,8 +667,14 @@ function operation(str){
  case 'route':return bridge.leave(true);
  case 'draftHome':return bridge.leave(false,true);
  case 'fields':if(fieldDemo)location.replace('battle.html?fields='+Fields.current);return;
- case 'home':return leave();
- case 'concede':return openPanel('Concede match?','<p>This match will count as a loss.</p><div class="buttons">'+button('giveup','Concede','','primary')+button('close','Keep playing','','small')+'</div>');
+ case 'duelists':return openPanel('Duelists',duelists()+'<p>'+friend.arena+' · Host battlefield</p>'+button('close','Back to battle','','primary'),'wide');
+ case 'again':return bridge.restart();
+ case 'abandon':return leave();
+ case 'home':
+  if(!friend||bridge.exhibition||B.over)return leave();
+  if(B.phase==='mulligan')return openPanel('Leave duel?','<p>This will disconnect both players. No result will be recorded.</p><div class="buttons">'+button('abandon','Leave duel')+button('close','Stay','','primary')+'</div>');
+  return operation('concede');
+ case 'concede':return openPanel('Concede match?','<p>'+(bridge?.exhibition?'End this practice duel without recording a result.':'This match will count as a loss.')+'</p><div class="buttons">'+button('giveup','Concede','','primary')+button('close','Keep playing','','small')+'</div>');
  case 'giveup':closePanel();clearTimeout(aiTimer);return execute({type:'concede'});
  case 'sample':audio.play('slice');return setTimeout(()=>audio.play('nova'),315);
  case 'duel':return duel();
@@ -651,10 +685,11 @@ function operation(str){
  case 'start':myDeck=$('#player').value;theirDeck=$('#enemy').value;prefs.level=$('#level').value;write('preferences',prefs);return start();
  case 'intro':return start(true);
  case 'history':return openPanel('Battle log','<div class="logs">'+B.log.slice().reverse().map(t=>'<p>'+t.replace(/<(?!\/?b>)[^>]*>/g,'')+'</p>').join('')+'</div>'+button('close','Close','','small'));
- case 'close':if($('.recover'))reset();if($('#modal').classList.contains('required'))return career?leave():duel();closePanel();if(B.phase==='mulligan')mulligan();return;
+ case 'close':if($('.recover'))reset();if($('#modal').classList.contains('required'))return friend?operation('home'):career?leave():duel();closePanel();if(B.phase==='mulligan')mulligan();return;
  case 'pilot':case 'stack':return status(i,op==='stack');
  case 'swap':if(swaps.includes(i))swaps.splice(swaps.indexOf(i),1);else swaps.push(i);return mulligan();
  case 'keep':{
+  if(friend){friend.hand(swaps.slice());if(B.phase==='mulligan')mulligan();return}
   for(const actor of [0,1])if(!B.mulligans[actor]){
    let a=actor?game.chooseAI(1):{type:'mulligan',indices:swaps},out=game.dispatch(actor,a);
    if(!out.ok)return say(out.error);bridge?.commit(actor,a,out)

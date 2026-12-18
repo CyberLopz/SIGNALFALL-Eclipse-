@@ -191,3 +191,13 @@ label{display:flex;align-items:center;gap:1em;justify-content:space-between;marg
  #reactor1,.drill #reactor1{top:28.35%}
  #reactor0{top:63%}
 }
+
+#core1 .pilotname{max-width:7em;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.bust video{position:absolute;top:-17%;left:-42%;width:184%}
+.roster{display:grid;grid-template-columns:1fr 1fr;gap:clamp(6px,2vw,14px);margin:0 0 18px}
+.roster>div{min-width:0;display:flex;align-items:center;gap:10px;padding:10px;border-left:2px solid var(--rim);background:linear-gradient(105deg,color-mix(in srgb,var(--rim) 17%,transparent),#050919af);text-align:left}
+.roster img{width:clamp(42px,9vw,68px);aspect-ratio:1;object-fit:cover;object-position:50% 12%;clip-path:polygon(50% 0,96% 23%,96% 77%,50% 100%,4% 77%,4% 23%)}
+.roster>div>div{min-width:0}.roster b,.roster strong,.roster span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roster b{font:clamp(19px,3.6vw,26px)/1 Bar;text-transform:uppercase}.roster strong{font:clamp(12px,2.2vw,16px) Bar;color:var(--rim);letter-spacing:.07em}
+.roster span{font:12px/1.35 Space;color:#c7d7ef;margin-top:4px;text-transform:capitalize}
+@media(max-width:520px){.roster>div{display:block;padding:7px}.roster img{float:right;width:34px}.roster strong{clear:both;padding-top:4px}.roster span{white-space:normal;font-size:10px}}

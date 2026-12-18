@@ -811,6 +811,7 @@ function show(name) {
     $('#battle-root').replaceChildren();$('#battle-root').classList.remove('result-mode');
     applyMusicVol()
   }
+  if (name !== "battle" && B?.over && networkMatch?.kind === "p2p" && !p2pDead) p2pTeardown();
   if (name !== "battle") { SFCinematics.cancel(); SFBattleFX.cancel(); SFArena.cancel(); }
   if (name !== "battle" && B?.academy) {
     persistBattle(); battleToken++; battleBusy=false;
@@ -1945,7 +1946,7 @@ function renderBattle() {
     Verdict.show(root,{b:B,me:meIndex,mode,opponent:foeLabel,primary,home:primary.includes('id="r-home"')?'':btn('home','Home'),
       summary,details,reward:credits?'+'+credits:'',intro,motion:!SFUI.prefs.motion});
     if(intro){scoreMatch(draw?-1:won?0:1);haptic(draw?40:won?[40,65,110]:[155,70,40]);applyMusicVol()}
-    $("#r-home").onclick = () => {show("title");playTab()};
+    $("#r-home").onclick = () => {home();playTab()};
     if ($("#r-campaign")) $("#r-campaign").onclick = () => show("campaign");
     if ($("#r-again")) $("#r-again").onclick = () => startBattle(B.playerCards.slice(), B.aiDeckId);
     if ($("#r-rematch")) $("#r-rematch").onclick = requestRematch;
@@ -2414,7 +2415,7 @@ function rewardLineHTML() {
 function applyLocalEvents(events, actor, a) {
   if (B.academy) {SFAcademy.after(engine,a,events);persistBattle();return;}
   for (const e of events)
-    if (e.type === "quest" && e.actor === 0) questProgress(e.id, e.by || 1, !onlineUser && networkMatch?.kind !== "p2p");
+    if (e.type === "quest" && e.actor === 0 && networkMatch?.kind !== "p2p") questProgress(e.id, e.by || 1, !onlineUser);
   if (B.tutorial && actor === 0) {
     B.lesson ||= {};
     B.lesson[a.type] = true;
@@ -2943,14 +2944,14 @@ function p2pSend(obj) {
 }
 function p2pTeardown() {
   if (p2pLink) {
-    try { p2pLink.close(); } catch {}
-    p2pLink = null;
+    const link=p2pLink; p2pLink=null;
+    try { link.close(); } catch {}
   }
   if (window._p2pPeer) {
     try { window._p2pPeer.destroy(); } catch {}
     window._p2pPeer = null;
   }
-  if (networkMatch?.kind === "p2p") networkMatch = null;
+  if (networkMatch?.kind === "p2p") {networkMatch=null; B=engine=null;meIndex=0;}
   p2p = null;
   p2pDead = false;
   remoteQueue = [];
@@ -2959,15 +2960,22 @@ function p2pFail(msg) {
   p2pSetStatus(msg);
   toast(msg, 5000);
 }
+function myDuelStyle(cards) {
+  const prints=Object.fromEntries([...new Set(cards)].map(n=>[n,Archive.finish(n)]));
+  return Friends.style({...identityOf(),prints},cards,S);
+}
 function p2pPanelHTML() {
   return `<div class="panel p2p-panel"><h3>LIVE FRIEND DUEL \u2014 NO ACCOUNT NEEDED</h3>
-  <p class="fineprint">Duel a friend in real time on another device. One player creates a duel and shares the code; the other joins with it. Both players keep this page open. Unranked: wins and losses count toward your profile, titles and achievements \u2014 no currency or mastery.</p>
+  <p class="fineprint">Bring your equipped Core, portrait and card finishes. Both players fight on the host’s battlefield. Create a duel and share the six-character code. Both players keep this page open. Unranked: wins and losses count toward your profile, titles and achievements \u2014 no currency or mastery.</p>
+  <a href="../duel.html" class="duel-preview">Try both sides · Practice preview ↗</a>
+  ${activeDeckList()?'':'<button class="m-btn primary" id="duel-deck">CHOOSE STARTER DECK</button>'}
   <button class="m-btn primary" id="p2p-create">CREATE DUEL</button>
   <label class="pf-label">FRIEND'S CODE<input id="p2p-code" maxlength="6" autocomplete="off" placeholder="6-character code"></label>
   <button class="m-btn" id="p2p-join">JOIN DUEL</button>
   <div id="p2p-status" class="p2p-status" role="status">${p2p?.statusHTML || esc(p2p?.status || "")}</div></div>`;
 }
 function bindP2PPanel() {
+  if($("#duel-deck")) $("#duel-deck").onclick=()=>{window.pickNext="online";show("decks");renderDecks()};
   const c = $("#p2p-create"), j = $("#p2p-join");
   if (c) c.onclick = createDuel;
   if (j) j.onclick = joinDuel;
@@ -2983,7 +2991,7 @@ function createDuel() {
   if (!d) { toast("Choose a deck first."); return; }
   p2pTeardown();
   const code = p2pCode();
-  p2p = { code, host: true, myCards: d.cards, myName: identityOf().name || "OPERATOR", started: false, status: "" };
+  p2p = { code, host: true, myCards: d.cards, myName: Friends.cleanName(identityOf().name,"HOST"), look:myDuelStyle(d.cards), started: false, status: "" };
   p2pSetStatusHTML(`Your duel code is <b class="p2p-code">${code}</b><br>Share it with your friend and keep this page open. Waiting for them to join\u2026`);
   if (P2P_LOCAL) { p2pLocalTransport(code, true); return; }
   if (typeof Peer === "undefined") { p2pFail("The multiplayer service could not load. Check your connection, reload, and try again."); return; }
@@ -3013,7 +3021,7 @@ function joinDuel() {
   const code = ($("#p2p-code").value || "").trim().toUpperCase();
   if (code.length !== 6) { toast("Enter the 6-character code."); return; }
   p2pTeardown();
-  p2p = { code, host: false, myCards: d.cards, myName: identityOf().name || "OPERATOR", started: false, status: "" };
+  p2p = { code, host: false, myCards: d.cards, myName: Friends.cleanName(identityOf().name,"GUEST"), look:myDuelStyle(d.cards), started: false, status: "" };
   p2pSetStatus("Connecting to duel " + code + "\u2026");
   if (P2P_LOCAL) { p2pLocalTransport(code, false); p2pSendHello(); return; }
   if (typeof Peer === "undefined") { p2pFail("The multiplayer service could not load. Check your connection, reload, and try again."); return; }
@@ -3052,7 +3060,7 @@ function p2pGuestDial() {
   conn.on("close", () => { if (link && p2pLink === link) p2pOnClose(); });
 }
 function p2pSendHello() {
-  p2pSend({ t: "hello", rules: P2P_RULES, name: p2p.myName, cards: p2p.myCards });
+  p2pSend({ t: "hello", eclipse:Friends.protocol, look:p2p.look, rules: P2P_RULES, name: p2p.myName, cards: p2p.myCards });
   p2pSetStatus("Connected \u2014 waiting for the host to start the duel\u2026");
 }
 function p2pOnData(o, host) {
@@ -3063,7 +3071,7 @@ function p2pOnData(o, host) {
       p2pFail("Your friend is on a different game version (rules " + (o.rules || "pre-versioning") + " vs your " + P2P_RULES + "). The duel was not started — both players should reload the game and try again.");
       return;
     }
-    if (currentScreen === "battle" && !p2p.awaiting) {
+    if ((currentScreen === "battle" || window.eclipseView) && !p2p.awaiting) {
       p2pSend({ t: "error", msg: "The host is in another battle right now." });
       return;
     }
@@ -3072,11 +3080,13 @@ function p2pOnData(o, host) {
       p2pSend({ t: "error", msg: "Your deck was rejected: " + errs[0] });
       return;
     }
-    p2p.foeName = p2pCleanName(o.name, "RIVAL");
+    p2p.eclipse=o.eclipse===Friends.protocol;
+    p2p.foeLook=Friends.style(o.look,o.cards);
+    p2p.foeName = p2p.eclipse?Friends.cleanName(o.name,"RIVAL"):p2pCleanName(o.name, "RIVAL");
     p2p.foeCards = o.cards;
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
     const first = Math.random() < 0.5 ? 0 : 1;
-    p2pSend({ t: "start", rules: P2P_RULES, seed, first, hostCards: p2p.myCards, guestCards: o.cards, hostName: p2p.myName, guestName: p2p.foeName });
+    p2pSend({ t: "start", eclipse:p2p.eclipse?Friends.protocol:0, look:p2p.look, rules: P2P_RULES, seed, first, hostCards: p2p.myCards, guestCards: o.cards, hostName: p2p.myName, guestName: p2p.foeName });
     startP2PBattle({ seed, first, side0: p2p.myCards, side1: o.cards, names: [p2p.myName, p2p.foeName], host: true });
   } else if (o.t === "start" && !host && (!p2p.started || (o.rematch && B && B.over && p2p.rematchWant))) {
     if (o.rules !== P2P_RULES) {
@@ -3088,17 +3098,29 @@ function p2pOnData(o, host) {
       p2pFail("The host sent an invalid duel setup, so the duel was not started.");
       return;
     }
+    if (JSON.stringify(o.guestCards)!==JSON.stringify(p2p.myCards)) return p2pFail("Deck mismatch. Create a new duel.");
+    p2p.eclipse=o.eclipse===Friends.protocol;
+    if(p2p.eclipse){
+      o.hostName=Friends.cleanName(o.hostName,"OPERATOR");o.guestName=p2p.myName;
+      p2p.foeLook=Friends.style(o.look,o.hostCards)
+    }
+    p2p.foeName=p2pCleanName(o.hostName,"OPERATOR");
     p2p.foeCards = o.hostCards.slice();
     startP2PBattle({ seed: o.seed, first: o.first, side0: o.hostCards, side1: o.guestCards, names: [p2pCleanName(o.hostName, "OPERATOR"), p2pCleanName(o.guestName, "RIVAL")], host: false });
   } else if (o.t === "rematch") {
-    if (!B || !B.over || networkMatch?.kind !== "p2p" || p2pDead) return;
+    // A faster peer may finish while the last strike is still queued here.
+    if (!B || (!B.over && !window.eclipseView?.friend) || networkMatch?.kind !== "p2p" || p2pDead) return;
     p2p.rematchOffered = true;
+    if(window.eclipseView?.friend)return;
     if (host && p2p.rematchWant) hostStartRematch();
     else {
       toast((p2p.foeName || "Your friend") + " wants a rematch!");
       renderBattle();
     }
+  } else if (o.t === "eclipse") {
+    if(!p2pDead && p2p.eclipse && p2p.round===o.round)p2p.duel?.receive(o.packet);
   } else if (o.t === "act") {
+    if(p2p.eclipse)return;
     if (p2pDead || !B || B.over) return;
     if (!o.a || typeof o.a !== "object" || typeof o.a.type !== "string") return;
     perform(o.a, { actor: 1 - meIndex, remote: true, hash: o.h || null });
@@ -3106,8 +3128,8 @@ function p2pOnData(o, host) {
     p2pFail(typeof o.msg === "string" && o.msg ? o.msg.slice(0, 300) : "The host rejected this duel.");
   }
 }
-function p2pOnClose() {
-  if (B && !B.over && networkMatch?.kind === "p2p" && p2p?.started) {
+function p2pOnClose(desync=false) {
+  if (B && (!B.over||desync) && networkMatch?.kind === "p2p" && p2p?.started) {
     // DISCONNECTED STATE (P5): freeze the duel exactly where it stands.
     // networkMatch deliberately STAYS in place — clearing it was the old
     // bug: the local AI scheduler and the result recorder both key off it,
@@ -3120,13 +3142,19 @@ function p2pOnClose() {
     SFCinematics.cancel();
     SFBattleFX.cancel();
     selected = null;
-    p2pLink = null;
+    const old=p2pLink;p2pLink=null;
+    if(desync)try{old?.close()}catch{}
+    if(window.eclipseView?.friend){window.eclipseView.detach();show("online")}
     showP2PLost(false);
-    renderBattle();
+    if(desync)$("#p2p-lost-text").textContent="The two boards disagree. The duel stopped without recording a result here. Restart to play a fresh match.";
+    if(!p2p.eclipse)renderBattle();
     return;
   }
   if (p2p && !p2p.started) p2pSetStatus("Your friend disconnected before the duel started.");
-  if (networkMatch?.kind === "p2p") networkMatch = null;
+  if (networkMatch?.kind === "p2p" && B?.over){
+    p2pDead=true;
+    if(!window.eclipseView?.friend&&currentScreen==="battle")renderBattle()
+  }
   p2pLink = null;
 }
 function showP2PLost(reconnecting) {
@@ -3173,7 +3201,7 @@ function requestRematch() {
 function hostStartRematch() {
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
   const first = p2p.lastFirst === 0 ? 1 : 0;
-  p2pSend({ t: "start", rules: P2P_RULES, seed, first, hostCards: p2p.myCards, guestCards: p2p.foeCards, hostName: p2p.myName, guestName: p2p.foeName, rematch: true });
+  p2pSend({ t: "start", eclipse:p2p.eclipse?Friends.protocol:0, look:p2p.look, rules: P2P_RULES, seed, first, hostCards: p2p.myCards, guestCards: p2p.foeCards, hostName: p2p.myName, guestName: p2p.foeName, rematch: true });
   startP2PBattle({ seed, first, side0: p2p.myCards, side1: p2p.foeCards, names: [p2p.myName, p2p.foeName], host: true });
 }
 function startP2PBattle({ seed, first, side0, side1, names, host }) {
@@ -3193,10 +3221,20 @@ function startP2PBattle({ seed, first, side0, side1, names, host }) {
   battleBusy = false;
   selected = null;
   remoteQueue = [];
-  engine = SFEngine.create({ decks: [side0, side1], seed, first, names });
+  engine = SFEngine.create({ decks: [side0, side1], seed, first, names, fractureEnabled:!!p2p.eclipse });
   B = engine.state;
   meIndex = host ? 0 : 1;
   networkMatch = { kind: "p2p", id: p2p.code };
+  if(p2p.eclipse){
+    introArmed=true;
+    p2p.round=seed;
+    const looks=host?[p2p.look,p2p.foeLook]:[p2p.foeLook,p2p.look];
+    p2p.duel=Friends.create({engine,me:meIndex,looks,
+      send:packet=>p2pSend({t:"eclipse",round:seed,packet}),
+      commit(actor,a,out){logMatchAction(actor,a,false);applyLocalEvents(out.events,actor,a)},
+      fail:()=>p2pOnClose(true)});
+    return openEclipse("friend",null,p2p.duel)
+  }
   show("battle");
   renderBattle();
   setMusic("battle");
