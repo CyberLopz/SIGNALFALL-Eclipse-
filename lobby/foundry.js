@@ -117,7 +117,7 @@ const Foundry=(()=>{
    const name=c.names[tab],open=ready(c);
    return '<button data-part="'+c.id+'" aria-label="'+name+(open?'':', locked. '+c.unlock.rule)+'" title="'+(open?name:c.unlock.rule)+'">'+
     '<canvas aria-hidden="true"></canvas><span>'+name+'</span>'+(open?'':svg(7))+'</button>'
-  }).join('')+'<button class="fdMix" title="Randomize unlocked components">'+svg(6)+'<span>Mix all</span></button>';
+  }).join('');
   box.querySelectorAll('[data-part]').forEach((b,i)=>{
    const id=sets[i].id,c=b.querySelector('canvas');
    const example={...kit,[slots[tab]]:id};
@@ -158,6 +158,7 @@ const Foundry=(()=>{
     <div class="fdHead">
      <div class="fdSymbol">${svg(0)}</div>
      <div><small>SIGNALFALL &nbsp; / &nbsp; ECLIPSE</small><h2 id="fdTitle">Core <em>Foundry</em></h2></div>
+     <button class="fdMix" aria-label="Mix all" title="Randomize unlocked components">${svg(6)}<span>Mix all</span></button>
      <button class="fdReset" aria-label="Reset to equipped design">${svg(8)}<span>Reset</span></button>
      <button class="fdExit" aria-label="Close Foundry">${svg(9)}</button>
     </div>
@@ -196,13 +197,13 @@ const Foundry=(()=>{
    const btn=e.target.closest('button');if(!btn)return;
    cancel();paint();tab=Number(btn.dataset.slot);options()
   };
+  find('.fdMix').onclick=()=>{
+   const pool=sets.filter(ready);
+   for(const key of slots)kit[key]=pool[Math.floor(Math.random()*pool.length)].id;
+   update();sfx('confirm')
+  };
   find('.fdOptions').onclick=e=>{
    const btn=e.target.closest('button');if(!btn)return;
-   if(btn.classList.contains('fdMix')){
-    const pool=sets.filter(ready);
-    for(const key of slots)kit[key]=pool[Math.floor(Math.random()*pool.length)].id;
-    update();sfx('confirm');find('.fdMix').focus({preventScroll:true});return
-   }
    kit[slots[tab]]=btn.dataset.part;stage();state();
    if(tab===5)audition();else if(tab===4)shatter();else sfx('confirm')
   };

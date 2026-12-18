@@ -1,1 +1,1 @@
-window.SF_VERSION={"build":"d6ffe07f","date":"2026-12-18"};
+window.SF_VERSION={"build":"6669da17","date":"2026-12-18"};

@@ -262,7 +262,10 @@ const EclipsePack = (()=>{
   }
   function gallery(list){
    const shelf=document.getElementById('pack-reveal');
-   shelf.innerHTML='';
+   const heading=document.createElement('h3');
+   heading.style.cssText='grid-column:1/-1;color:var(--aqua);font:18px Space';
+   heading.textContent='Last pack · '+Covers.series[id||'e1'].title;
+   shelf.replaceChildren(heading);
    list.forEach(p=>{
     const tile=document.createElement('button');
     tile.innerHTML=cardFace(cardOf(p),{variant:p.v,still:true})+caption(p)+(p.shards?'<span>+'+p.shards+' shards</span>':'');

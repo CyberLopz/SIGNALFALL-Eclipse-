@@ -150,6 +150,7 @@ async function mutateProfile(action, payload = {}, packRandom = Math.random) {
   if (onlineUser) {
     await flushPreferences();
     const r = await api("/profile/action", { action, ...payload });
+    if (action === "open") PROFILE.validatePulls(payload.product, r.result);
     adoptServerProfile(r.profile);
     renderWallet();
     return r.result;
@@ -563,6 +564,10 @@ let bgmMode = "", lobbyScore, victoryMusic;
 function equippedArena(){
   return PROFILE.FIELDS.find(c=>c.id===identityOf().field&&c.test(S))?.id||'citadel'
 }
+function arenaMusic(){
+  const id=equippedArena();
+  return id==="hollow"?"celestial":id
+}
 function stopVictory(){
   if(!victoryMusic)return;
   const clip=victoryMusic;victoryMusic=null;clip.pause();applyMusicVol()
@@ -577,7 +582,7 @@ function syncLobbyScore(){
     lobbyScore={ctx,bus,player:Adaptive.create(ctx,bus,AUD)}
   }
   lobbyScore.player.change(Math.max(...Adaptive.levels(B.sides)));
-  lobbyScore.player.cue(equippedArena());
+  lobbyScore.player.cue(arenaMusic());
   if(!document.hidden&&lobbyScore.ctx.state==='suspended')lobbyScore.ctx.resume().catch(()=>{})
 }
 function stopLobbyScore(){
@@ -842,6 +847,7 @@ function show(name) {
   kickVideos();
 }
 function renderWallet() {
+  $("#m-pass i").hidden=!Season.ready(S.season).length;
   $("#w-credits").textContent = S.credits;
   $("#w-shards").textContent = S.shards;
   $("#w-packs").textContent = (S.packCount + (S.packCountFt || 0) + (S.packCountRw || 0));
@@ -1889,7 +1895,7 @@ function scoreMatch(outcome){
   if(document.hidden||S.settings.mute)return;
   if(outcome===0&&S.settings.music>0){
     stopVictory();
-    const clip=victoryMusic=new Audio(AUD+'score/'+equippedArena()+'-win.mp3');
+    const clip=victoryMusic=new Audio(AUD+'score/'+arenaMusic()+'-win.mp3');
     applyMusicVol();
     clip.onended=()=>{if(victoryMusic===clip)stopVictory()};
     clip.play().catch(()=>{if(victoryMusic===clip){stopVictory();sfx('victory')}});
@@ -1957,7 +1963,7 @@ function renderBattle() {
       earned?.length?'Core unlocked · '+earned.join(' + '):bd?.packs?'+'+bd.packs+' booster pack'+(bd.packs===1?'':'s'):bd?.unlocks?.[0]?'Unlocked · '+bd.unlocks[0]:'';
     const details=rewardLineHTML()+(earned?.length?'<div class="vr-extra"><button data-next-profile>View Core showcase</button></div>':'')+nextUnlockResultsHTML()+(extra?'<div class="vr-extra">'+extra+'</div>':'');
     Verdict.show(root,{b:B,me:meIndex,mode,opponent:foeLabel,primary,home:primary.includes('id="r-home"')?'':btn('home','Home'),
-      summary,details,reward:credits?'+'+credits:'',intro,motion:!SFUI.prefs.motion});
+      summary:[summary,bd?.seasonXP?'+'+bd.seasonXP+' Season XP':''].filter(Boolean).join(' · '),details,reward:credits?'+'+credits:'',intro,motion:!SFUI.prefs.motion});
     if(intro){scoreMatch(draw?-1:won?0:1);haptic(draw?40:won?[40,65,110]:[155,70,40]);applyMusicVol()}
     $("#r-home").onclick = () => {home();playTab()};
     if ($("#r-campaign")) $("#r-campaign").onclick = () => show("campaign");
@@ -3675,7 +3681,7 @@ function avatarDef(id) {
 }
 function avatarHTML(a, frameId, px) {
   const loop = window.SF_LOOP && SF_LOOP[a.loopArt || a.art];
-  const artPath = SF_ART[a.art] || "";
+  const artPath = [15,38].includes(a.n)?"../art/"+a.n+".webp":SF_ART[a.art] || "";
   const media =
     ((a.anim || a.loopArt) && loop) || /\.mp4($|\?)/.test(artPath)
       ? `<video src="${loop || artPath}" autoplay muted loop playsinline poster="${/\.mp4($|\?)/.test(artPath) ? "" : artPath}"></video>`
@@ -3830,7 +3836,7 @@ ${nextUnlockHTML()}
   root.querySelectorAll("[data-report]").forEach((b) => (b.onclick = () => exportMatchReport((S.matchHistory || [])[+b.dataset.report])));
   const field = PROFILE.FIELDS.find(c=>c.id===idn.field && c.test(S)) || PROFILE.FIELDS[0];
   const fieldButton = root.querySelector("#pf-field");
-  fieldButton.style.backgroundImage = "linear-gradient(90deg,#050923b5,#05092370),url(../"+(field.id==="citadel"?"arena":"fields/"+field.id)+".webp)";
+  fieldButton.style.backgroundImage = "linear-gradient(90deg,#050923b5,#05092370),url(../"+(field.id==="hollow"?"fields/hollow.svg":field.id==="citadel"?"arena.webp":"fields/"+field.id+".webp")+")";
   fieldButton.innerHTML = `<span>Battlefields · ${PROFILE.FIELDS.filter(c=>c.test(S)).length} / ${PROFILE.FIELDS.length}<strong>${field.name}</strong></span><span>View arenas ›</span>`;
   fieldButton.onclick = () => openEclipse("fields");
   mountCoreShowcase(root);

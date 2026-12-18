@@ -150,6 +150,7 @@ async function mutateProfile(action, payload = {}, packRandom = Math.random) {
   if (onlineUser) {
     await flushPreferences();
     const r = await api("/profile/action", { action, ...payload });
+    if (action === "open") PROFILE.validatePulls(payload.product, r.result);
     adoptServerProfile(r.profile);
     renderWallet();
     return r.result;

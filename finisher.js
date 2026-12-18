@@ -17,7 +17,8 @@ const CoreBreak=(()=>{
   corona: {name:'Corona', count:24,spin:.32,  hz:196,harmonics:[.5,1,1.5,2,3],voice:'triangle'},
   ruin:   {name:'Ruin',   count:7, spin:-2.2, hz:65,harmonics:[1,.51,1.04,2],voice:'sawtooth'},
   echo:   {name:'Echo',   count:5, spin:2.2,  hz:165,harmonics:[1,1.41,2,3],voice:'triangle'},
-  abyss:  {name:'Abyss',  count:12,spin:-1.3, hz:73,harmonics:[.5,1,1.5,2],voice:'sine'}
+  abyss:  {name:'Abyss',  count:12,spin:-1.3, hz:73,harmonics:[.5,1,1.5,2],voice:'sine'},
+  penumbra:{name:'Penumbra',count:16,spin:-1.6,hz:110,harmonics:[1,1.25,1.875,2,3.75],voice:'triangle'}
  };
  function phase(t){
   const release=clamp((t-hit)/1.04),zoom=ease(t/.72)*(1-ease(release/.78));
@@ -80,6 +81,9 @@ const CoreBreak=(()=>{
     case 'abyss':
      c.moveTo(0,28);c.bezierCurveTo(66,64,-39,117,29,142);
      c.bezierCurveTo(-68,111,42,66,0,28);break;
+    case 'penumbra':
+     c.moveTo(-17,72);c.lineTo(0,j%2?102:146);c.lineTo(17,72);c.lineTo(0,86);c.closePath();
+     c.moveTo(-12,63);c.lineTo(0,46);c.lineTo(12,63);c.lineTo(0,78);c.closePath();break;
     case 'void':
      c.moveTo(0,31);c.bezierCurveTo(-164,88,7,215,98,49);c.bezierCurveTo(4,166,-71,81,0,31);break;
    }

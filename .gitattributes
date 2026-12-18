@@ -1,7 +1,0 @@
-# Offline downloads are verified against SHA-256 hashes. Preserve the same bytes on all hosts.
-* text=auto eol=lf
-*.ttf binary
-*.png binary
-*.webp binary
-*.mp3 binary
-*.mp4 binary

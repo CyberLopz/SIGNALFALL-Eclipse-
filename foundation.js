@@ -53,6 +53,7 @@ const Cores=(()=>{
  // Convex, lathed cuts. Every facet gets its own normal for the glass shader.
  // Layout: sides, width, depth, and [height, radius] steps between the two tips.
  const cuts={
+  penumbra:[12,1,1,[[-54,0],[-24,37],[18,37],[52,0]]],
   ion:[6,1,1,[[-58,0],[-38,31],[33,31],[54,0]]],
   nova:[5,1,1,[[-46,0],[-17,45],[8,44],[51,0]]],
   ember:[4,1,.82,[[-63,0],[15,41],[55,0]]],
@@ -128,19 +129,25 @@ const Cores=(()=>{
   abyss:['#031b29','#065360','#00a6af','#25ebda','#bdfff6','#ffffff'],
   corona:['#43220a','#9e5214','#ed9911','#ffd43a','#fff2a7','#fffffc'],
   ion:['#101931','#305479','#829dc7','#c0e4fa','#e2ffff','#ffffff'],
-  nova:['#200638','#542d99','#942fe7','#ba76ff','#efdfff','#fff8ff']
+  nova:['#200638','#542d99','#942fe7','#ba76ff','#efdfff','#fff8ff'],
+  penumbra:['#190721','#631c45','#d44a19','#ffc349','#fff5b4','#feffff']
  };
  // Cut and polish each surround once, behind the crystal.
  function filigree(ctx,p,housing){
   if(housing==='relay'||housing==='void')return;
   ctx.save();ctx.translate(0,-5);
   const index=Object.keys(finishes).indexOf(housing);
-  const count=[0,8,6,4,10,7,5,12,24,3,16][index];
+  const count=[0,8,6,4,10,7,5,12,24,3,16,8][index];
   for(let j=0;j<count;j++){
    ctx.save();ctx.rotate(j*TAU/count);
    const bevel=index===1||index===8?'#ffe19a':'#c3f5ff';
    const inlay=grad(ctx.createLinearGradient(-9,-78,9,-67),p[0],p[3],p[5],p[2],p[0]);
-   if(index===9){
+   if(index===11){
+    const metal=grad(ctx.createLinearGradient(-30,-84,32,-78),...gold);
+    poly(ctx,[[-25,-72],[-20,-86],[0,-99],[20,-86],[25,-72],[0,-80]],metal,p[4]);
+    poly(ctx,[[-12,-80],[0,-94],[12,-80],[0,-68]],inlay,p[5]);
+    poly(ctx,[[-6,-80],[0,-89],[6,-80],[0,-73]],p[0],p[4])
+   }else if(index===9){
     const metal=grad(ctx.createLinearGradient(-45,-60,45,-75),...steel);
     ctx.beginPath();ctx.arc(0,0,84,-2.48,-.66);ctx.strokeStyle=metal;ctx.lineWidth=9;ctx.stroke();
     ctx.beginPath();ctx.arc(0,0,83,-2.42,-.72);ctx.strokeStyle=p[4];ctx.lineWidth=1.6;ctx.stroke();
@@ -437,6 +444,7 @@ const Cores=(()=>{
      case 'corona':ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx*1.18,yy*1.18);ctx.stroke();break;
      case 'ruin':poly(ctx,[[xx-2,yy],[xx+6,yy-8],[xx+1,yy+3]],p[3],p[4]);break;
      case 'echo':ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+4,y+4);ctx.lineTo(x+8,y);ctx.stroke();break;
+     case 'penumbra':ctx.beginPath();ctx.arc(0,-6,77+9*sin(j),a,a+.12);ctx.lineWidth=1.7;ctx.stroke();break;
      case 'abyss':ctx.beginPath();ctx.arc(x,y,1.2+3*u,0,TAU);ctx.stroke();break;
      default:ctx.fillRect(x,y,1.2,1.6+(j%4===0?3:0))
     }

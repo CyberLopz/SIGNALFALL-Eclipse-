@@ -132,10 +132,7 @@ globalThis.SF_CARDS = [
 {n:119,name:"ECHO ARCHIVE",f:"SYSTEM",t:"R",r:"R",cost:1,ab:"Relic. Whenever you Overclock, draw 1 card.",fx:"echoArchive",art:"echo-archive"},
 {n:120,name:"GOLDEN KERNEL",f:"SYSTEM",t:"R",r:"R",cost:1,ab:"Relic. Your creatures cost 1 less Bandwidth, to a minimum of 1.",fx:"goldenKernel",art:"golden-kernel"},
 {n:121,name:"SAINT OF SMALL HOURS",f:"CHOIR",t:"C",r:"L",cost:4,hp:125,atk:30,an:"Still Up",ab:"At the start of your turn, heal your most-wounded other ally for 20.",fx:"smallHours",oc:{c:3,t:"Overclock 3 Signal: fully heal another ally; she takes damage equal to half the healing.",k:"ocSmallHours"},art:"saint-of-small-hours",secret:true,sr:"SR-02"},
-/* ---- FIRST TRANSMISSION (FT): a separate pack product. 12 new cards over a
-   curated Edition 1 reprint bench (the bench is the Ed1 pool itself). FT
-   cards are pull-only for the first 7 days after release; crafting opens
-   at SF_ECON.ftCraftOpens. The First Word is the set's Choir Legendary. */
+/* First Transmission packs contain only cards 122–134. */
 {n:122,name:"BASTION CLERK",f:"FIREWALL",t:"C",r:"C",cost:2,hp:60,atk:15,an:"Stamp of Entry",ab:"Taunt. On summon: gains a 10 shield.",fx:"tauntSummonShield",art:"bastion-clerk",ed:"FT"},
 {n:123,name:"PERIMETER LITANY",f:"FIREWALL",t:"P",r:"C",cost:1,ab:"All your creatures gain a 10 shield. If you control a Taunt creature, draw 1 card.",fx:"perimeterLitany",art:"perimeter-litany",ed:"FT"},
 {n:124,name:"THE UNLISTED DOOR",f:"FIREWALL",t:"C",r:"R",cost:3,hp:130,atk:25,an:"Knock Twice",ab:"Taunt. On summon: gains a 10 shield. Takes 5 less damage from Glitch creatures.",fx:"doorWard",art:"the-unlisted-door",ed:"FT"},
@@ -149,10 +146,7 @@ globalThis.SF_CARDS = [
 {n:132,name:"ANSWERING CHORUS",f:"CHOIR",t:"C",r:"U",cost:3,hp:75,atk:25,an:"The Reply",ab:"Whenever you summon another Choir creature, heal your most-wounded other ally for 10.",fx:"answeringChorus",art:"answering-chorus",ed:"FT"},
 {n:133,name:"THE FIRST WORD",f:"CHOIR",t:"C",r:"L",cost:4,hp:130,atk:40,an:"First Utterance",ab:"At the start of your turn, heal your Core 2 for each other Choir ally in play.",fx:"firstWord",oc:{c:3,t:"Overclock 3 Signal: Full Chorus \u2014 your Choir creatures gain +10 attack this turn.",k:"ocFirstWord"},art:"the-first-word",ed:"FT"},
 {n:134,name:"DUPLEX WRAITH, TWICE-BORN",f:"GLITCH",t:"C",r:"L",cost:4,hp:115,atk:25,an:"Split Hit",ab:"Attacks twice. Its two strikes may hit different targets.",fx:"splitHit",oc:{c:3,t:"Overclock 3 Signal: OVERLOOK \u2014 it attacks again this turn, and each strike gives the struck creature 1 Corruption.",k:"ocOverlook"},art:"duplex-wraith-legendary",ed:"FT"},
-/* ---- THE REWRITTEN (RW): a fifth faction, released as a surprise drop.
-   Its own pack product (SF_ECON.rwPackCost); the 18 cards are exclusive to
-   that pack. Preview sheets numbered them SF-201-218; in the master
-   sequence they are 135-152. */
+/* The Rewritten packs contain only cards 135–153, including Griever. */
 {n:135,voiceClip:'sable-v4',name:"SABLE, FIRST REVISION",f:"REWRITTEN",t:"C",r:"L",cost:4,hp:85,atk:40,an:"Static Arc",ab:"The first time SABLE would be KO'd, rewrite him instead: he survives at 25 HP and gains +10 ATK. Bond — THE WALL GUARDS THE BLADE: while GRIEVER is on your field, SABLE cannot be targeted by your opponent.",fx:"sableRewrite",oc:{c:2,t:"Overclock 2 Signal: Static Arc strikes every enemy for 15.",k:"ocSable"},art:"sable",ed:"RW"},
 {n:136,name:"MOTHER OF REVISIONS",f:"REWRITTEN",t:"C",r:"C",cost:1,hp:55,atk:15,an:"Open Palm",ab:"Whenever another ally takes damage, she takes 10 of it instead.",fx:"motherRevisions",art:"mother-of-revisions",ed:"RW"},
 {n:137,name:"HALF-ERASED",f:"REWRITTEN",t:"C",r:"U",cost:2,hp:55,atk:25,an:"Unwritten Strike",ab:"When HALF-ERASED is KO'd, return him to your hand and gain 1 Signal. Once per battle.",fx:"halfErased",art:"half-erased",ed:"RW"},
