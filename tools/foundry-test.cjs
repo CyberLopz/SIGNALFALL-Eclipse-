@@ -19,6 +19,11 @@ for(const key of P.coreSlots){
   assert(!saved({...p,identity:{...p.identity,coreKit:corrupt}}).identity.coreKit)
  }
 }
+for(const alloy of ['silver','copper','obsidian']){
+ P.setIdentity(p,{coreKit:{...kit,alloy}});
+ assert.deepEqual(saved(p).identity.coreKit,{...kit,alloy})
+}
+assert.deepEqual(P.coreKit(p,{...kit,alloy:'__proto__'}),kit);
 P.setIdentity(p,{core:'relay'});
 assert(!p.identity.coreKit);
 p.breach.cores=['ruin','echo','abyss'];

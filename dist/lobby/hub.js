@@ -21,7 +21,7 @@ $('#btn-home').onclick=()=>{home();playTab()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&currentScreen==='title'&&!document.querySelector('.modal:not(.hidden)'))playTab()});
 document.addEventListener('click',e=>{if(currentScreen==='title'&&e.target.closest('button')&&!window.eclipseView)sfx('tap')},true);
 $('#field-open').onclick=()=>{$('#settings').classList.add('hidden');openEclipse('fields')};
-function openEclipse(mode,practice,friend){
+function openEclipse(mode,practice,friend,board){
  if(window.eclipseView)return;
  clearTimeout(pollTimer);stopVictory();$('#bgm').pause();activeSounds.forEach(a=>a.pause());
  const frame=document.createElement('iframe');frame.id='playfield';frame.title='Eclipse battle';frame.allow='autoplay; fullscreen';
@@ -101,7 +101,7 @@ function openEclipse(mode,practice,friend){
   }
  };
  if(mode==='career'||friend||raid)currentScreen='eclipse';
- $('#app').inert=true;document.body.classList.add('playing');frame.src=mode==='fields'?'../battle.html?fields':'../battle.html';document.body.append(frame);frame.focus()
+ $('#app').inert=true;document.body.classList.add('playing');frame.src=mode==='fields'?'../battle.html?fields'+(board!=null?'='+encodeURIComponent(board)+'&play':''):'../battle.html';document.body.append(frame);frame.focus()
 }
 (function atmosphere(){
  let cv=$('#flecks'),c=cv.getContext('2d'),p=Array.from({length:110},()=>[Math.random(),Math.random(),Math.random(),Math.random()]),last=-50;
@@ -171,3 +171,8 @@ if(learnView==='guide')openGuide();
 if(new URLSearchParams(location.search).has('duel'))show('online');
 const resonanceRoute=new URLSearchParams(location.search).get('resonance');
 if(resonanceRoute!==null)Archive.forge(resonanceRoute==='preview'?13:undefined,resonanceRoute==='preview');
+
+// Direct entry to an exhibition. Uses the equipped Core and the existing
+// battlefield gallery's save-free duel, never an active battle.
+const boardRoute=new URLSearchParams(location.search).get('board');
+if(boardRoute!==null)openEclipse('fields',null,null,boardRoute);

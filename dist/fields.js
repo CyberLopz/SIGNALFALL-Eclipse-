@@ -18,6 +18,7 @@ const Fields=(()=>{
   body.dataset.field=current.id;
   body.style.setProperty('--landscape','url('+current.image+')');
   body.style.setProperty('--tint',current.color);
+  if(typeof Scenery!=="undefined")Scenery.select(current.id);
   audio.scene(soundtrack());VFX.refresh()
  }
  // Share the arena's capped sky pass, including its pause and reduced motion rules.
@@ -99,7 +100,13 @@ const Fields=(()=>{
   function labelSound(){
    find('[data-do=sound]').innerHTML=(prefs.sound&&audio.playing()?icon('sound')+' Mute':icon('mute')+' Listen')
   }
+  const emblem=document.createElement('div');
+  emblem.className='fg-landmark';emblem.setAttribute('aria-hidden','true');
+  const replica=document.createElement('div');
+  replica.className='landmark';replica.append(document.createElement('i'));emblem.append(replica);
+  pane.prepend(emblem);
   function show(){
+   replica.style.cssText=document.getElementById('shrine').style.cssText;
    const f=current,entry=bridge?.fields?.find(c=>c.id===f.id),equipped=f.id===bridge?.field;
    find('small').textContent='Arena 0'+(all.indexOf(f)+1)+'   /   0'+all.length;
    find('h1').textContent=f.name;

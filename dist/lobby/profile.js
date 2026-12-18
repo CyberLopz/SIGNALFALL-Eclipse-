@@ -1106,6 +1106,7 @@
       }
       kit[key]=set.id;
     }
+    if(["silver","copper","obsidian"].includes(raw.alloy))kit.alloy=raw.alloy;
     return kit;
   }
   const AVATARS = [

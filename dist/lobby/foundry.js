@@ -25,7 +25,7 @@ const Foundry=(()=>{
  const ready=set=>!set.unlock||set.unlock.test(S);
  const locked=()=>[...new Set(slots.map(k=>part(kit[k])))].filter(c=>!ready(c));
  const current=()=>PROFILE.coreKit(S,identityOf().coreKit)||PROFILE.corePreset(identityOf().core||'relay');
- const same=()=>{const saved=current();return slots.every(k=>kit[k]===saved[k])};
+ const same=()=>{const saved=current();return (kit.alloy||'gold')===(saved.alloy||'gold')&&slots.every(k=>kit[k]===saved[k])};
  const still=()=>SFUI.prefs.motion||matchMedia('(prefers-reduced-motion:reduce)').matches;
  let kit,tab,view,frame=0,previous=0,clock=0,yaw=0,drag,breaking,ctx,fx,duck,stopSound,timer;
  function silence(){
@@ -109,6 +109,7 @@ const Foundry=(()=>{
    button.classList.toggle('fdLocked',!ready(set));button.title=labels[i]+' · '+set.names[i]
   });
   hall.querySelectorAll('[data-part]').forEach(b=>b.setAttribute('aria-pressed',String(kit[slots[tab]]===b.dataset.part)));
+  hall.querySelectorAll('[data-alloy]').forEach(b=>b.setAttribute('aria-pressed',String((kit.alloy||'gold')===b.dataset.alloy)));
   find('.fdSignature').textContent=part(kit.energy).names[1]+' '+part(kit.crystal).names[0]
  }
  function options(){
@@ -164,6 +165,7 @@ const Foundry=(()=>{
     </div>
     <section class="fdStage" aria-label="Core preview">
       <div class="fdHero"><div class="fdOrbit"></div><canvas class="fdCore" aria-label="Drag or use arrow keys to rotate the crystal" tabindex="0"></canvas></div>
+      <div class="fdAlloy" role="group" aria-label="Metal finish">${['Gold','Silver','Copper','Obsidian'].map(n=>'<button data-alloy="'+n.toLowerCase()+'" title="'+n+'" aria-label="'+n+' finish"><i></i></button>').join('')}</div>
       <div class="fdName"><i></i><strong class="fdSignature"></strong><i></i></div>
       <div class="fdTools">
        <label for="fdHp">Core HP <output>30 / 30</output></label>
@@ -193,6 +195,12 @@ const Foundry=(()=>{
   find('.fdExit').onclick=()=>hall.close();
   find('.fdReset').onclick=()=>{kit=current();update()};
   find('.fdBreak').onclick=shatter;
+  find('.fdAlloy').onclick=e=>{
+   const finish=e.target.closest('button')?.dataset.alloy;
+   if(!finish)return;
+   if(finish==='gold')delete kit.alloy;else kit.alloy=finish;
+   update();sfx('confirm')
+  };
   find('.fdTabs').onclick=e=>{
    const btn=e.target.closest('button');if(!btn)return;
    cancel();paint();tab=Number(btn.dataset.slot);options()

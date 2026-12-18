@@ -4,6 +4,12 @@
 
 [Play SIGNALFALL Eclipse](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/)
 
+## Interactive battlefields
+
+Use `?board=frozen` to start a test duel with your equipped Core. **Arenas** lets you try every battlefield. Tap the scenery unique to each arena three times for a stronger reaction, fire the cannon or rattle the chest. These effects are cosmetic. They grant no loot and have no effect on the battle. Reduced motion and game sound settings apply.
+
+In **Core Foundry**, the four metal swatches select gold, silver, copper or obsidian independently of crystal energy. The same housing, metal finish and damage model appear in the profile, battle and shatter preview. Original designs default to gold.
+
 ## Relic box contents
 
 Each of the five seals uses the same exclusive card list for its box. Edition One includes 122 cards (0–121, including both Secret Rares), First Transmission includes 13 (122–134), and The Rewritten includes 19 (135–153). The same limits apply to full art, holo, God Packs, first-match boosts and guaranteed Legendaries. Only a non-secret Legendary resets the guarantee for that product. Existing collections stay intact. Check with `node tools/pack-test.cjs`.

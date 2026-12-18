@@ -278,6 +278,93 @@ const Cores=(()=>{
   poly(ctx,[[0,66],[5,72],[0,80],[-5,72]],p[3],p[5]);
   light(ctx,0,73,17,p[3],.68)
  }
+ // Only bake the housing when its finish, source or display resolution changes.
+ // The moving glass and its damage geometry remain independent of the metal.
+ const alloys={gold:[1,.82,.48],silver:[.86,.95,1],copper:[1,.51,.29],obsidian:[.41,.49,.66]};
+ const frames={relay:0,void:2,ion:3,nova:1,ember:1,aurora:1,rift:3,lotus:0,ruin:2,echo:2,abyss:4,corona:3,penumbra:0};
+ const images=[],waiting=new Set();
+ if(typeof Image!=='undefined'){
+  const base=new URL('atelier/',document.currentScript.src);
+  for(const name of ['cradle','frames']){
+   const img=new Image();images.push(img);
+   img.onload=()=>{
+    for(const s of waiting){
+     if(s.canvas.isConnected&&s.canvas.width===s.back.width&&s.canvas._mount===s){
+      buildMount(s,s.canvas.width);draw(s,s.paintedAt||0)
+     }
+    }
+    if(images.every(a=>a.complete))waiting.clear()
+   };
+   img.src=new URL(name+'.webp',base)
+  }
+ }
+ function jewelMount(ctx,p,housing,alloy){
+  const frame=frames[housing]||0,source=images[+!!frame];
+  const w=ctx.canvas.width;
+  ctx.imageSmoothingQuality='high';
+  if(frame){
+   const i=frame-1;
+   ctx.drawImage(source,(i%2)*627,Math.floor(i/2)*627,627,596,-100,-94,200,190)
+  }else ctx.drawImage(source,-94,-94,188,190);
+  const pixels=ctx.getImageData(0,0,w,w),data=pixels.data;
+  const tint=[1,3,5].map(i=>parseInt(p[3].slice(i,i+2),16)/255);
+  const metal=alloys[alloy]||alloys.gold;
+  for(let i=0;i<data.length;i+=4){
+   if(!data[i+3])continue;
+   const r=data[i],g=data[i+1],b=data[i+2];
+   if(b>r+18&&g>r+12){
+    const minLight=r*.9,power=max(g,b)-minLight;
+    for(let k=0;k<3;k++)data[i+k]=minLight+power*tint[k]
+   }else if(alloy!=='gold'){
+    const intensity=.43*r+.42*g+.15*b,white=max(0,(intensity-180)/75)**2;
+    const ratio=clamp((r-b)/35+.32);
+    for(let k=0;k<3;k++)data[i+k]=mix(data[i+k],intensity*mix(metal[k]*1.15,1.08,white),ratio)
+   }
+  }
+  ctx.putImageData(pixels,0,0);
+  light(ctx,0,61,54,p[3],.95,.19);light(ctx,0,61,28,'#ffffff',.85,.1);
+  for(const side of [-1,1]){
+   light(ctx,side*64,-15,15,p[3],.48,1.6);light(ctx,side*60,68,9,p[4],.8,.34)
+  }
+ }
+ // Fine veins, foils and etched circuits refract beneath the three-dimensional
+ // surface. Bake the etch plate once. Clip it to the projected unbroken facets.
+ let plate;
+ function refraction(ctx,visible,angle,t,d){
+  if(!ctx.canvas||ctx.canvas.width<215||d>.88)return;
+  if(!plate){
+   plate=document.createElement('canvas');plate.width=600;plate.height=720;
+   const g=plate.getContext('2d');
+   let seed=230;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+   for(let i=0;i<290;i++){
+    let x=rand()*600,y=rand()*720;
+    g.beginPath();g.moveTo(x,y);
+    g.strokeStyle=i%3?'#e4ffffa0':'#beeeff68';g.lineWidth=.6+rand()*1.7;
+    for(let n=0;n<5;n++){
+     const step=rand()*36;
+     x+=n%2?(rand()>.5?step:-step):0;
+     y+=n%2?step*(i%2?.7:0):step;g.lineTo(x,y)
+    }
+    g.stroke();if(i%3===0){g.fillStyle='#ffffffca';g.fillRect(x-2,y-2,4,4)}
+   }
+   for(let i=0;i<500;i++){
+    const x=rand()*600,y=rand()*720;
+    g.fillStyle=i%5?'#ddffff45':'#fcffff8a';
+    g.beginPath();g.moveTo(x,y);g.lineTo(x+rand()*9,y-18-rand()*43);g.lineTo(x+rand()*9,y-8);g.fill()
+   }
+  }
+  ctx.save();ctx.beginPath();
+  for(const f of visible){
+   if(f.cut||f.strength>.2)continue;
+   ctx.moveTo(...f.v[0]);for(let j=1;j<f.v.length;j++)ctx.lineTo(...f.v[j]);ctx.closePath()
+  }
+  ctx.clip();ctx.globalCompositeOperation='screen';
+  ctx.globalAlpha=.65*(1-d);
+  ctx.drawImage(plate,-57+12*sin(angle),-65,114,130);
+  ctx.globalAlpha=.38*(1-d);
+  ctx.scale(-.75,1);ctx.drawImage(plate,-86+21*cos(angle),-82+9*sin(t),172,164);
+  ctx.restore()
+ }
  function glass(ctx,p,d,t,burst,death,breakup,shape='relay',yaw=0){
   const {solid,chunks,tip:top}=model(shape);
   const angle=t*.36+.35+yaw,tilt=.14+.045*sin(t),roll=.054*sin(t*1.31);
@@ -337,10 +424,13 @@ const Cores=(()=>{
     }
    }
   }
-  const energy=shine*(.78+.15*sin(t*3));
+  if(!breakup)refraction(ctx,visible,angle,t,d);
+  const energy=shine*(.73+.15*sin(t*3));
   light(ctx,0,-1,36,p[3],energy,1.46);
   light(ctx,0,0,17,d>.63?'#ff9a4f':p[4],energy,1.7);
   light(ctx,0,0,6,'#ffffff',energy,3.4);
+  light(ctx,0,-5,2.1,p[5],energy,26);
+  light(ctx,0,0,49,p[5],energy*.8,.017);
   light(ctx,0,0,42,p[4],energy,.055);
   if(d>.38){
    light(ctx,0,0,27,hot,shine*clamp((d-.38)*1.6),1.3)
@@ -366,26 +456,62 @@ const Cores=(()=>{
   ctx.beginPath();ctx.arc(0,0,radius,0,TAU);ctx.lineWidth=2.2*(1-progress);ctx.strokeStyle=col;ctx.stroke();
   light(ctx,0,0,113,col,(1-progress)**3*1.5);ctx.restore()
  }
- function layer(size,p,front,housing){
+ function layer(size,p,front,housing,alloy='gold'){
   const c=document.createElement('canvas');c.width=c.height=size;
   const ctx=c.getContext('2d');ctx.scale(size/240,size/240);ctx.translate(120,120);
-  mount(ctx,p,front,housing);return c
+  const img=images[+!!frames[housing]];
+  if(img?.naturalWidth){
+   if(front)jewelMount(ctx,p,housing,alloy);
+   else{
+    light(ctx,0,1,104,p[2],.54);
+    if(housing!=='relay'&&housing!=='void')filigree(ctx,p,housing);
+    light(ctx,0,66,112,p[2],.72,.28)
+   }
+  }else mount(ctx,p,front,housing);
+  return c
  }
  function design(look,side=0){
   const fallback=side?'void':'relay';
   const valid=id=>Object.hasOwn(finishes,id)||id==='void'?id:fallback;
   const part=k=>valid(typeof look==='object'?look?.[k]:look);
   const energy=part('energy');
-  return {p:finishes[energy]||colors[1],housing:part('housing'),crystal:part('crystal'),
+  return {alloy:Object.hasOwn(alloys,look?.alloy)?look.alloy:'gold',p:finishes[energy]||colors[1],housing:part('housing'),crystal:part('crystal'),
    particles:part('particles'),style:part('shatter'),sound:part('sound')}
  }
  function buildMount(s,size){
-  s.back=layer(size,s.p,false,s.housing);s.front=layer(size,s.p,true,s.housing)
+  s.back=layer(size,s.p,false,s.housing);s.front=layer(size,s.p,true,s.housing,s.alloy);
+  if(images.length&&!images[+!!frames[s.housing]].complete){
+   waiting.delete(s.canvas._mount);s.canvas._mount=s;waiting.add(s)
+  }
  }
  const damage=(hp,total=30)=>1-clamp(hp/(total||30));
+ function flux(ctx,p,t,d){
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(let j=0;j<3;j++){
+   const a=t*(.7+j*.14)+j*2.15;
+   ctx.beginPath();ctx.ellipse(0,45,88+j*6,17+j*2,0,a,a+2.1);
+   ctx.strokeStyle=p[3]+'a1';ctx.lineWidth=.45+j*.13;ctx.stroke();
+   light(ctx,(88+j*6)*cos(a),45+(17+j*2)*sin(a),5,p[4],1);
+   for(let i=0;i<7;i++){
+    const u=a+i*.26;
+    ctx.fillStyle=p[4];ctx.fillRect((88+j*6)*cos(u),45+(17+j*2)*sin(u),.66,.66)
+   }
+  }
+  if(d<.75)for(let j=0;j<4;j++){
+   const x=(j%2?1:-1)*(42+9*sin(j*11+t)),y=-17+33*cos(j*8+t*.72);
+   ctx.beginPath();ctx.moveTo(x,y);
+   for(let i=1;i<=12;i++){
+    const k=i/12,noise=sin(i*157+j*19+Math.floor(t*9));
+    ctx.lineTo(mix(x,x*1.45,k)+noise*3,y+12*k+3*cos(i*91+k+t))
+   }
+   ctx.lineWidth=.46;ctx.strokeStyle=p[4]+'b9';ctx.stroke()
+  }
+  ctx.restore()
+ }
  const states=[];
  let raf=0,enabled=true,last=-100;
  function draw(s,now){
+  s.paintedAt=now;
   const {ctx,canvas,p,hit,from,to,side}=s;
   const time=enabled?now*.001:0,t=time+side*2.17,heal=to<from;
   const h=enabled?clamp((now-hit)/(to===1?900:heal?760:640)):1;
@@ -418,10 +544,11 @@ const Cores=(()=>{
     ctx.restore()
    }
    particles(ctx,s.particles,p,t);
-   ctx.save();ctx.translate(0,-4+sin(2*t)*2.6);glass(ctx,p,d,t,burst,death,null,s.crystal,s.yaw);ctx.restore();
+   ctx.save();ctx.translate(0,-9+sin(2*t)*2.6);ctx.scale(1.13,1.11);glass(ctx,p,d,t,burst,death,null,s.crystal,s.yaw);ctx.restore();
    if(critical)light(ctx,0,70,44,'#ff590f',critical*(.6+.36*cos(7*t)),.24)
   }
   ctx.globalAlpha=.56+.44*dim;ctx.drawImage(s.front,-120,-120,240,240);ctx.globalAlpha=1;
+  if(alive)flux(ctx,p,t,d);
   if(h<1)sparks(ctx,p,h,heal,to===1);
   ctx.restore();s.still=!alive
  }
@@ -453,7 +580,7 @@ const Cores=(()=>{
  }
  function resize(){
   for(const s of states){
-   const size=max(180,min(720,Math.round(s.canvas.clientWidth*max(1.6,devicePixelRatio))));
+   const size=max(246,min(720,Math.round(s.canvas.clientWidth*max(2,devicePixelRatio))));
    if(size===s.canvas.width&&s.back)continue;
    s.canvas.width=s.canvas.height=size;
    buildMount(s,size);
@@ -480,7 +607,7 @@ const Cores=(()=>{
    const skin=Array.isArray(finish)?finish[side]:side?null:finish;
    const spec=design(skin,side);
    const s=states[side]??={side,el,canvas,ctx:canvas.getContext('2d')};
-   const changed=s.p!==spec.p||s.housing!==spec.housing;
+   const changed=s.p!==spec.p||s.housing!==spec.housing||s.alloy!==spec.alloy;
    Object.assign(s,spec);
    if(changed&&s.back)buildMount(s,canvas.width);
    const to=damage(core,maxCore),fresh=s.id!==id;
@@ -530,9 +657,9 @@ const Cores=(()=>{
  function closeup(side,now){
   return capture(states[side],now)
  }
- function capture({p,side,housing,crystal,style,sound,to:d,yaw},now){
+ function capture({p,side,housing,alloy,crystal,style,sound,to:d,yaw},now){
   const clock=now*.001+side*2.17;
-  const back=layer(760,p,false,housing),front=layer(760,p,true,housing);
+  const back=layer(760,p,false,housing),front=layer(760,p,true,housing,alloy);
   return {
    p,style,sound,
    mount(ctx,near){ctx.drawImage(near?front:back,-120,-120,240,240)},
@@ -546,7 +673,7 @@ const Cores=(()=>{
      const rotate=v=>turn(m.rotate(v),turns+spread*sin(j*11),spread*cos(j*4),turns*.52);
      return {size,loose:max(m.loose,spread),rotate,point:v=>add(at,scale(rotate(sub(v,c)),size))}
     };
-    ctx.save();ctx.translate(0,-4+sin(2*t)*2.6);
+    ctx.save();ctx.translate(0,-9+sin(2*t)*2.6);ctx.scale(1.13,1.11);
     glass(ctx,p,d*(1-spread*.55),t,0,pull,breakup,crystal,yaw);ctx.restore()
    }
   }

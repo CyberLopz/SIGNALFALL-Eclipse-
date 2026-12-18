@@ -1144,7 +1144,7 @@ const SF_ANNOUNCE = [
     kicker: "UNSCHEDULED TRANSMISSION — RECOVERED FILE",
     title: "THE REWRITTEN",
     art: "pack-rw.webp",
-    body: "A deleted record surfaced in the archive: a fifth faction the Core tried to erase — the Rewritten, its failed experiment, crawling back out of the discard. All 18 of their cards are loose in a new pack on the shelf, and one pack has already been credited to your account. The records lie. Pull, and see what they hid.",
+    body: "A deleted record surfaced in the archive: a fifth faction the Core tried to erase — the Rewritten, its failed experiment, crawling back out of the discard. All 19 of their cards are loose in a new pack on the shelf, and one pack has already been credited to your account. The records lie. Pull, and see what they hid.",
     cta: "OPEN YOUR PACK",
     go: "packs",
   },

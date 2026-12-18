@@ -1,0 +1,86 @@
+/* Two wings of the landscape frame a tactile central playing surface. */
+.world{background-color:#050815}
+.world .rim{position:absolute;inset:0;background:var(--landscape) left center/148% 106% no-repeat;mask-image:linear-gradient(90deg,#000 25%,transparent 44%)}
+.world .rim+ .rim{background-position:right center;transform:none;mask-image:linear-gradient(270deg,#000 25%,transparent 44%)}
+.world .dais{position:absolute;inset:-5% 21.5% -3%;background:linear-gradient(180deg,#01051385 1%,transparent 36% 66%,#040718ae 95%),radial-gradient(ellipse at center,transparent 48%,color-mix(in srgb,var(--tint) 19%,transparent)),url(atelier/dais.webp) center/100% 100%;transform:perspective(135dvh) rotateX(17deg);transform-origin:50% 46%;box-shadow:0 0 0 2px #edcf925e,0 0 12px 3px #000,0 0 45px 4px color-mix(in srgb,var(--tint) 42%,transparent);border-radius:4%}
+.world .dais:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#750f901e,transparent 46%,#0073c722);border-inline:1px solid var(--tint)}
+.world .dais:after{content:"";position:absolute;inset:4% 3%;background:radial-gradient(ellipse at center,var(--tint) 1%,transparent 62%);opacity:.09}
+.world:after{background:linear-gradient(#030512b2,transparent 18%,#03021816 50%,transparent 78%,#020715e0),radial-gradient(ellipse at center,transparent 48%,#02021550)}
+.exploring .world>*{display:none}
+#board{pointer-events:none}
+#board button{pointer-events:auto}
+#scenery{position:absolute;inset:0;pointer-events:none}
+.landmark{position:absolute;top:var(--y);left:var(--x);translate:-50% -50%;width:var(--size);aspect-ratio:1;pointer-events:auto;isolation:isolate;border-radius:38%;filter:drop-shadow(0 .9dvh .5dvh #000c)}
+.landmark:before,.landmark:after,.landmark i{position:absolute;content:"";inset:0;pointer-events:none}
+.landmark:before{background:radial-gradient(ellipse,var(--glow),transparent 68%);inset:-15%;opacity:.55}
+.landmark i{background:url(atelier/landmarks.webp) var(--pos)/var(--sheet,300% 300%) no-repeat;transition:filter .16s;transform-origin:50% 84%}
+.landmark:after{background:radial-gradient(circle,#fff 0,transparent 9%,var(--glow) 17%,transparent 62%);width:28%;height:28%;inset:var(--hotY) auto auto var(--hotX);translate:-50% -50%;mix-blend-mode:screen;opacity:.58}
+.landmark:hover i,.landmark.flash i,.landmark:focus-visible i{filter:brightness(1.38) saturate(1.2) drop-shadow(0 0 6px var(--glow))}
+.landmark.flash:after{opacity:1}
+#shrine{--x:15%;--y:81%;--size:min(19vw,24dvh)}
+#cache{--x:74.7%;--y:13.6%;--size:min(13vw,20dvh);--pos:50% 100%;--hotX:65%;--hotY:44%;--glow:#60fffb}
+#artillery{--x:75.2%;--y:46%;--size:min(10.5vw,15dvh);--pos:100% 100%;--hotX:94%;--hotY:9%;--glow:var(--tint)}
+#artillery i{scale:-1 1}
+#artillery:after{left:8%}
+#artillery i{--sheet:300% 269%;clip-path:polygon(0 16%,65% 11%,86% 0,100% 0,100% 100%,0 100%)}
+#cache i{--sheet:300% 281%;clip-path:polygon(0 10%,67% 0,100% 11%,100% 100%,0 100%)}
+body:is([data-field=network],[data-field=citadel],[data-field=frozen]) #shrine i{--sheet:300% 318%}
+body:is([data-field=drowned],[data-field=celestial],[data-field=singularity]) #shrine i{--sheet:300% 310%;background-position-y:47%}
+body[data-field=hollow] #shrine i{--sheet:300% 267%;clip-path:polygon(0 0,22% 4%,50% 1%,82% 5%,100% 0,100% 100%,0 100%)}
+#scenic-fx{position:absolute;inset:0;pointer-events:none;z-index:2}
+#scenic-fx:empty{display:none}
+#scenic-fx i{position:absolute;display:block;pointer-events:none;border-radius:50%}
+#scenic-fx .flash-ring{border:2px solid var(--tint);box-shadow:inset 0 0 16px var(--tint),0 0 10px var(--tint)}
+#scenic-fx .droplet{background:radial-gradient(circle at 30% 20%,white,var(--tint) 30%,#050f33 80%);box-shadow:0 0 10px var(--tint)}
+#scenic-fx .arc{background:linear-gradient(90deg,transparent,var(--tint) 60%,white);transform-origin:100% center;box-shadow:0 0 7px var(--tint)}
+#scenic-fx .petal{background:linear-gradient(115deg,white,#ff7dcd 60%,#c92286);border-radius:90% 0 90% 0;box-shadow:0 0 6px #ff4fcc}
+#scenic-fx .shard{background:linear-gradient(45deg,#181e36,var(--tint),#fff);clip-path:polygon(0 42%,53% 0,100% 45%,50% 100%);border-radius:0}
+#scenic-fx .coin{background:radial-gradient(circle,#ffb948 33%,#ac4912 41%,#ffdf83 47%,#fff9bc 56%,#b4561b 66%);box-shadow:0 0 9px #ffbf54}
+#scenic-fx .ember{background:#fff9c7;box-shadow:0 0 3px 2px #ffb531,0 0 12px 4px #fc5218}
+#scenic-fx .scan{border-radius:0;background:linear-gradient(0deg,transparent,#ff1c1c4d 90%,#ff9b9b);clip-path:polygon(49% 100%,0 0,100% 0);transform-origin:50% 100%}
+#scenic-fx .vortex{background:repeating-conic-gradient(transparent 0deg,#d890ff66 14deg,transparent 37deg);mask-image:radial-gradient(closest-side,transparent 30%,black 49%,transparent 95%)}
+body:has(#action button) .landmark,body:has(.held.marked) .landmark,.drill .landmark{pointer-events:none}
+.drill #cache{display:none}
+@media(max-aspect-ratio:6/5){
+ .world .dais{inset:-6% 18% -4%}
+ #cache{--x:77%;--size:16vw}
+ #shrine{--x:13%;--size:21vw}
+ #artillery{--x:80%;--size:11vw}
+}
+@media(max-height:600px) and (orientation:landscape){
+ #cache{--x:73%;--y:13%;--size:18dvh}
+ #artillery{--x:75%;--size:min(11vw,16dvh)}
+}
+@media(max-aspect-ratio:4/5){
+ .world .dais{inset:18.8% .7% 27.2%;transform:none;border-radius:4%;background-size:100% 100%}
+ .world .rim{background-size:170% 100%}
+ #scenery .landmark{--size:min(12.2vw,6.8dvh)}
+ #shrine{--x:35.2%;--y:46%}
+ #artillery{--x:64.4%;--y:46%}
+ #cache{--x:53%;--y:var(--ally-rail)}
+ #scenery .landmark:focus-visible{outline-offset:0}
+}
+/* Keep scenic props clear of long names and hand fans in portrait. */
+@media(max-aspect-ratio:4/5){
+ #cache{--x:55%}
+ #scenery #cache{--size:min(11vw,6.2dvh)}
+ #arena .pilot .meta{max-width:37vw}
+ #arena .pilot .pilotname{overflow:hidden;text-overflow:ellipsis}
+ #arena .pilot .funds{font-size:min(2.85vw,1.55dvh)}
+ #arena .pilot .bust{flex:none}
+ #scenery #artillery{--x:63%;--size:min(11.7vw,6.4dvh)}
+}
+@media(min-aspect-ratio:4/5) and (max-aspect-ratio:6/5){
+ #scenery #shrine{--size:min(19vw,23dvh);--x:12%}
+}
+@media(min-aspect-ratio:6/5) and (max-aspect-ratio:7/5){
+ #scenery #shrine{--size:min(17vw,23dvh);--x:13%}
+}
+.fg-landmark{position:absolute;inset:0;pointer-events:none}
+.fg-landmark .landmark{--x:50%;--y:16.8%;--size:min(12vw,18dvh);pointer-events:none}
+.fg-landmark .landmark i{background-size:300% 319%}
+body:is([data-field=drowned],[data-field=celestial],[data-field=singularity]) .fg-landmark i{background-size:300% 311%;background-position-y:47%}
+body[data-field=hollow] .fg-landmark i{background-size:300% 266%}
+#field-gallery.mixing .fg-landmark{display:none}
+@media(max-aspect-ratio:1/1){.fg-landmark .landmark{--y:15%;--size:min(20vw,11dvh)}}
+@media(max-height:570px){.fg-landmark{display:none}}
