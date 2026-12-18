@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+<defs>
+ <radialGradient id="sky"><stop stop-color="#28173b"/><stop offset=".37" stop-color="#0d1021"/><stop offset=".68" stop-color="#141325"/><stop offset=".89" stop-color="#401726"/><stop offset="1" stop-color="#100b1b"/></radialGradient>
+ <radialGradient id="disc"><stop stop-color="#070b1d"/><stop offset=".61" stop-color="#0c1120"/><stop offset=".89" stop-color="#19122b"/><stop offset="1" stop-color="#45162b"/></radialGradient>
+ <radialGradient id="sun"><stop offset=".5" stop-color="#fffaca"/><stop offset=".56" stop-color="#ffc04a"/><stop offset=".60" stop-color="#ff6725" stop-opacity=".97"/><stop offset=".79" stop-color="#df262d" stop-opacity=".33"/><stop offset="1" stop-color="#b6343b" stop-opacity="0"/></radialGradient>
+ <linearGradient id="metal" x2="0.3" y2="1"><stop stop-color="#050a16"/><stop offset=".31" stop-color="#1a2035"/><stop offset=".43" stop-color="#664137"/><stop offset=".54" stop-color="#171326"/><stop offset=".68" stop-color="#211e39"/><stop offset="1" stop-color="#030916"/></linearGradient>
+ <linearGradient id="rim" x2=".8" y2=".2"><stop stop-color="#4d2640"/><stop offset=".25" stop-color="#ffeeb3"/><stop offset=".45" stop-color="#9b5128"/><stop offset=".66" stop-color="#612544"/><stop offset=".83" stop-color="#ffbc62"/><stop offset="1" stop-color="#261630"/></linearGradient>
+ <linearGradient id="glint"><stop stop-color="#ff8242" stop-opacity="0"/><stop offset=".5" stop-color="#ffe6b2"/><stop offset="1" stop-color="#ff8242" stop-opacity="0"/></linearGradient>
+ <pattern id="stars" width="187" height="179" patternUnits="userSpaceOnUse" fill="#ffdcbb"><circle cx="122" cy="77" r="1.2"/><circle cx="27" cy="93" r="1"/><circle cx="3" cy="150" r=".7"/><circle cx="60" cy="128" r="1.5"/><circle cx="155" cy="38" r=".9"/><circle cx="114" cy="22" r=".6"/><circle cx="64" cy="18" r=".8"/><circle cx="150" cy="131" r="1"/></pattern>
+ <pattern id="grid" width="60" height="104" patternUnits="userSpaceOnUse"><path d="M0 17 30 0 60 17v35L30 69 0 52zM30 69v35" fill="none" stroke="#ffb361" stroke-opacity=".085"/></pattern>
+ <filter id="flare" x="-40%" y="-40%" width="180%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".011" numOctaves="4" seed="9" result="grain"/><feDisplacementMap in="SourceGraphic" in2="grain" scale="125" xChannelSelector="R" yChannelSelector="B"/></filter>
+ <g id="wing" stroke="url(#rim)">
+  <path fill="url(#metal)" d="M0 0h465L330 94 213 344 82 440 231 549 370 788 480 900H0L113 802l112-144L9 456v-51L199 251 79 66z"/>
+  <path fill="#0e0b1d" stroke-width="4" d="M0 0h402L296 79 190 317 41 439l159 128 136 237 89 96H4L265 753 131 575 0 502v-72L130 307 240 64z"/>
+  <path fill="url(#metal)" d="M0 0h385L229 112 96 345 0 416v-87L106 115 0 229zm0 480 131 136 164 182 130 102H0l63-75 152-63z"/>
+  <path fill="none" stroke-width="2" d="M0 300 161 78 299 0M0 318 171 87 316 0M0 566l151 171L0 863M0 581l138 153L0 847"/>
+  <g transform="translate(193 445)"><circle r="174" fill="url(#sun)" filter="url(#flare)"/><circle r="133" fill="url(#sun)"/><circle r="77" fill="#070612" stroke="#fff2ae" stroke-width="2"/><circle r="94" fill="none" stroke="#ffb26f" stroke-width="6" stroke-dasharray="1 6"/><ellipse rx="202" ry="36" transform="rotate(-24)" fill="none" stroke="#ffd387"/><ellipse rx="187" ry="3" fill="url(#glint)"/></g>
+  <path d="M36 200 142 57 126 121zM39 672l65 69-13 27z" fill="#ff9e46"/>
+ </g>
+</defs>
+<path fill="url(#sky)" d="M0 0h1600v900H0z"/>
+<circle cx="800" cy="450" r="690" fill="url(#sun)" filter="url(#flare)"/>
+<path fill="url(#stars)" d="M0 0h1600v900H0z"/>
+<g transform="translate(800 450) scale(1.21 1)" fill="none" stroke="url(#rim)">
+ <circle r="386" fill="url(#disc)" stroke="#ffbd68" stroke-width="3"/><circle r="381" fill="url(#grid)"/>
+ <circle r="392" stroke-width="14" stroke-dasharray="1.4 5"/><circle r="403" stroke-width="3" stroke-dasharray="96 10"/>
+ <circle r="360" stroke-dasharray="2 16"/><circle r="308" stroke-opacity=".46"/><circle r="295" stroke-opacity=".4" stroke-dasharray="84 36"/>
+ <circle r="224" stroke-opacity=".34"/><circle r="140" stroke-width="7" stroke-opacity=".28" stroke-dasharray="1 5"/>
+ <path d="M0-354 310 174H-310zM0 354 310-174H-310z" stroke-opacity=".2"/>
+</g>
+<use href="#wing"/><use href="#wing" transform="translate(1600) scale(-1 1)"/>
+<path fill="url(#glint)" opacity=".6" d="M0 442h1600v3H0z"/>
+</svg>

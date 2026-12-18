@@ -1,0 +1,197 @@
+/* One viewport for play. Menus and reference text open over the board. */
+.in-battle { overflow:hidden; }
+.in-battle #app { height:100dvh; min-height:0; max-width:1400px; }
+.in-battle #topbar { display:none; }
+.in-battle #screen-battle { flex:1; min-height:0; padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left)); animation:none; }
+#battle-root { height:100%; min-height:0; }
+#battle-root.arena { --rack-height:clamp(120px,23dvh,180px); grid-template-columns:minmax(0,1fr) 310px; grid-template-rows:44px minmax(0,1fr) auto; grid-template-areas:'header header' 'board hand' 'board dock'; padding:8px; gap:8px 14px; border-radius:15px; background:radial-gradient(ellipse at 42% 50%,#30677432,transparent 65%),linear-gradient(160deg,#112538,#080f1c 65%); }
+.arena-header,.arena-board,.arena-hand { min-height:0; }
+.arena .battle-toolbar { height:44px; min-height:44px; gap:5px; }
+.arena .arena-home,.arena .arena-settings { width:44px; height:44px; flex:none; display:grid; place-items:center; border:1px solid #58718b; border-radius:9px; background:#10283a; }
+.arena-home svg { width:19px; height:19px; }.arena-settings { font-size:20px; }
+.arena .turn-state { font-size:10px; padding:6px 7px; letter-spacing:.04em; }
+.arena .battle-history summary { height:44px; line-height:42px; }
+.arena .arena-board { grid-template-rows:50px minmax(0,1fr) minmax(0,1fr) 50px; gap:8px; align-content:stretch; }
+.arena .compact-hud { height:100%; min-height:0; padding:2px 7px; overflow:hidden; background:linear-gradient(90deg,#142c3d,#0b192a); }
+.arena .hud-enemy { background:linear-gradient(90deg,#332332,#141b2b); }
+.arena .compact-hud .core-orb { width:44px; height:44px; min-height:44px; }
+.arena .relic-strip { display:none; }
+.arena .resources { font-size:14px; line-height:1.1; }.arena .resources .signal-value { font-size:10px; }
+.arena .combat-field { min-height:0; padding:0; align-items:stretch; }
+.arena .combat-slot,.arena .combat-empty { height:100%; min-height:0; }
+.arena .combat-slot { grid-template-rows:minmax(0,1fr) auto auto auto; border-color:#63758e; box-shadow:inset 0 0 0 1px #c7efff15,0 4px 10px #0007; }
+.arena .combat-art img,.arena .combat-art video { width:100%;height:100%;object-fit:cover; }
+.arena .combat-slot>strong { font-size:11px; line-height:1.1; padding:3px 4px 0; }
+.arena .combat-numbers { font-size:12px; padding:2px 4px; }
+.arena .combat-status { font-size:9px; min-height:13px; padding:1px 4px 3px; flex-wrap:nowrap; overflow:hidden; }
+.arena .unit-state { font-size:8px; white-space:nowrap; }
+.arena .hand-toolbar { height:44px; min-height:44px; }
+.arena .hand-label { font-size:11px; }.arena .hand-label small { font-size:9px; }
+.arena .readiness { display:none; }
+.arena .mobile-hand { padding:5px 3px 6px; height:calc(var(--rack-height) + 11px); min-height:0; align-items:stretch; scroll-padding-inline:3px; }
+.arena .mobile-hand .hand-card { height:var(--rack-height); width:calc(var(--rack-height)*.58); flex:0 0 calc(var(--rack-height)*.58); }
+.arena .battle-dock { min-height:0; padding:7px; margin:0; background:linear-gradient(160deg,#122d40,#0b1627); border-color:#6b91a4; box-shadow:inset 0 1px #c3fbff21,0 0 22px #71d7f014; }
+.arena #battle-actions { display:flex; flex-wrap:nowrap; gap:5px; }
+.arena #battle-actions .m-btn { flex:1; min-width:0; margin:0; min-height:44px; padding:6px 4px; font-size:11px; border-radius:8px; }
+.arena #battle-prompt { margin:0 0 5px; min-height:0; line-height:1.25; font-size:11px; }
+.battle-coach { display:flex; align-items:center; gap:7px; margin:0 0 6px; padding:3px 0 6px; border-bottom:1px solid #5d798d; color:#e3faff; }
+.battle-coach>span { flex:1; min-width:0; }.battle-coach b { display:block;font-size:9px;letter-spacing:.09em;color:#a6f4da;margin-bottom:2px; }
+.battle-coach>span>span { display:block; font-size:11px;line-height:1.3; }
+.battle-coach button { min-width:44px;height:44px;border:1px solid #84c6c7;border-radius:9px;background:#143c46;font-size:19px; }
+.coach-highlight { outline:2px solid #fff0ac !important;outline-offset:-2px;box-shadow:0 0 15px #ffe3a755 !important; }
+.arena[data-hand-expanded=true] .arena-hand { position:absolute;z-index:45;left:10px;right:10px;bottom:12px;max-height:calc(100% - 60px);padding:10px;border:1px solid #8ab7cf;border-radius:14px;background:linear-gradient(145deg,#18374b,#0a1525);box-shadow:0 -20px 80px #000c; }
+.arena[data-hand-expanded=true] .mobile-hand {height:calc(min(38dvh,260px) + 14px);}
+.arena[data-hand-expanded=true] .mobile-hand .hand-card { height:min(38dvh,260px);width:calc(min(38dvh,260px)*.58);flex-basis:calc(min(38dvh,260px)*.58); }
+.arena[data-hand-expanded=true] .hand-heading>b {font-size:11px;}.arena[data-hand-expanded=true] .hand-type {font-size:9px;}
+.arena .battle-history>div { position:fixed;left:auto;right:max(12px,env(safe-area-inset-right));top:max(57px,env(safe-area-inset-top));width:min(380px,90vw);max-height:70dvh; }
+.arena .battle-history>div .mini-btn {display:block;width:100%;min-height:44px;margin-block:4px;}
+.academy-heading { flex:none; }.academy-heading h2 {margin:5px 0 8px;font-size:clamp(20px,4vw,30px);letter-spacing:-.02em;}.academy-heading p {font-size:12px;color:#bed0e1;}
+#screen-academy {display:flex;flex-direction:column;gap:12px;max-width:820px;width:100%;align-self:center;}
+#academy-grid {display:grid;gap:10px;flex:1;min-height:0;}
+.academy-card {display:flex;align-items:center;gap:14px;text-align:left;border:1px solid #4a6178;border-left:3px solid var(--lesson-color);border-radius:12px;padding:14px;background:linear-gradient(110deg,#163044,#101b2b);color:#edf8ff;min-height:64px;}
+.academy-card>span:nth-child(2) {display:grid;gap:4px;flex:1;}.academy-card small {font-size:9px;letter-spacing:.09em;color:var(--lesson-color);}.academy-card b {font-size:17px;}.academy-card span span {font-size:12px;color:#c0d0e2;}.academy-number {font-size:22px;font-weight:900;color:var(--lesson-color);}
+.academy-footer {display:flex;gap:8px;flex:none;}.academy-footer .m-btn {flex:1;margin:0;min-height:44px;padding:8px;font-size:12px;}
+.academy-result {height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;max-width:500px;margin:auto;}.academy-result h2,.academy-result p {margin:0;}.academy-result .m-btn {width:100%;max-width:320px;margin:0;min-height:44px;}.academy-emblem svg {width:60px;height:60px;color:#adffe6;}.academy-result h2 {font-size:28px;}
+#coach-explanation {line-height:1.65;color:#d4e6f1;}
+.lobby-tabs {display:none;}
+@media(max-width:760px), (max-height:500px) and (max-width:1024px) {
+  #app {height:100dvh;min-height:0;overflow:hidden;padding-bottom:calc(64px + env(safe-area-inset-bottom));}
+  #topbar {flex:none;min-height:48px;padding:2px 10px;}
+  .screen {flex:1;min-height:0;overflow:auto;padding:10px 10px 12px;animation:none;}
+  .in-battle #app {padding-bottom:0;}
+  .in-battle #screen-battle {overflow:hidden;}
+  #battle-root.arena {--rack-height:clamp(132px,20dvh,144px);grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(0,1fr) auto auto;grid-template-areas:'header' 'board' 'hand' 'dock';padding:5px;gap:5px;}
+  .arena .arena-board {grid-template-rows:46px minmax(0,1fr) minmax(0,1fr) 46px;gap:5px;}
+  .arena .combat-slot>strong {font-size:9px;}.arena .combat-numbers {font-size:11px;}.arena .combat-status {font-size:8px;}.arena .unit-state {font-size:7px;}
+  .arena .hand-toolbar {height:44px;min-height:44px;}
+  .arena .hand-heading {min-height:20px;}.arena .hand-heading>b {font-size:8px;}.arena .hand-type {font-size:6px;padding:2px;}.arena .hand-edition {font-size:5px;line-height:8px;}.arena .hand-stats {min-height:16px;padding:2px;}
+  .arena .battle-dock {padding:6px;}.arena #battle-prompt {font-size:10px;}
+  .arena .battle-coach {margin-bottom:4px;padding-bottom:3px;}
+  .arena #battle-actions .m-btn {font-size:10px;}
+  #screen-title {display:flex;flex-direction:column;gap:7px;overflow:hidden;padding:6px 10px;flex:1;min-height:0;}
+  .lobby-tabs {display:flex;gap:7px;flex:none;}.lobby-tabs button {flex:1;min-height:44px;border:1px solid #59708b;border-radius:8px;font-size:11px;font-weight:800;}.lobby-tabs [aria-pressed=true] {background:#173e4b;border-color:#95dbd9;color:#d6ffff;}
+  .lobby-grid {display:flex;min-height:0;flex:1;}.lobby-main {display:flex;flex-direction:column;gap:7px;min-height:0;width:100%;overflow-y:auto;}
+  #screen-title:not([data-panel=progress]) .lobby-side {display:none;}
+  #screen-title[data-panel=progress] .lobby-main {display:none;}
+  #screen-title[data-panel=progress] .lobby-side {display:flex;flex-direction:column;min-height:0;width:100%;gap:7px;overflow:auto;}
+  .lobby-side>.section-heading,.lobby-side>.arsenal-menu {display:none;}
+  /* min-height must fit the bottom-anchored title block (~158px at this
+     tier): at 105px the hero collapsed and the title clipped off its top
+     (Ryan's phone, Oct 29). flex:1 on the screen lets it grow past this. */
+  .command-hero {flex:1;min-height:168px;max-height:300px;margin:0;}.command-hero .hero-title {padding:14px;}.command-hero h1 {font-size:30px;}.command-hero .hero-tag {display:none;}.command-hero .eyebrow {font-size:8px;margin:0 0 5px;}.command-hero .launch-button {min-height:55px;margin-top:8px;}
+  .active-loadout {margin:0;min-height:56px;padding:7px 9px;flex:none;}.active-loadout small {font-size:8px;}.active-loadout b {font-size:12px;}.active-loadout>div>span {font-size:9px;}
+  .lobby-main>.section-heading {display:none;}.operation-grid {display:grid;grid-template-columns:1fr 1fr;gap:7px;flex:none;margin:0;}.operation-grid .operation {min-height:77px;padding:9px;margin:0;gap:4px;}.operation b {font-size:10px;}.operation small {font-size:9px;}.operation-icon {display:none;}.operation-grid #m-resume {display:none;}
+  .lobby-side .panel {margin:0;padding:10px;}.lobby-side .utility-menu {margin:0;gap:6px;}.utility-menu .m-btn {min-height:44px;margin:0;}
+  #screen-academy {overflow:hidden;gap:5px;}.academy-heading h2 {font-size:19px;margin:0;}.academy-heading p {font-size:10px;margin:2px 0;}.academy-heading .eyebrow {display:none;}
+  #academy-grid {gap:6px;grid-template-rows:repeat(5,minmax(0,1fr));}
+  #academy-grid[data-tab="trials"] {grid-template-rows:minmax(0,1fr);}.academy-card {padding:7px 10px;gap:10px;min-height:0;}.academy-card b {font-size:14px;}.academy-card small {font-size:8px;}.academy-card span span {font-size:10px;}.academy-number {font-size:18px;}
+  .academy-footer {gap:5px;}.academy-footer .m-btn {font-size:10px;padding:6px 4px;}
+}
+@media(max-height:650px) and (orientation:portrait) {
+  #battle-root.arena {--rack-height:106px;}
+  /* Confirm state + large text + a three-line coach used to squeeze the
+     board's field rows to 40px. Compact the dock furniture at this size so
+     the rows stay at a playable 44px+. */
+  .arena .battle-dock {padding-block:3px;gap:3px;}
+  .arena .battle-coach {font-size:10px;line-height:1.3;padding:5px 8px;}
+  .arena .hand-toolbar {height:38px;min-height:38px;}
+  .arena .hand-toolbar .hand-label small {display:none;}
+  .arena .arena-board {grid-template-rows:44px minmax(0,1fr) minmax(0,1fr) 44px;gap:3px;}
+  .arena .combat-status {min-height:10px;padding-block:0;}.arena .combat-slot>strong {padding-top:1px;}.arena .combat-numbers {padding-block:0;}
+  .arena .hud-main>span {display:none;}
+  .command-hero h1 {display:none;}.command-hero .hero-title {padding:9px;}.command-hero .launch-button {min-height:50px;}.operation-grid .operation {min-height:65px;}
+  .academy-card span span {display:none;}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #battle-root.arena {--rack-height:clamp(108px,36dvh,144px);grid-template-columns:minmax(0,1fr) minmax(250px,.68fr);grid-template-rows:44px minmax(0,1fr) auto;grid-template-areas:'header header' 'board hand' 'board dock';gap:4px 10px;}
+  .arena .arena-board {grid-template-rows:44px minmax(0,1fr) minmax(0,1fr) 44px;gap:3px;}
+  .arena .hand-toolbar {height:44px;min-height:44px;}.arena .hand-label small {display:none;}
+  .arena .combat-slot>strong {font-size:9px;}.arena .combat-numbers {padding-block:0;font-size:10px;}.arena .combat-status {font-size:8px;min-height:10px;padding-block:0;}
+  .arena .battle-dock {padding:5px;}.arena .battle-coach {padding:0;margin:0 0 3px;}.arena #battle-prompt {font-size:9px;margin-bottom:3px;}
+  .arena .mobile-hand {padding-block:3px;height:calc(var(--rack-height) + 6px);}
+  #screen-academy {gap:5px;padding:5px 12px 8px;}#academy-grid {grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:6px;}.academy-heading h2 {font-size:19px;margin:0;}.academy-heading p {margin:3px 0;font-size:10px;}.academy-card {padding:8px;}.academy-card b {font-size:13px;}.academy-card span span {display:none;}.academy-number {font-size:18px;}
+}
+body.ui-large .arena .combat-slot,body.ui-large .arena .combat-empty {height:100%;min-height:0;}
+body.ui-large .arena .combat-slot>strong {font-size:12px;}body.ui-large .arena .combat-status,body.ui-large .arena .unit-state {font-size:10px;}
+body.ui-large .arena .compact-hud {padding:2px 5px;}body.ui-large .arena .hud-main>b {font-size:12px;}body.ui-large .arena .hud-main>span {font-size:9px;}
+body.ui-large .arena .readiness {display:none;}body.ui-large .arena .mobile-hand .hand-card {height:var(--rack-height);width:calc(var(--rack-height)*.64);flex-basis:calc(var(--rack-height)*.64);}
+body.ui-large .arena #battle-actions .m-btn {font-size:12px;}body.ui-large .arena #battle-prompt {font-size:12px;}
+body.ui-large .arena[data-hand-expanded=true] .mobile-hand .hand-card {height:min(38dvh,260px);width:calc(min(38dvh,260px)*.64);flex-basis:calc(min(38dvh,260px)*.64);}
+@media(prefers-reduced-motion:no-preference) {.coach-highlight {transition:box-shadow .2s;animation:coachPulse 1.6s ease-in-out infinite;}}
+@keyframes coachPulse {50% {box-shadow:0 0 22px #ffe3a799;}}
+
+@media(max-height:500px) and (orientation:landscape) and (max-width:1024px) {
+ .lobby-main {display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) 56px;gap:7px;}
+ .command-hero {grid-column:1;grid-row:1;min-height:76px;}.command-hero .hero-title {padding:9px;}.command-hero h1,.command-hero .eyebrow {display:none;}.command-hero .launch-button {margin:0;}
+ .active-loadout {grid-column:1;grid-row:2;}.operation-grid {grid-column:2;grid-row:1 / span 2;}.operation-grid .operation {min-height:44px;}
+}
+/* Small phones retain artwork by placing status text over a shaded full-card image. */
+@media(max-height:700px) and (orientation:portrait), (max-height:500px) and (orientation:landscape) {
+ .arena .combat-art {position:absolute;inset:0;height:100%;border-radius:6px;}
+ .arena .combat-art::after {content:'';position:absolute;inset:0;background:linear-gradient(transparent,#07132066 35%,#071320ee);pointer-events:none;}
+ .arena .combat-slot>strong {grid-row:2;position:relative;z-index:1;}
+ .arena .combat-numbers {grid-row:3;position:relative;z-index:1;}
+ .arena .combat-status {grid-row:4;position:relative;z-index:1;}
+ .arena .combat-cost {z-index:2;}.arena .unit-info {z-index:3;}
+}
+.arena .mobile-hand:empty {height:0;padding:0;}
+@media(max-height:650px) and (orientation:portrait) {body.ui-large .arena .combat-cost {display:none;}}
+.stats-panel>summary {min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:11px;letter-spacing:.08em;font-weight:800;}
+@media(max-width:760px), (max-height:500px) and (max-width:1024px) {
+ #screen-title[data-panel=progress] .lobby-side {overflow:hidden;}
+ .lobby-side .stats-panel {padding:0 10px;flex:none;}
+ .stats-panel[open] .record-detail {position:fixed;left:10px;right:10px;bottom:80px;z-index:55;padding:16px;border:1px solid #7795ae;border-radius:12px;background:#102235;box-shadow:0 0 70px #000c;max-height:55dvh;overflow:auto;}
+ .lobby-side .quest {padding-block:6px;}.lobby-side .quest h3 {margin:0;}
+}
+@media(max-height:500px) and (orientation:landscape) and (max-width:1024px) {
+ #screen-title[data-panel=progress] .lobby-side {display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 44px;}
+ #quest-panel {grid-column:1;grid-row:1 / span 2;}.stats-panel {grid-column:2;grid-row:2;}.utility-menu {grid-column:2;grid-row:1;}
+ .lobby-side .utility-menu {display:grid;grid-template-columns:1fr 1fr;}.utility-menu .m-btn:last-child {grid-column:1 / span 2;}
+}
+.arena .turn-state {min-width:0;line-height:1.2;}
+@media(max-height:600px) and (orientation:portrait) {#battle-root.arena {--rack-height:96px;gap:4px;}}
+
+.arena .combat-numbers {flex-wrap:nowrap;white-space:nowrap;}
+.arena .combat-status {white-space:nowrap;min-width:0;}
+/* Keep the 44px inspect target without painting over battlefield stats. */
+.arena .combat-slot .unit-info {display:flex;align-items:flex-start;justify-content:flex-end;padding:2px 4px;background:transparent;color:#d1faff;font-size:14px;line-height:18px;text-shadow:0 1px 3px #000,0 0 4px #000;}
+@media(max-height:700px) and (orientation:portrait), (max-height:500px) and (orientation:landscape) {
+ .arena .combat-slot>strong {padding-right:17px;}
+}
+@media(max-height:650px) and (orientation:portrait) {
+ .arena:not([data-hand-expanded=true]) .hand-edition {display:none;}
+ body.ui-large .arena:not([data-hand-expanded=true]) .hand-heading>b {font-size:10px;-webkit-line-clamp:1;}
+}
+#battle-root>.result-box {height:100%;min-height:0;display:flex;flex-direction:column;gap:8px;padding:16px;margin:0;}
+#battle-root>.result-box>h2,#battle-root>.result-box>p {margin:0;flex:none;}
+#battle-root>.result-box>button {margin:0;min-height:44px;flex:none;}
+#battle-root>.result-box>details {min-height:0;overflow:auto;}
+/* v70: the match-summary block is the flexible region now — it shrinks and
+   scrolls internally on short screens so the buttons and the Battle record
+   summary always stay reachable (the fixed-height flex design above was
+   calibrated to the pre-v70 panel; the stats block overflowed it). */
+#battle-root>.result-box>.result-stats {flex:1 1 auto;min-height:0;overflow:auto;margin:0;}
+#battle-root>.result-box>details {flex:none;}
+#battle-root>.result-box>details>summary {min-height:44px;display:grid;place-items:center;cursor:pointer;}
+
+/* Short portrait phones (<=650px tall): the Progress tab's sidebar content
+   (quests + stats + utility menu) is ~120px taller than the column the
+   layout gives it, and the block above clips it with overflow:hidden — the
+   utility buttons, Help included, slid under the hub navigation and became
+   unreachable. Compress instead: two-column utility grid, tighter quest
+   rows, and a one-size-smaller copyright line so the grid reclaims its
+   height. Every home utility stays above the navigation. */
+@media (max-height:650px) and (orientation:portrait) {
+  #screen-title .copyright-line { font-size:8px; line-height:1.4; }
+  #screen-title[data-panel=progress] .lobby-side .utility-menu { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  #screen-title[data-panel=progress] .lobby-side .quest { padding-block:3px; }
+}
+
+#academy-tabs {display:flex;gap:8px;}
+#academy-tabs .m-btn {flex:1;min-height:44px;}
+#academy-grid[data-tab="trials"] .academy-card {min-height:96px;}
+
+/* v91: large desktops give the hand real presence beside the board. */
+@media (min-width:1280px) and (min-height:760px) {
+  #battle-root.arena { --rack-height:clamp(172px,24dvh,212px); grid-template-columns:minmax(0,1fr) 352px; }
+}
