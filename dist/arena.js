@@ -54,7 +54,7 @@ function opening(){
  game.dispatch(0,{type:'mulligan',indices:[]});game.dispatch(1,{type:'mulligan',indices:[]});
  B.sides.forEach((s,i)=>{
  B.active=i;s.hand=fields[i].slice();s.bw=12;fields[i].forEach(()=>game.dispatch(i,{type:'play',handIndex:0}));
- s.field.forEach(c=>c.sick=false);s.hand=hands[i].slice();s.pile=deckOf(i?theirDeck:myDeck).slice();for(let n of fields[i].concat(s.hand))s.pile.splice(s.pile.indexOf(n),1);
+ s.field.forEach(c=>c.sick=false);s.hand=hands[i].slice();s.pile=deckOf(i?theirDeck:myDeck).slice();for(let n of fields[i].concat(s.hand)){const at=s.pile.indexOf(n);if(at>=0)s.pile.splice(at,1)}
  for(let k=s.pile.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[s.pile[k],s.pile[j]]=[s.pile[j],s.pile[k]]}s.turn=i?4:5;s.bw=i?2:5;s.signal=i?2:3;s.core=i?25:28;delete s.fatigue;
  });
  B.sides[0].core=18;B.sides[0].pile.pop();B.sides[0].relics.echoBell=D[96];
@@ -92,7 +92,7 @@ function refreshSide(s,i){
  half.style.removeProperty('z-index');
  const row=half.querySelector('.line');
  const idx=deckKeys.indexOf(i?theirDeck:myDeck), face=friend?friend.looks[i].face:career&&!i?(bridge.avatar??10):faces[idx]||10, Max=Math.max(s.bw,Math.min(5,s.turn));
- const pilot='<button id="core'+i+'" class="pilot" data-op="pilot:'+i+'"><div class="bust"><div style="background-image:url('+art(face)+')"></div></div><div class="meta"><div class="pilotname">'+s.name+(i&&!friend?'<small>AI</small>':'')+'</div><div class="life">'+icon('heart')+Math.max(0,s.core)+' <small>/ '+(s.maxCore||30)+'</small></div><div class="hp"><i style="width:'+Math.max(0,s.core/(s.maxCore||30)*100)+'%"></i></div><div class="funds">'+icon('gem')+s.bw+'<small>/'+Max+'</small><span>'+icon('signal')+s.signal+'</span></div></div></button>';
+ const pilot='<button id="core'+i+'" class="pilot" data-op="pilot:'+i+'"><div class="bust"><div style="background-image:url('+art(face)+')"></div></div><div class="meta"><div class="pilotname">'+s.name+(i&&!friend?'<small>AI</small>':'')+'</div><div class="life">'+icon('heart')+Math.max(0,s.core)+' <small>/ '+(s.maxCore||30)+'</small></div><div class="hp"><i style="width:'+Math.max(0,s.core/(s.maxCore||30)*100)+'%"></i></div><div class="funds"><span class="band">'+icon('gem')+'Bandwidth <b>'+s.bw+'/'+Max+'</b></span><span class="charge">'+icon('signal')+'Signal <b>'+s.signal+'</b></span></div></div></button>';
  if(half.pilotMarkup!==pilot){
   half.querySelector('.pilot')?.remove();row.insertAdjacentHTML('beforebegin',pilot);half.pilotMarkup=pilot;
   if(friend){
@@ -189,7 +189,7 @@ function updateCoach(){
    else if(a.overclock&&sel.mode!=='over'){
     cue('[data-op=over]');prompt='Choose Overclock to spend 3 Signal.'
    }else if(a.targetUid!=null){
-    cue('#u'+a.targetUid);prompt='Tap '+D[getUnit(a.targetUid).n].name+' to '+(a.type==='play'?'apply the effect.':a.overclock?'unleash Overclock.':'strike.')
+    const targetUnit=getUnit(a.targetUid);if(!targetUnit)return;cue('#u'+a.targetUid);prompt='Tap '+D[targetUnit.n].name+' to '+(a.type==='play'?'apply the effect.':a.overclock?'unleash Overclock.':'strike.')
    }else{
     if(a.type==='attack'){
      cue('#reactor1');cue('[data-op=resolve]');prompt='Tap the enemy crystal or choose Strike Core.'
@@ -309,7 +309,7 @@ function reset(){
  if((academy||B.tutorial)&&!busy&&!B.over&&!B.academy?.passed)updateCoach();
 }
 function showStats(n,c){
- let d=D[n];return '<small class="kicker">'+d.f+'  /  '+(n===0?'SECRET RARE':rarity[d.r])+' '+kind[d.t]+'</small><h2>'+d.name+'</h2><p>'+d.ab+'</p>'+(d.oc?'<p class="gold">'+d.oc.t+(n===13?' Overrun only applies to the standard strike.':'')+'</p>':'')+(c?'<p>HP '+c.hp+' / '+c.maxhp+' &nbsp; · &nbsp; Shield '+c.shield+' &nbsp; · &nbsp; Corruption '+c.corr+'</p>':'')
+ let d=D[n];return '<small class="kicker">'+d.f+'  /  '+(n===0?'SECRET RARE':rarity[d.r])+' '+kind[d.t]+'</small><h2>'+d.name+'</h2><p>'+d.ab+'</p>'+(d.t==='R'?'<p class="gold"><b>Fracture</b> · '+SFEngine.fractureText(n)+'</p>':'')+(d.oc?'<p class="gold">'+d.oc.t+(n===13?' Overrun only applies to the standard strike.':'')+'</p>':'')+(c?'<p>HP '+c.hp+' / '+c.maxhp+' &nbsp; · &nbsp; Shield '+c.shield+' &nbsp; · &nbsp; Corruption '+c.corr+'</p>':'')
 }
 function hoverInfo(el){
  if(!el||drag||busy||sel||!$('#shade').hidden||!matchMedia('(hover:hover)').matches)return;
@@ -344,7 +344,8 @@ function selectCard(el,mode='basic',partial=null){
  let title=partial?(split?'Choose second hit':'Choose second target'):direct?(hand?d.t==='C'?'Deploy':d.t==='R'?'Equip':'Cast':a.type==='clearCorruption'?'Clear corruption':core?'Strike Core':mode==='over'?'Overclock':d.an||'Attack'):(mode==='heal'?'Support an ally':'Choose target');
  if(d.fx==='undelete'){openPanel('Recover a creature','<p>Choose a Rewritten creature to bring back with 30 HP.</p><div class=buttons>'+opts.map((o,j)=>button('recover:'+j,D[B.sides[0].grave.find(t=>t.uid===o.targetUid).n].name,'','small')).join('')+'</div>','recover');return}
  let bar=button('inspect','', 'info','plain')+(direct?button('resolve',title,'','primary'):'<b>'+title+'</b>');
- if(!partial&&all.some(a=>a.overclock))bar+=button('over',mode==='over'?'Basic':'Overclock '+d.oc.c,'bolt','gold');
+ if(!partial&&all.some(a=>a.overclock))bar+=button('over',mode==='over'?'Basic':'Overclock · '+d.oc.c+' Signal','bolt','gold');
+ else if(!hand&&!partial&&d.oc&&B.sides[0].signal<d.oc.c)bar+='<small class="oc-cost">Overclock · '+d.oc.c+' Signal</small>';
  if(!partial&&all.some(a=>a.type==='heal'))bar+=button('heal',mode==='heal'?'Attack':'Support','heart');
  if(split)bar+=button('single','One target');
  $('#action').innerHTML=bar+button('cancel','','close','plain');$('#action .plain').ariaLabel='Inspect card';$('#action .plain:last-child').ariaLabel='Cancel';
@@ -356,7 +357,7 @@ function selectCard(el,mode='basic',partial=null){
   let dest=$('#u'+opt.aim);dest?.classList.add('valid');
   if(!dest||!getUnit(opt.aim)||(!partial&&(opt.allyUid!=null||opt.targetUid2!=null)))continue;
   const pred=game.preview(0,opt);if(!pred.sides)continue;
-  let old=getUnit(opt.aim),now=pred.sides.flatMap(s=>s.field).find(x=>x.uid===old.uid),diff=now?now.hp-old.hp:0,sh=now?old.shield-now.shield:0;
+  let old=getUnit(opt.aim);if(!old)continue;let now=pred.sides.flatMap(s=>s.field).find(x=>x.uid===old.uid),diff=now?now.hp-old.hp:0,sh=now?old.shield-now.shield:0;
   let str=!now?'KO':(diff?(diff>0?'+':'')+diff:'')+(sh?' ◈ '+(sh>0?'-':'+')+Math.abs(sh):'');
   let spill=pred.sides[1].coreDelta;if(spill<0)str+=' · '+spill+' Core';
   if(str)dest.insertAdjacentHTML('beforeend','<span class="forecast">'+str+'</span>');
@@ -575,8 +576,12 @@ function duel(){
  }
 }
 function aboutRun(){
- const pick=$('#player').value,options=$('#player').innerHTML;
- openPanel('Eclipse Gauntlet','<p>Take one deck through four consecutive battles. Each victory restores your Core and reshuffles your deck. A loss or a draw ends the run.</p><div class="rivals">'+circuit.map(k=>'<div><img src="'+art(leaders[deckKeys.indexOf(k)])+'"><b>'+names[deckKeys.indexOf(k)]+'</b></div>').join('')+'</div><p>Nyx gains one Signal each turn and adds 10 Shield to her first creature every third turn. Defeat her to unlock a gold card back.</p><label>Your deck<select id="player">'+options+'</select></label><p>Standard difficulty · Replaces your Free Play match.</p><div class="buttons">'+button('circuit','Begin run','','primary')+button('duel','Back','','small')+'</div>');$('#player').value=pick
+ const owned=bridge?.claimed||deckKeys, pick=$('#player')?.value||bridge?.deck;
+ const allowed=deckKeys.filter(id=>owned.includes(id));
+ if(custom.length&&!SFEngine.validateDeck(custom).length)allowed.push('custom');
+ const options=allowed.map(id=>'<option value="'+id+'">'+(SF_DECKS[id]?.name||'CUSTOM DECK')+'</option>').join('');
+ if(!allowed.length)return openPanel('Eclipse Gauntlet','<p>Choose a starter in the main menu to enter the Gauntlet.</p>'+button('home','Main menu','','primary'),'run-setup');
+ openPanel('Eclipse Gauntlet','<p>Take one deck through four consecutive battles. Each victory restores your Core and reshuffles your deck. A loss or a draw ends the run.</p><div class="rivals">'+circuit.map(k=>'<div><img src="'+art(leaders[deckKeys.indexOf(k)])+'"><b>'+names[deckKeys.indexOf(k)]+'</b></div>').join('')+'</div><p>Nyx gains one Signal each turn and adds 10 Shield to her first creature every third turn. Defeat her to unlock a gold card back.</p><label>Your deck<select id="player">'+options+'</select></label><p>Standard difficulty · Replaces your Free Play match.</p><div class="buttons">'+button('circuit','Begin run','','primary')+button('home','Main menu','','small')+'</div>','run-setup');if(allowed.includes(pick))$('#player').value=pick
 }
 function start(intro=false,stage=-1,locked=null){
  clearTimeout(aiTimer);reset();seen.clear();swaps=[];
@@ -586,19 +591,21 @@ function start(intro=false,stage=-1,locked=null){
  closePanel();persist();render();audio.play('turn');if(!intro)enterMatch();else say('Eclipse  ·  Turn 5')
 }
 async function enterMatch(){
- if(!B.rollPending||B.tutorial||B.actionCount||B.initiative)return mulligan();
+ if(busy)return;
+ if(B.initiative){B.active=B.initiative[0]>B.initiative[1]?0:1;B.rollPending=false;return mulligan()}
+ if(!B.rollPending||B.tutorial||B.actionCount)return mulligan();
  const id=matchID;
  busy=true;$('#arena').inert=true;document.body.classList.add('rolling');
  try{
   await Initiative.ready();
   if(id!==matchID)return;
   // Persist before the first bounce so a reload cannot reroll the opening.
-  const dice=bridge?.friend?.roll||Initiative.roll();
+  const dice=Object.freeze(bridge?.friend?.roll||Initiative.roll());
   B.active=dice[0]>dice[1]?0:1;
   B.initiative=dice;B.rollPending=false;
   B.log.push('Turn order · You '+dice[0]+' / '+enemy()+' '+dice[1]+' · '+(B.active?enemy()+' goes first.':'You go first.'));
   bridge?.saveInitiative?.();persist();
-  await Initiative.show(dice,enemy(),prefs);
+  await Initiative.show(B.initiative,enemy(),prefs);
  }finally{
   document.body.classList.remove('rolling');
   if(id===matchID){busy=false;render();mulligan();bridge?.friend?.ready(schedule)}
@@ -610,7 +617,9 @@ function duelists(){
 }
 function mulligan(){
  if(friend?.locked)return openPanel('Hand locked',duelists()+'<p role="status">'+(bridge.exhibition?'Choose '+enemy()+'’s hand on the other board. On a phone, tap '+enemy()+' at the top.':'Waiting for '+enemy()+' to choose an opening hand.')+'</p>'+button('home','Leave duel','','small'),'wide required');
- openPanel('Opening hand',duelists()+'<p>'+(B.initiative?'Dice · You '+B.initiative[0]+' / '+enemy()+' '+B.initiative[1]+' · ':'')+(B.active?enemy()+' moves first.':'You move first.')+(B.tutorial?' Keep Sentipup for a 1 BW opening and Aegis Prime for turn four.':' Choose cards to exchange or keep your hand. Draw one card at the start of your turn.')+'</p><div class="mull">'+B.sides[0].hand.map((n,i)=>'<button data-op="swap:'+i+'" class="'+(swaps.includes(i)?'picked':'')+'">'+card(n,null,true)+'</button>').join('')+'</div><div class="buttons">'+button('keep',swaps.length?'Exchange '+swaps.length:'Keep hand','','primary')+(career?button('home',friend?'Leave duel':'Main menu','','small'):button('duel','Change matchup','','small'))+'</div>','wide required')
+ const hint=(B.tutorial||B.starterGuide||(!friend&&!read('resource-hint',false)&&!fieldDemo))?
+  '<div class="resource-tip"><b>Bandwidth</b> refills each turn and pays for cards. <strong>Signal</strong> comes from card effects and carries over. Spend it on Overclocks.'+(B.starterGuide?'<br>'+String(B.starterGuide).replaceAll('&','&amp;').replaceAll('<','&lt;'):'')+'</div>':'';
+ openPanel('Opening hand',duelists()+hint+'<p>'+(B.initiative?'Dice · You '+B.initiative[0]+' / '+enemy()+' '+B.initiative[1]+' · ':'')+(B.active?enemy()+' moves first.':'You move first.')+(B.tutorial?' Keep Sentipup for a 1 BW opening and Aegis Prime for turn four.':' Choose cards to exchange or keep your hand. Draw one card at the start of your turn.')+'</p><div class="mull">'+B.sides[0].hand.map((n,i)=>'<button data-op="swap:'+i+'" class="'+(swaps.includes(i)?'picked':'')+'">'+card(n,null,true)+'</button>').join('')+'</div><div class="buttons">'+button('keep',swaps.length?'Exchange '+swaps.length:'Keep hand','','primary')+(career?button('home',friend?'Leave duel':'Main menu','','small'):button('duel','Change matchup','','small'))+'</div>','wide required')
 }
 function settings(){
  const range=(k,t)=>'<label>'+t+' <input type="range" data-key="'+k+'" min="0" max="100" value="'+prefs[k]+'"><output>'+prefs[k]+'</output></label>';
@@ -685,11 +694,12 @@ function operation(str){
  case 'start':myDeck=$('#player').value;theirDeck=$('#enemy').value;prefs.level=$('#level').value;write('preferences',prefs);return start();
  case 'intro':return start(true);
  case 'history':return openPanel('Battle log','<div class="logs">'+B.log.slice().reverse().map(t=>'<p>'+t.replace(/<(?!\/?b>)[^>]*>/g,'')+'</p>').join('')+'</div>'+button('close','Close','','small'));
- case 'close':if($('.recover'))reset();if($('#modal').classList.contains('required'))return friend?operation('home'):career?leave():duel();closePanel();if(B.phase==='mulligan')mulligan();return;
+ case 'close':if($('#modal').classList.contains('run-setup'))return leave();if($('.recover'))reset();if($('#modal').classList.contains('required'))return friend?operation('home'):career?leave():duel();closePanel();if(B.phase==='mulligan')mulligan();return;
  case 'pilot':case 'stack':return status(i,op==='stack');
  case 'swap':if(swaps.includes(i))swaps.splice(swaps.indexOf(i),1);else swaps.push(i);return mulligan();
  case 'keep':{
   if(friend){friend.hand(swaps.slice());if(B.phase==='mulligan')mulligan();return}
+  write('resource-hint',true);
   for(const actor of [0,1])if(!B.mulligans[actor]){
    let a=actor?game.chooseAI(1):{type:'mulligan',indices:swaps},out=game.dispatch(actor,a);
    if(!out.ok)return say(out.error);bridge?.commit(actor,a,out)
@@ -786,7 +796,7 @@ document.addEventListener('keydown',e=>{
 if(fieldDemo)Fields.menu();
 else if(summonDemo)Summons.menu();
 else if(finisherDemo){prefs.movies=true;CoreBreak.menu()}
-else if(bridge?.mode==='gauntlet'){duel();aboutRun()}
+else if(bridge?.mode==='gauntlet')aboutRun();
 else if(bridge?.mode==='lab')operation('lab');
 else if(!academy){if(B.phase==='mulligan')enterMatch();else if(B.over){audio.result(B.winner,false);results()}else schedule()}
 if(bridge&&prefs.sound&&!fieldDemo)audio.start();

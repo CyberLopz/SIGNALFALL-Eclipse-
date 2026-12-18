@@ -250,6 +250,14 @@
       return true;
     }
     /* ---- damage pipeline (mirrors sim hit()) ---- */
+    // Count only HP removed. Keep negative HP internally for Overrun and KO triggers.
+    const landed = (hp, amount) => Math.max(0, Math.min(hp, amount));
+    function hitCrystal(side, foe, amount) {
+      const loss = landed(foe.core, amount);
+      foe.core -= amount;
+      addStat(B.sides.indexOf(side), "core", loss);
+      return loss;
+    }
     function dealHit(srcInst, tgtInst, dmg, srcSide = -1) {
       const tdef = defOf(tgtInst);
       if (tdef.fx === "armor" || tdef.fx === "tauntArmor")
@@ -291,14 +299,18 @@
             if (a2) addStat(B.sides.indexOf(owner), "absorbed", a2);
           }
           mother.hp -= moved;
-          if (moved > 0)
+          if (moved > 0) {
+            const redirected = landed(motherHpBefore, moved);
+            addStat(srcIdx, "dmg", redirected);
             blog(
-              `✋ <b>MOTHER OF REVISIONS</b> takes ${moved} of the damage meant for ${tdef.name}.`,
+              `✋ <b>MOTHER OF REVISIONS</b> takes ${redirected} of the damage meant for ${tdef.name}.`,
             );
+          }
         }
       }
       tgtInst.hp -= dmg;
-      addStat(srcIdx, "dmg", Math.max(0, hpBefore - tgtInst.hp));
+      const loss = landed(hpBefore, dmg);
+      addStat(srcIdx, "dmg", loss);
       siphonHeal(srcIdx, srcInst, Math.max(0, hpBefore - tgtInst.hp));
       // Survival triggers: NO ENTRY and the PALIMPSEST relic grow the ATK
       // of a creature that takes damage and lives through it.
@@ -307,10 +319,8 @@
         if (hasRelic(owner, "palimpsest"))
           tgtInst.pbuff = (tgtInst.pbuff || 0) + 5;
       }
-      if (mother && mother.hp <= 0)
-        addStat(srcIdx, "dmg", Math.max(0, motherHpBefore - mother.hp));
       if (mother && mother.hp <= 0) checkKO(mother, srcInst);
-      return dmg;
+      return loss;
     }
     function checkKO(inst, killer) {
       if (inst.hp > 0) return;
@@ -384,8 +394,8 @@
         if (killer && killer.hp > 0 && foe.field.includes(killer)) {
           const kBefore = killer.hp;
           killer.hp -= 25;
-          addStat(B.sides.indexOf(owner), "dmg", kBefore - killer.hp);
-          blog(`🎁 TROJAN FOAL deals 25 to ${defOf(killer).name}.`);
+          addStat(B.sides.indexOf(owner), "dmg", landed(kBefore, 25));
+          blog(`🎁 TROJAN FOAL deals ${landed(kBefore,25)} to ${defOf(killer).name}.`);
         }
         if (owner.field.length < 3) {
           const tok = mkInst(25);
@@ -395,13 +405,14 @@
           blog(`🎁 A 20 HP STATIC WISP slips out of the wreckage.`);
         }
       }
-      if (d.fx === "koSignalSteal" && foe.signal > 0) {
-        foe.signal--;
-        owner.signal++;
-        blog(`🪞 ${d.name} steals 1 Signal.`);
-      }
-      if (d.fx === "koSignalDrain" && foe.signal > 0) {
-        foe.signal--;
+      if (d.fx === "koSignalSteal" || d.fx === "koSignalDrain") {
+        const steal = d.fx === "koSignalSteal";
+        if (!foe.signal) blog(`🪞 ${d.name} fizzles — 0 Signal available to ${steal ? "steal" : "drain"}.`);
+        else {
+          foe.signal--;
+          if (steal) owner.signal++;
+          blog(`🪞 ${d.name} ${steal ? "steals" : "drains"} 1 Signal.`);
+        }
       }
       if (d.fx === "koCoreHeal5") {
         owner.core = Math.min(30, owner.core + 5);
@@ -424,7 +435,8 @@
         for (const e of foe.field.slice()) {
           const eBefore = e.hp;
           e.hp -= 10;
-          addStat(B.sides.indexOf(owner), "dmg", eBefore - e.hp);
+          blog(`CRACKED MIRROR hits ${defOf(e).name} for ${landed(eBefore,10)}.`);
+          addStat(B.sides.indexOf(owner), "dmg", landed(eBefore, 10));
         }
         for (const e of foe.field.slice()) checkKO(e, null);
       }
@@ -496,9 +508,9 @@
             const o = pick(others);
             const oBefore = o.hp;
             o.hp -= 10;
-            addStat(B.sides.indexOf(side), "dmg", oBefore - o.hp);
+            addStat(B.sides.indexOf(side), "dmg", landed(oBefore, 10));
             o.corr++;
-            blog(`🔀 SCRAMBLER splashes ${defOf(o).name} for 10 + Corruption.`);
+            blog(`🔀 SCRAMBLER splashes ${defOf(o).name} for ${landed(oBefore,10)} + Corruption.`);
             checkKO(o, inst);
           }
         }
@@ -635,13 +647,12 @@
       if (ocK === "ocPrimwall") {
         inst.shield += 30;
         if (tgt) {
-          dealHit(inst, tgt, 30);
-          blog(`🧱 <b>PRIMWALL</b> denies ${tgtDef.name} for 30.`);
+          const loss = dealHit(inst, tgt, 30);
+          blog(`🧱 <b>PRIMWALL</b> denies ${tgtDef.name} for ${loss}.`);
           checkKO(tgt, inst);
         } else {
-          foe.core -= 30;
-          addStat(B.sides.indexOf(side), "core", 30);
-          blog(`🧱 <b>PRIMWALL</b> slams the Core for 30.`);
+          const loss = hitCrystal(side, foe, 30);
+          blog(`🧱 <b>PRIMWALL</b> slams the Core for ${loss}.`);
           coreHitFx(side, inst);
         }
         finishAttack(side, inst);
@@ -650,14 +661,14 @@
 
       const targetsHit = [];
       const hitCreature = (t, dmg) => {
-        dealHit(inst, t, dmg);
+        const loss = dealHit(inst, t, dmg);
+        blog(`⚔ <b>${d.name}</b> hits ${defOf(t).name} for ${loss}.`);
         targetsHit.push(t);
       };
       const hitCore = (dmg) => {
-        foe.core -= dmg;
-        addStat(B.sides.indexOf(side), "core", dmg);
+        const loss = hitCrystal(side, foe, dmg);
         siphonHeal(B.sides.indexOf(side), inst, dmg);
-        blog(`💢 <b>${d.name}</b> hits the enemy Core for ${dmg}.`);
+        blog(`💢 <b>${d.name}</b> hits the enemy Core for ${loss}.`);
         coreHitFx(side, inst);
       };
       if (d.fx === "mothWing") {
@@ -667,7 +678,7 @@
           if (ocK === "ocMoth") e.corr++;
         }
         blog(
-          `🦋 <b>Chaos Wing</b> sweeps the whole field for ${dmg}.${ocK === "ocMoth" ? " Every enemy gains Corruption." : ""}`,
+          `🦋 <b>Chaos Wing</b> sweeps the field.${ocK === "ocMoth" ? " Every enemy gains Corruption." : ""}`,
         );
         sfx("wave");
         if (ocK === "ocMoth") {
@@ -684,14 +695,14 @@
           e.corr++;
         }
         blog(
-          `🎼 <b>REQUIEM PRIME</b>'s Dirge: 25 to all enemies + Corruption.`,
+          `🎼 <b>REQUIEM PRIME</b>'s Dirge spreads Corruption.`,
         );
         sfx("wave");
         for (const t of targetsHit) checkKO(t, inst);
         if (!targetsHit.length) hitCore(25);
       } else if (ocK === "ocSable") {
         for (const e of foe.field.slice()) hitCreature(e, 15);
-        blog(`⚡ <b>Static Arc</b> strikes every enemy for 15.`);
+        blog(`⚡ <b>Static Arc</b> strikes every enemy.`);
         sfx("bolt");
         for (const t of targetsHit) checkKO(t, inst);
         if (!targetsHit.length) hitCore(15);
@@ -709,7 +720,7 @@
             second = (taunters.length ? taunters : others).sort((a2, b2) => b2.hp - a2.hp)[0] || null;
           }
           if (second) hitCreature(second, 40);
-          blog(`🔨 <b>DOUBLE END</b> \u2014 both faces of the hammer fall${second ? " on two enemies" : ""} for 40.`);
+          blog(`🔨 <b>DOUBLE END</b> \u2014 both faces of the hammer fall${second ? " on two enemies" : ""}.`);
         } else hitCore(40);
         sfx("slam");
         for (const t of targetsHit) checkKO(t, inst);
@@ -717,7 +728,7 @@
       } else if (d.fx === "aoe15") {
         const dmg = Math.max(0, 15 - inst.debuff);
         for (const e of foe.field.slice()) hitCreature(e, dmg);
-        blog(`🎶 <b>Harmony Wave</b> rolls across the field for ${dmg}.`);
+        blog(`🎶 <b>Harmony Wave</b> rolls across the field.`);
         sfx("wave");
         for (const t of targetsHit) checkKO(t, inst);
         if (!targetsHit.length) hitCore(dmg);
@@ -727,7 +738,7 @@
           for (const e of foe.field.filter((x) => x !== tgt))
             hitCreature(e, 15);
           blog(
-            `🌊 <b>GRANDFATHOM</b> crushes ${tgtDef.name} for 40, splash 15.`,
+            `🌊 <b>GRANDFATHOM</b> crushes ${tgtDef.name} with splash damage.`,
           );
         } else hitCore(40);
         sfx("slam");
@@ -738,12 +749,9 @@
           let over = 0;
           for (let i = 0; i < 2; i++) {
             if (tgt.hp <= 0) break;
-            dealHit(inst, tgt, baseDamage(side, inst, tgt));
+            hitCreature(tgt, baseDamage(side, inst, tgt));
             over = -tgt.hp;
           }
-          blog(
-            `⚔ <b>${d.name}</b> strikes twice for ${baseDamage(side, inst, tgt)} each before defenses.`,
-          );
           sfx("bolt");
           checkKO(tgt, inst);
           if (over > 0) overrunSpill(side, inst, tgt, over);
@@ -759,7 +767,7 @@
         // strikes also Corrupt, and the Overclock attack refunds the action.
         const corrupt = ocK === "ocOverlook" || !!inst.overlook;
         const strike = (victim) => {
-          dealHit(inst, victim, baseDamage(side, inst, victim));
+          hitCreature(victim, baseDamage(side, inst, victim));
           const over = -victim.hp;
           if (corrupt && victim.hp > 0) {
             victim.corr++;
@@ -770,7 +778,6 @@
         if (tgt) {
           const second = tgt2 && tgt2 !== tgt ? tgt2 : null;
           const overA = strike(tgt);
-          blog(`⚔ <b>${d.name}</b> strikes ${second ? "in two directions" : "twice"} for ${baseDamage(side, inst, tgt)} each before defenses.`);
           sfx("bolt");
           checkKO(tgt, inst);
           if (overA > 0) overrunSpill(side, inst, tgt, overA);
@@ -806,10 +813,10 @@
         } else if (ocK === "ocMother") dmg = 55;
         else dmg = baseDamage(side, inst, tgt);
         if (tgt) {
-          dealHit(inst, tgt, dmg);
+          const loss = dealHit(inst, tgt, dmg);
           const over = !ocK ? -tgt.hp : 0;
           blog(
-            `⚔ <b>${d.name}</b> attacks ${tgtDef.name} for ${dmg}${ocK ? " (Overclock)" : ""} before defenses.`,
+            `⚔ <b>${d.name}</b> attacks ${tgtDef.name} for ${loss}${ocK ? " (Overclock)" : ""}.`,
           );
           sfx(dmg >= 40 ? "hitBig" : dmg >= 25 ? "slam" : "hitSmall");
           afterHitEffects(side, inst, tgt);
@@ -830,8 +837,10 @@
     function coreHitFx(side, inst) {
       const foe = foeOf(side);
       if (hasRelic(foe, "honeypot")) {
+        const loss = landed(inst.hp, 15);
         inst.hp -= 15;
-        blog(`🍯 HONEYPOT stings ${defOf(inst).name} for 15.`);
+        addStat(B.sides.indexOf(foe), "dmg", loss);
+        blog(`🍯 HONEYPOT stings ${defOf(inst).name} for ${loss}.`);
         checkKO(inst, null);
       }
     }
@@ -934,7 +943,7 @@
           foe.signal -= s;
           side.signal += s;
           drawCards(side, 1);
-          blog(`🎣 PHISH steals ${s} Signal.`);
+          blog(s ? `🎣 PHISH steals ${s} Signal.` : "🎣 PHISH steal fizzles — opponent has 0 Signal. Draw still resolves.");
           break;
         }
         case "falseUpdate":
@@ -963,8 +972,8 @@
           let spent = 0;
           for (const a of side.field) { spent += a.depth; a.depth = 0; }
           const dmg = 15 + 10 * spent;
-          dealHit(null, tgt, dmg, B.sides.indexOf(side));
-          blog(`🌊 WHAT THE SILENCE CARRIES hits ${defOf(tgt).name} for ${dmg} (${spent} Depth spent).`);
+          const loss = dealHit(null, tgt, dmg, B.sides.indexOf(side));
+          blog(`🌊 WHAT THE SILENCE CARRIES hits ${defOf(tgt).name} for ${loss} (${spent} Depth spent).`);
           sfx("slam");
           checkKO(tgt, null);
           break;
@@ -1012,8 +1021,8 @@
             foe.hand.push(tgt.n);
             blog(`🌊 RIPTIDE drags ${defOf(tgt).name} back to hand.`);
           } else {
-            dealHit(null, tgt, 20, B.sides.indexOf(side));
-            blog(`🌊 RIPTIDE hits ${defOf(tgt).name} for 20.`);
+            const loss = dealHit(null, tgt, 20, B.sides.indexOf(side));
+            blog(`🌊 RIPTIDE hits ${defOf(tgt).name} for ${loss}.`);
             checkKO(tgt, null);
           }
           break;
@@ -1102,6 +1111,7 @@
       const d = defOf(inst);
       if (d.fx === "summonSignal" || d.fx === "sparkImp") {
         side.signal++;
+        blog(`${d.name} gives ${side.name} 1 Signal.`);
       }
       if (d.fx === "nullSister") {
         for (const a of side.field) a.corr = 0;
@@ -1176,9 +1186,8 @@
         s.flags.indexUsed = false;
       }
       if (hasRelic(foe, "ransomNote") && side.field.some((c) => c.corr > 0)) {
-        side.core -= 2;
-        addStat(B.sides.indexOf(foe), "core", 2);
-        blog(`💸 RANSOM NOTE: ${side.name}'s Core takes 2.`);
+        const loss = hitCrystal(foe, side, 2);
+        blog(`💸 RANSOM NOTE: ${side.name}'s Core takes ${loss}.`);
       }
       for (const a of side.field)
         if (defOf(a).f === "DEEP") a.depth = Math.min(3, a.depth + 1);
@@ -1212,6 +1221,7 @@
       }
       if (hasRelic(side, "signalBattery") && side.field.length) {
         side.signal++;
+        blog(`SIGNAL BATTERY gives ${side.name} 1 Signal.`);
         side.flags.batteryTurns++;
         if (side.flags.batteryTurns % 2 === 0 && side.field[0])
           side.field[0].corr++;
@@ -1321,9 +1331,8 @@
     function overrunSpill(side, inst, tgt, over) {
       if (over <= 0 || tgt.hp > 0 || !hasKw(inst, "overrun")) return;
       const foe = foeOf(side);
-      foe.core -= over;
-      addStat(B.sides.indexOf(side), "core", over);
-      blog(`💥 <b>${defOf(inst).name}</b>'s OVERRUN spills ${over} into the enemy Core!`);
+      const loss = hitCrystal(side, foe, over);
+      blog(`💥 <b>${defOf(inst).name}</b>'s OVERRUN spills ${loss} into the enemy Core!`);
       coreHitFx(side, inst);
     }
     function protocolTargets(actor, fx) {
@@ -1941,6 +1950,23 @@
       );
       B.boons = options.boons || [];
       B.sides.forEach((s) => drawCards(s, 4));
+      // A first solo starter match only moves existing cards. Never change deck size,
+      // the opponent, a player-built deck or any PvP shuffle.
+      const lessons = {
+        bulwark:[[1,24,11,4],"Deploy Sentipup for 1 Signal. Equip Signal Battery to charge Vaultback."],
+        requiem:[[29,47,37,25],"Loop Leech earns Signal on hit. Fracture Ransom Note for 2 Signal to Overclock Moth.exe."],
+        deep:[[52,72,50,61],"Equip Sonar Buoy, then spend Gulper’s Depth on an attack to earn Signal."],
+        choir:[[79,110,92,85],"Overclock Surge grants 2 Signal. Play Golden Hour with three creatures to charge Mother of Echoes."]
+      };
+      const lesson=Object.hasOwn(lessons,options.starter)&&lessons[options.starter];
+      if(lesson&&!B.tutorial&&options.aiDeckId&&!B.campaignNode&&!B.trialDeck){
+        const side=B.sides[0],pool=[...side.pile,...side.hand];
+        if(lesson[0].every(n=>pool.includes(n))){
+          for(const n of lesson[0])pool.splice(pool.indexOf(n),1);
+          side.hand=lesson[0].slice();side.pile=pool;
+          B.starter=options.starter;B.starterGuide=lesson[1]
+        }
+      }
       if (B.tutorial) {
         const side = B.sides[0],
           all = [...side.hand, ...side.pile],

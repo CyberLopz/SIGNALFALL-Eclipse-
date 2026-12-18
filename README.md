@@ -4,6 +4,25 @@
 
 [Play SIGNALFALL Eclipse](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/)
 
+## Battle and collection checks
+
+On a first Quick Battle each starter opens with an early Signal source and a creature with Overclock. The cards come from the regular 20-card deck. A returning player keeps their collection and gets any missing cards from starters they already claimed. Existing saved battles keep their hands. Both players should refresh before starting a friend duel so the rules versions match.
+
+Run `node tools/clarity-test.cjs` to check opening hands, inventory migration, damage after defenses, zero-Signal steals and the training Core. Run `node tools/dice-test.cjs` to check simultaneous match entry, the displayed roll and the first turn.
+
+Run `node tools/starter-balance.cjs 300` to compare all six matchups with alternating initiative and seats. Each column below covers 300 AI games per matchup. The numbers are wins for the first deck listed. Standard uses the base engine. Eclipse enables Fracture and the second-player bonus.
+
+| Matchup | Standard before | Standard now | Eclipse before | Eclipse now |
+| --- | ---: | ---: | ---: | ---: |
+| Bulwark vs Requiem | 251 | 175 | 267 | 193 |
+| Bulwark vs Deep | 145 | 166 | 126 | 139 |
+| Bulwark vs Choir | 237 | 121 | 257 | 121 |
+| Requiem vs Deep | 67 | 125 | 43 | 132 |
+| Requiem vs Choir | 163 | 174 | 177 | 188 |
+| Deep vs Choir | 202 | 137 | 257 | 169 |
+
+These figures compare deck recipes under the same engine, seeds and AI. They do not predict human win rates.
+
 ## Friend duels
 
 [Practice both sides](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/duel.html) without changing your profile. Choose an opening hand for both Relay and Nyx. Relay goes first. On a phone, switch seats using the names at the top. Reset restarts the same deal.

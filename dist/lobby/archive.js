@@ -1,6 +1,6 @@
 'use strict';
 const Archive=(()=>{
- const all=[...SF_CARDS,SF_SECRET],def=n=>n===0?SF_SECRET:CARD[n],dlg=document.createElement('dialog');
+ const all=PROFILE.catalog,def=n=>n===0?SF_SECRET:CARD[n],dlg=document.createElement('dialog');
  dlg.id='archive';document.body.append(dlg);
  const find=q=>dlg.querySelector(q);
  const key=()=>PROFILE.historyKey(onlineUser?.username)+'-eclipse-v1';

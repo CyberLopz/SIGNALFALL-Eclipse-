@@ -30,7 +30,7 @@ const enter=code.slice(code.indexOf('async function enterMatch()'),code.indexOf(
   const run=vm.runInNewContext(enter+'\nenterMatch',{B,matchID:5,busy:false,$:()=>({}),prefs:{},document:{body:{classList:{add(){},remove(){}}}},
    Initiative:{ready(){events.push('ready')},roll(){events.push('roll');return dice},show(d){assert.equal(d,dice);events.push('show')}},
    enemy:()=>'Rival',bridge:{saveInitiative(){assert.equal(B.active,first);events.push('save')}},persist(){},render(){},mulligan(){events.push('hand')}});
-  await run();await run();
+  await Promise.all([run(),run()]);await run();
   assert.deepEqual(events,['ready','roll','save','show','hand','hand']);
   const game=engine.create({state:e.snapshot()});
   assert.deepEqual(game.state.initiative,dice);

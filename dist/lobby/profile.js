@@ -3,6 +3,7 @@
   "use strict";
   const clone = (o) => JSON.parse(JSON.stringify(o)),
     cards = root.SF_CARDS,
+    catalog = Object.freeze([root.SF_SECRET,...cards]),
     byId = Object.fromEntries(cards.map((c) => [c.n, c]));
   const deckIds = Object.keys(root.SF_DECKS);
   const questPool = [
@@ -24,6 +25,7 @@
       version: 2,
       chosenDeck: "",
       grantedDecks: [],
+      starterRevision: 1,
       credits: 0,
       shards: 0,
       packCount: 2,
@@ -90,7 +92,7 @@
     };
   }
   function count(p, n) {
-    const e = p.collection[n] || {};
+    const e = p.collection?.[n] || {};
     return ["std", "holo", "fa", "secret"].reduce((s, k) => s + (e[k] || 0), 0);
   }
   function grant(p, n, v = "std", amount = 1) {
@@ -99,18 +101,19 @@
       (p.collection[n] = { std: 0, holo: 0, fa: 0, secret: 0 });
     e[v] += amount;
   }
+  function supplyStarter(p,id){
+    const counts={};
+    for(const n of root.SF_DECKS[id].cards)counts[n]=(counts[n]||0)+1;
+    for(const [n,need] of Object.entries(counts)){
+      const missing=need-count(p,n);
+      if(missing>0)grant(p,n,"std",missing)
+    }
+  }
   function starter(p, id) {
     if (!deckIds.includes(id)) throw Error("Unknown starter.");
     if (!p.grantedDecks.includes(id)) {
       p.grantedDecks.push(id);
-      const counts = {};
-      root.SF_DECKS[id].cards.forEach(
-        (n) => (counts[n] = (counts[n] || 0) + 1),
-      );
-      for (const [n, v] of Object.entries(counts)) {
-        const missing = Math.max(0, v - count(p, n));
-        if (missing) grant(p, n, "std", missing);
-      }
+      supplyStarter(p,id);
     }
   }
   function choose(p, id) {
@@ -994,24 +997,9 @@
         actions: sanitizeActions(input.battleLog.actions, ACTIONS_LIMIT),
       };
     }
-    // v59: the Gilded Choir starter was rebuilt — earlier claimers are
+    // Rebuilt starters include the previous Choir refresh. Earlier claimers are
     // topped up with the new pieces (cards are only ever added).
-    if (p.grantedDecks.includes("choir")) {
-      for (const [n, need] of [
-        [79, 2],
-        [80, 1],
-        [78, 1],
-      ]) {
-        const e = (p.collection[n] = p.collection[n] || {
-          std: 0,
-          holo: 0,
-          fa: 0,
-          secret: 0,
-        });
-        const have = e.std + e.holo + e.fa + e.secret;
-        if (have < need) e.std += need - have;
-      }
-    }
+    if(input.starterRevision!==1)for(const id of p.grantedDecks)supplyStarter(p,id);
     // FIRST TRANSMISSION launch grant: two FT packs the first time any
     // profile loads after release (existing players and new ones alike).
     if (!p.ftWelcome) {
@@ -1110,7 +1098,7 @@
   /* ================= PLAYER IDENTITY (v42) ================= */
   const N = (art) => (art === "the-eleventh-day" ? 0 : cards.find((c) => c.art === art)?.n);
   function distinctOwned(p) {
-    return Object.keys(p.collection || {}).filter((n) => count(p, n) > 0).length;
+    return catalog.filter(c => count(p,c.n)>0).length;
   }
   function legendaryDistinct(p) {
     return Object.keys(p.collection || {}).filter((n) => n !== "0" && byId[n]?.r === "L" && count(p, n) > 0).length;
@@ -1298,7 +1286,7 @@
     ACHIEVEMENTS,
     evaluate,
     achPoints,
-    distinctOwned,
+    catalog,distinctOwned,
     legendaryDistinct,
     setIdentity,
   };

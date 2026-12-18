@@ -8,6 +8,11 @@ const EclipsePack = (()=>{
  const rarity=p=>cardOf(p).secret?'Secret Rare':RAR_NAME[cardOf(p).r];
  const variant=p=>p.v==='fa'?'Full art':p.v==='holo'?'Holo':'';
  const rank=p=>isLegend(p)?5:cardOf(p).secret?4:({C:0,U:1,R:2}[cardOf(p).r]??3);
+ function caption(p){
+  const d=cardOf(p);
+  const stats=['Cost '+d.cost,...(d.t==='C'?['ATK '+d.atk,'HP '+d.hp]:[d.t==='R'?'Relic':'Protocol'])];
+  return '<span class="v-caption"><b>'+esc(d.name)+'</b><small>'+rarity(p)+' · '+d.f+'</small><strong>'+stats.map(v=>'<i>'+v+'</i>').join('')+'</strong></span>'
+ }
  function hue(c,x,y,r,col,a=1){
   if(r<.01)return;
   const v=c.createRadialGradient(x,y,0,x,y,r);v.addColorStop(0,col);v.addColorStop(1,col.slice(0,7)+'00');
@@ -260,7 +265,7 @@ const EclipsePack = (()=>{
    shelf.innerHTML='';
    list.forEach(p=>{
     const tile=document.createElement('button');
-    tile.innerHTML=cardFace(cardOf(p),{variant:p.v,still:true})+(p.shards?'<span>+'+p.shards+' shards</span>':'');
+    tile.innerHTML=cardFace(cardOf(p),{variant:p.v,still:true})+caption(p)+(p.shards?'<span>+'+p.shards+' shards</span>':'');
     tile.onclick=()=>openInspect(p.n,tile);shelf.append(tile)
    })
   }
@@ -325,7 +330,7 @@ const EclipsePack = (()=>{
    }
    idx=next;
    const pull=ordered[idx],def=cardOf(pull),special=isLegend(pull),debut=special&&!seen.has(idx);
-   progress(idx);pile(fromRecap?0:ordered.length-idx-1);
+   pile(fromRecap?0:ordered.length-idx-1);
    turn.innerHTML='<div class="v-body"><div class="v-reverse">'+emblem+'</div>'+cardFace(def,{variant:pull.v,still:calm||!special||pull.v==='fa'&&SF_ART[def.art+'-fa']})+'<div class="v-sheen"></div></div>';
    turn.querySelectorAll('img').forEach(el=>el.loading='eager');
    turn.hidden=false;turn.style.cssText='transform:rotateY(-180deg)';
@@ -336,6 +341,12 @@ const EclipsePack = (()=>{
    if(!calm)await tween(235,f=>{
     turn.style.transform='translateZ('+((debut?-135:0)*(1-f)+110*f)+'px) rotateY('+(-180+90*f*f)+'deg) rotateZ('+(-7*f)+'deg)'
    });
+   progress(next);
+   // Swap labels at the same midpoint as the face, even during the longer Legendary animation.
+   const tags=[rarity(pull),variant(pull),pull.shards?'Duplicate · +'+pull.shards+' shards':''].filter(Boolean);
+   copy.innerHTML='<strong>'+esc(def.name)+'</strong><em>'+tags.join(' · ')+'</em>';
+   main.textContent=fromRecap?'Back to summary':next===ordered.length-1?'View pack':'Next card · '+(next+2)+' / '+ordered.length;
+   turn.setAttribute('aria-label',def.name+'. '+main.textContent);
    if(special){
     stage.classList.add('gold');legend.hidden=false;charge=null;shine=debut&&!calm?performance.now():-Infinity;
     if(debut&&!calm)haptic([24,44,65])
@@ -345,10 +356,6 @@ const EclipsePack = (()=>{
     turn.style.transform='translateZ('+(110*(1-f)+(debut?95:24)*Math.sin(f*PI*1.4))+'px) rotateY('+(-90*(1-f)**3+7*Math.sin(f*PI))+'deg) rotateZ('+(-7*(1-f)**2)+'deg)'
    });
    turn.style.transform='';
-   const tags=[rarity(pull),variant(pull),pull.shards?'Duplicate · +'+pull.shards+' shards':''].filter(Boolean);
-   copy.innerHTML='<strong>'+esc(def.name)+'</strong><em>'+tags.join(' · ')+'</em>';
-   main.textContent=fromRecap?'Back to summary':idx===ordered.length-1?'View pack':'Next card';
-   turn.setAttribute('aria-label',def.name+'. '+main.textContent);
    phase='card';main.disabled=exit.disabled=false;back.hidden=idx===0||fromRecap;
    if(!dlg.contains(document.activeElement)||document.activeElement===dlg)main.focus({preventScroll:true})
   }
@@ -357,7 +364,7 @@ const EclipsePack = (()=>{
    stage.classList.remove('gold');recap.hidden=false;exit.setAttribute('aria-label','Return to packs');
    count.removeAttribute('aria-label');count.textContent=chosen.name+' seal · '+ordered.length+' cards';
    get('.v-recap h2').textContent=results.god?'God pack':'Pack opened';
-   grid.innerHTML=ordered.map((p,j)=>'<button class="'+(isLegend(p)?'v-hit':'')+'" aria-label="View '+esc(cardOf(p).name)+'" data-card="'+j+'">'+cardFace(cardOf(p),{variant:p.v,still:true})+'<span class="v-meta">'+(p.shards?'+'+p.shards+' shards':[rarity(p),variant(p)].filter(Boolean).join(' · '))+'</span></button>').join('');
+   grid.innerHTML=ordered.map((p,j)=>'<button class="'+(isLegend(p)?'v-hit':'')+'" aria-label="View '+esc(cardOf(p).name)+'" data-card="'+j+'">'+cardFace(cardOf(p),{variant:p.v,still:true})+caption(p)+'<span class="v-meta">'+(p.shards?'+'+p.shards+' shards':variant(p))+'</span></button>').join('');
    grid.querySelectorAll('button').forEach((b,j)=>b.onclick=()=>{fromRecap=true;recap.hidden=true;reveal(j)});
    const shards=results.reduce((total,p)=>total+(p.shards||0),0);
    copy.innerHTML='<strong>Collection updated</strong><span>Saved'+(shards?' · +'+shards+' shards':'')+' · Select any card to view it</span>';
