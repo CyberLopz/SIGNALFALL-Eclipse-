@@ -1,0 +1,33 @@
+body.rolling .turn,body.rolling #foot,body.rolling .history,body.rolling #action{visibility:hidden}
+#initiative{
+ position:fixed;inset:0;z-index:98;isolation:isolate;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 46%,#030716f7 0%,#050a1cc9 31%,#02051857 74%);
+ backdrop-filter:blur(1.3px);text-align:center;text-transform:uppercase;
+}
+#initiative .rollTitle{
+ position:absolute;left:50%;top:calc(47% - var(--die)*.94);transform:translate(-50%,-100%);
+ width:100%;text-shadow:0 3px 9px #000;
+}
+#initiative small{
+ display:flex;justify-content:center;align-items:center;gap:1.25em;font:clamp(10px,1.65vh,22px) Space;
+ color:#ffdb98;letter-spacing:.36em;margin-bottom:.46em;
+}
+#initiative small:before,#initiative small:after{
+ content:"";width:calc(.72 * var(--die));height:1px;background:linear-gradient(90deg,transparent,#ffdb98)
+}
+#initiative small:after{transform:rotate(180deg)}
+#initiative strong{display:block;font:min(6.2vh,10vw)/1 Bar;letter-spacing:.045em}
+#initiative.landed strong{color:var(--winner);text-shadow:0 0 .62em color-mix(in srgb,var(--winner) 55%,transparent),0 2px 8px #000}
+#initiative .rollSide{
+ position:absolute;top:calc(47% + var(--die)*.91);left:calc(50% - var(--die)*.94);transform:translateX(-50%);
+ width:calc(var(--die)*1.65);padding:.25em .36em;min-height:2.1em;
+ display:flex;align-items:center;justify-content:center;gap:.4em;
+ font:clamp(12px,calc(var(--die)*.15),40px)/1 Bar;letter-spacing:.08em;color:var(--cyan);
+ background:linear-gradient(90deg,transparent,#040b1de8 15% 85%,transparent);
+ text-shadow:0 2px 5px #000;
+}
+#initiative .rollSide.rival{left:calc(50% + var(--die)*.94);color:var(--p)}
+#initiative .rollSide.won:after{content:"";position:absolute;inset:100% 0 auto;height:2px;background:linear-gradient(90deg,transparent,currentColor,transparent)}
+#initiative b{color:white;font:1.38em/1 Space}
+#initiative b:empty{display:none}
+#initiative button.small{position:absolute;right:max(3%,env(safe-area-inset-right));bottom:max(5%,env(safe-area-inset-bottom));min-width:90px;min-height:36px;font:clamp(13px,1.8vh,20px) Space;background:#040d21eb;clip-path:none}

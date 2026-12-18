@@ -1,0 +1,32 @@
+/* These layers never receive input or cover the cost and combat readouts. */
+.rsFrame{--beam:#59eeff;--rim:#297add;position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;display:block;isolation:isolate;box-shadow:inset 0 0 0 1.55cqw var(--beam),inset 0 0 7cqw var(--rim)}
+.rsFrame.rs2{--beam:#bdadff;--rim:#a352f0}
+.rsFrame:is(.rs3,.rs4,.rs5){--beam:#ffda80;--rim:#ff541d}
+.rsFrame.lunar{--beam:#aeffff;--rim:#7751fb}
+.rsFrame:before,.rsFrame:after{content:"";position:absolute;inset:0;background:linear-gradient(139deg,var(--beam),white 30%,var(--rim) 52%,#fff 79%,var(--beam));clip-path:polygon(0 0,40% 0,33% 3%,16% 3%,4% 12%,4% 26%,0 36%)}
+.rsFrame:after{transform:rotate(180deg)}
+.rsFrame i{display:block;position:absolute}
+.rsGleam{inset:0;background:linear-gradient(124deg,transparent 24%,#33eaff35 37%,#fff9 43%,#d372ff63 46%,#ffdc644a 49%,transparent 65%) 32% 45%/300% 200%;mix-blend-mode:screen;opacity:.65;animation:rsGlint 5.6s ease-in-out infinite}
+.rsFlare{inset:0;box-shadow:inset 0 0 2cqw 1cqw var(--beam),inset 0 0 4cqw 2.6cqw var(--rim);clip-path:polygon(0 5%,10% 16%,4% 32%,11% 43%,3% 45%,9% 56%,0 75%,0 100%,100% 100%,100% 68%,93% 59%,97% 54%,90% 38%,96% 32%,89% 25%,100% 6%,100% 0,0 0)}
+.rsStars{position:absolute;width:100%;height:auto;left:0;top:0;color:var(--beam);filter:drop-shadow(0 0 1cqw var(--rim))}
+.rsOrb,.rsSun{width:5%;aspect-ratio:1;left:47.5%;top:4%;border-radius:50%;background:white;box-shadow:0 0 1cqw .4cqw white,0 0 4cqw 2cqw var(--beam),0 0 9cqw 3cqw var(--rim)}
+.rsOrb{offset-path:ellipse(46% 45% at 50% 50%);left:auto;top:auto;width:2.3%;animation:rsOrbit 7s linear infinite}
+.rsSun{width:13%;left:77%;top:4%;background:radial-gradient(circle at 35% 28%,#1c1426,#02040a 60%,var(--beam) 76%);animation:rsPulse 3s ease infinite alternate}
+.rs5{box-shadow:inset 0 0 0 1.4cqw white,inset 0 0 3cqw 2cqw var(--beam),inset 0 0 8cqw 4cqw var(--rim)}
+.rs5 .rsFlare{animation:rsPulse 2.5s ease infinite alternate}
+.rs5 .rsStars,.rs4 .rsStars{top:0;left:4%;width:70%}
+.rsSun:before,.rsSun:after{content:"";position:absolute;border-radius:50%}
+.rsSun:before{inset:-32%;background:repeating-conic-gradient(white 0deg 2deg,transparent 3deg 22.5deg);mask:radial-gradient(closest-side,transparent 74%,black 76%)}
+.rsSun:after{inset:-11%;border:.5cqw solid var(--beam);border-top-color:white;box-shadow:0 0 1.2cqw white}
+.rsFrame .rsStars{opacity:.78}
+.card .rsFrame{clip-path:var(--clip)}
+.sfcard .rsFrame{z-index:4}
+.sfcard .rsFrame .rsStars,.sfcard .rsFrame .rsSun{top:24%;left:10%}
+.sfcard .rsFrame .rsStars{top:21%;left:22%;width:63%}
+.sfcard .rsFrame .rsGleam{inset:18% 0 32%}
+#col-grid .rsFrame *,.spread .rsFrame *,.calm .rsFrame *,.quiet .rsFrame *{animation:none}
+#col-grid .rsFrame .rsOrb,.spread .rsFrame .rsOrb{display:none}
+@keyframes rsOrbit{to{offset-distance:100%}}
+@keyframes rsGlint{0%,15%{background-position:95% 50%}62%,100%{background-position:-18% 50%}}
+@keyframes rsPulse{to{filter:brightness(1.55);opacity:.83}}
+@media(prefers-reduced-motion:reduce){.rsFrame *{animation:none!important}}

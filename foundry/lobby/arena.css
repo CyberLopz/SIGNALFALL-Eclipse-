@@ -1,0 +1,215 @@
+/* The arena keeps the decision surface compact; larger text may scroll naturally. */
+.in-battle #app { max-width:1180px; }
+.in-battle #topbar { min-height:48px; padding:max(4px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 4px max(10px,env(safe-area-inset-left)); }
+.in-battle #screen-battle { padding:4px max(7px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(7px,env(safe-area-inset-left)); }
+#battle-root.arena { display:grid; grid-template-columns:minmax(0,1fr) 300px; grid-template-areas:'header header' 'board hand' 'board dock'; gap:8px 16px; padding:12px; }
+.arena-header { grid-area:header; min-width:0; }
+.arena-board { grid-area:board; display:grid; gap:7px; min-width:0; align-content:start; }
+.arena-hand { grid-area:hand; min-width:0; align-self:end; }
+.arena .battle-dock { grid-area:dock; position:relative; align-self:start; min-width:0; padding:9px; bottom:auto; background:#0a1524; box-shadow:0 4px 15px #0005; }
+.arena .battle-toolbar { margin:0; min-height:44px; gap:8px; }
+.arena .turn-state { margin-right:auto; }
+.arena .battle-history { position:relative; margin:0; padding:0; z-index:40; border:0; background:transparent; }
+.arena .battle-history summary { width:44px; min-height:44px; line-height:44px; text-align:center; border:1px solid #5d738b; border-radius:8px; list-style:none; }
+.arena .battle-history[open] summary { color:#07151b; background:#a1f3ec; }
+.arena .battle-history>div { position:absolute; right:0; top:48px; width:min(310px,75vw); max-height:min(260px,50dvh); overflow:auto; padding:12px; border:1px solid #7994ae; border-radius:10px; background:#0a1524; box-shadow:0 10px 35px #000b; font-size:12px; line-height:1.5; }
+.arena .compact-hud { margin:0; min-width:0; padding:6px 8px; }
+.arena .combat-field { padding:0; gap:7px; min-width:0; }
+.arena .combat-empty { min-height:140px; }
+.arena .combat-slot { min-width:0; display:grid; grid-template-rows:minmax(42px,1fr) auto auto auto; height:160px; }
+.arena .combat-art { aspect-ratio:auto; min-height:0; }
+.arena .combat-slot>strong { padding:3px 5px 0; line-height:1.2; }
+.arena .combat-numbers { padding:2px 5px; line-height:1.1; font-size:13px; }
+.arena .combat-status { padding:1px 5px 3px; min-height:16px; font-size:9px; line-height:1.2; }
+.arena .combat-cost { font-size:10px; padding:1px 5px; }
+.arena .hud-main { gap:1px; }.arena .hud-main>span { font-size:9px; }
+.arena .core-meter { margin:2px 0; }
+.arena .resources { gap:2px; }.arena .resources .signal-value { font-size:11px; }
+.arena .relic-strip:empty { display:none; }
+.arena .relic-strip { max-height:48px; }
+.hand-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; }
+.hand-toolbar .hand-label { margin:0; display:block; font-size:11px; letter-spacing:.08em; }
+.hand-toolbar .hand-label small { display:block; font-size:9px; font-weight:400; letter-spacing:0; color:#b2bfd2; margin-top:3px; }
+#hand-toggle { min-height:44px; min-width:92px; padding:7px 9px; border:1px solid #61768f; border-radius:8px; font-size:11px; color:#d7f7ff; background:#14283a; }
+.arena .readiness { padding:2px 0 4px; font-size:9px; }.arena .readiness b { font-size:10px; }
+.arena .mobile-hand { min-height:0; gap:8px; padding:7px 4px 9px; align-items:flex-start; }
+.arena .mobile-hand:empty { padding:0; }
+.arena .mobile-hand .hand-card { flex:0 0 88px; width:88px; height:156px; padding:4px; touch-action:pan-x; user-select:none; -webkit-user-select:none; }
+.arena .hand-heading { min-height:24px; padding:1px 2px; }.arena .hand-heading>b { font-size:8px; }
+.arena .hand-cost { width:17px; height:17px; font-size:11px; }
+.arena .hand-type { font-size:6px; padding:3px 2px; letter-spacing:.02em; }
+.arena .hand-stats { min-height:18px; padding:2px; font-size:7px; }.arena .hand-stats b { font-size:9px; }
+.arena .hand-edition { font-size:5px; line-height:9px; padding-inline:2px; }
+.arena .hand-card:focus-visible { transform:translateY(-5px); }
+.arena[data-hand-expanded=true] .mobile-hand .hand-card { flex-basis:112px; width:112px; height:202px; }
+.arena[data-hand-expanded=true] .hand-heading>b { font-size:9px; }
+.arena[data-hand-expanded=true] .hand-type { font-size:8px; }
+.arena[data-hand-expanded=true] .hand-edition { font-size:6px; }
+.arena .hand-card.dragging { opacity:.35; }
+.arena .drop-zone { outline:2px dashed #ffe6a6; outline-offset:-3px; background-color:#3a3540; }
+.arena .drop-hover { outline:3px solid #b9ffe5; background-color:#214438; box-shadow:inset 0 0 24px #b9ffe533; }
+.arena .combat-field.drop-zone::after { content:'DROP TO PLAY'; position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; color:#fff4c7; font-size:11px; font-weight:900; text-shadow:0 2px 4px #000; background:#07132366; border-radius:8px; }
+.arena .combat-field { position:relative; }
+.arena #battle-prompt { color:#d7e5f5; font-size:11px; line-height:1.35; margin:0 0 6px; min-height:15px; }
+.arena #battle-actions { gap:6px; }.arena #battle-actions .m-btn { min-height:44px; min-width:80px; padding:8px; font-size:12px; }
+.arena .tutorial-banner,.arena .sector-rule { margin:4px 0 7px; padding:7px 9px; font-size:11px; }
+.arena-drag-layer,.arena-impact-layer { position:fixed; inset:0; z-index:90; pointer-events:none; overflow:hidden; }
+.arena-drag-layer .drag-card { position:absolute; transform:rotate(-5deg); box-shadow:0 12px 35px #000b; opacity:1; margin:0; }
+.arena-drag-layer .valid-drop { transform:rotate(0); outline:3px solid #b9ffe5; }
+.drag-instruction { position:absolute; top:max(8px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:max-content; max-width:92vw; border:1px solid #93dacf; border-radius:8px; padding:9px 12px; background:#071727; color:#efffff; text-align:center; font-size:12px; }
+.attack-ghost { position:absolute; pointer-events:none; z-index:1; margin:0; box-shadow:0 0 25px #9af5ed99; overflow:hidden; border-radius:8px; }
+.attack-ghost .combat-art { height:55%; }
+.arena-hit { position:absolute; z-index:3; transform:translate(-50%,-12px); border:1px solid #ffc4a1; background:#211423f2; color:#ffe5bd; font-size:15px; font-weight:900; padding:6px 9px; border-radius:6px; text-align:center; max-width:180px; text-shadow:0 1px 2px #000; }
+.arena-hit.healing { color:#c8ffdf; border-color:#98efd0; }
+.arena-hit-ring { position:absolute; width:85px; height:85px; border:3px solid #ffe6a9; border-radius:50%; box-shadow:0 0 18px #ffe6a966; }
+@media(max-width:760px) {
+  #battle-root.arena { grid-template-columns:minmax(0,1fr); grid-template-areas:'header' 'board' 'hand' 'dock'; gap:5px; padding:6px; }
+  .arena-board { gap:6px; }
+  .arena .compact-hud { padding:4px 6px; gap:6px; }
+  .arena .compact-hud .core-orb { width:44px; height:44px; }
+  .arena .combat-slot,.arena .combat-empty { height:110px; min-height:110px; }
+  .arena .combat-slot>strong { font-size:9px; }.arena .combat-numbers { font-size:11px; }
+  .arena .combat-status { font-size:8px; }.arena .unit-state { font-size:7px; }
+  .arena .combat-art .unit-info { width:44px; }
+  .arena .battle-dock { position:relative; padding:7px 8px; }
+}
+@media(max-height:780px) and (orientation:portrait) {
+  .arena .combat-slot,.arena .combat-empty { height:94px; min-height:94px; }
+  .arena .combat-slot { grid-template-rows:minmax(34px,1fr) auto auto auto; }
+  .arena .hud-main>span { font-size:8px; }
+  .arena .resources { font-size:14px; }
+  .arena .readiness { display:none; }
+  .arena .mobile-hand { padding-block:4px; }
+}
+@media(max-height:500px) and (orientation:landscape) {
+  .in-battle #topbar { min-height:44px; padding-block:env(safe-area-inset-top) 0; }
+  #battle-root.arena { grid-template-columns:minmax(0,1fr) minmax(225px,.58fr); grid-template-areas:'header header' 'board hand' 'board dock'; gap:4px 12px; padding:5px 8px; }
+  .arena-board { gap:4px; }.arena .compact-hud { padding:2px 6px; }
+  .arena .compact-hud .core-orb { width:44px; height:44px; min-height:44px; }
+  .arena .combat-slot,.arena .combat-empty { height:78px; min-height:78px; }
+  .arena .combat-slot { grid-template-rows:minmax(26px,1fr) auto auto auto; }
+  .arena .combat-slot>strong { font-size:9px; }.arena .combat-numbers { font-size:10px; padding-block:0; }
+  .arena .combat-status { min-height:12px; padding-bottom:1px; }.arena .unit-state { font-size:7px; }
+  .arena .readiness { display:none; }.arena .mobile-hand { padding-block:3px; }
+  .arena .mobile-hand .hand-card { height:144px; }
+  .arena .battle-dock { padding:6px; }.arena #battle-prompt { font-size:10px; }
+  .arena .hud-main>span { font-size:8px; }.arena .hud-main>b { font-size:10px; }
+}
+body.ui-large .arena .combat-slot,body.ui-large .arena .combat-empty { height:145px; min-height:145px; }
+body.ui-large .arena .combat-slot>strong,body.ui-large .arena .combat-status,body.ui-large .arena .unit-state { font-size:12px; }
+body.ui-large .arena #battle-prompt,body.ui-large .arena #battle-actions .m-btn { font-size:15px; }
+body.ui-large .arena .hud-main>b { font-size:14px; }body.ui-large .arena .hud-main>span { font-size:11px; }
+body.ui-large .arena .mobile-hand .hand-card { width:112px; flex-basis:112px; height:202px; }
+body.ui-large .arena .hand-heading>b { font-size:11px; }body.ui-large .arena .hand-type { font-size:9px; }
+body.ui-large .arena .hand-edition { font-size:7px; }body.ui-large .arena .readiness { display:flex; font-size:12px; }
+body.ui-large .arena .compact-hud { padding:6px; }
+@media(prefers-reduced-motion:reduce) { .arena .hand-card:focus-visible { transform:none; } }
+
+
+/* framed field cards: slots size to the card, card capped so the board stays usable */
+.arena .combat-slot{display:block;height:auto;min-height:0}
+.arena .combat-slot .sfcard{width:min(100%,112px);margin:0 auto}
+.arena .combat-empty{height:auto;min-height:0;aspect-ratio:910/1501;width:min(100%,112px);justify-self:center}
+body.ui-large .arena .combat-slot,body.ui-large .arena .combat-empty{height:auto;min-height:0}
+@media(min-width:601px){.arena .combat-slot .sfcard{width:128px}.arena .combat-empty{width:128px}}
+
+/* field fit v13: compact field cards; board scrolls internally, never over the HUD */
+/* The board never scrolls: its content is height-budgeted by the fit grid,
+   and its ::before backdrop bleeds 6x4px past the box BY DESIGN — under
+   overflow:auto that bleed became scrollable overflow and drew real
+   scrollbars (the 1363x936 report). overflow:clip + a 6px clip margin keeps
+   the bleed painted, with no scrollbars and no scrolling, ever. */
+.arena-board{overflow:clip;overflow-clip-margin:6px;min-height:0}
+.arena .combat-slot .sfcard{width:min(100%,88px)}
+.arena .combat-empty{width:min(100%,88px)}
+body.ui-large .arena .combat-slot .sfcard{width:104px}
+body.ui-large .arena .combat-empty{width:104px}
+@media(min-width:601px){.arena .combat-slot .sfcard{width:104px}.arena .combat-empty{width:104px}}
+.arena .combat-slot .unit-info{width:30px;height:30px;min-height:30px;font-size:14px}
+
+/* ===== BATTLEFIELD v14: vista backdrop, etched pads, living orbs ===== */
+.arena-board{position:relative;isolation:isolate}
+.arena-board::before{content:"";position:absolute;inset:-4px -6px;background:linear-gradient(180deg,rgba(5,4,16,.50),rgba(5,4,16,.26) 42%,rgba(5,4,16,.74)),url(../arena.webp) center 38%/cover;border-radius:16px;z-index:-1;box-shadow:inset 0 0 64px rgba(0,0,0,.55)}
+.arena .battle-hud,.arena .compact-hud{background:linear-gradient(180deg,rgba(15,12,34,.90),rgba(8,6,20,.92));border:1px solid rgba(255,207,94,.15);box-shadow:0 10px 24px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,233,168,.10)}
+.arena .combat-empty{background:radial-gradient(ellipse at 50% 42%,rgba(90,200,255,.10),rgba(10,8,26,.38) 72%);border-color:rgba(140,180,255,.22);box-shadow:inset 0 0 20px rgba(0,0,0,.52)}
+.arena .combat-slot .sfcard{box-shadow:0 12px 24px rgba(0,0,0,.62),0 0 16px rgba(96,190,255,.08)}
+.arena .core-orb{box-shadow:0 0 0 2px rgba(255,207,94,.25),0 0 18px rgba(0,0,0,.5),inset 0 -8px 14px rgba(0,0,0,.35)}
+#battle-root[data-turn="player"] .core-orb.me{animation:orbPulseMe 1.8s ease-in-out infinite}
+#battle-root[data-turn="opponent"] .core-orb.foe{animation:orbPulseFoe 1.8s ease-in-out infinite}
+@keyframes orbPulseMe{0%,100%{box-shadow:0 0 0 2px rgba(80,255,190,.38),0 0 15px rgba(80,255,190,.25),inset 0 -8px 14px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 3px rgba(80,255,190,.65),0 0 28px rgba(80,255,190,.5),inset 0 -8px 14px rgba(0,0,0,.35)}}
+@keyframes orbPulseFoe{0%,100%{box-shadow:0 0 0 2px rgba(255,110,110,.38),0 0 15px rgba(255,110,110,.25),inset 0 -8px 14px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 3px rgba(255,110,110,.65),0 0 28px rgba(255,110,110,.5),inset 0 -8px 14px rgba(0,0,0,.35)}}
+
+/* impact sparks v19 */
+.arena-spark{position:absolute;width:5px;height:5px;border-radius:2px;background:#ffd9a8;box-shadow:0 0 8px rgba(255,170,80,.9),0 0 3px rgba(255,220,180,.9);pointer-events:none;z-index:4}
+
+/* drag-to-attack (v22): field creatures are drag handles; the source dims while its ghost is carried */
+.arena .combat-slot { touch-action:none; }
+/* PC fix (v55): a mouse drag over card art starts a NATIVE image drag that
+   fires pointercancel and kills the game drag (touch has no native drag,
+   which is why this only broke on PC). */
+.arena img, .arena video { -webkit-user-drag:none; user-select:none; -webkit-user-select:none; }
+.arena .combat-slot.dragging { opacity:.35; }
+
+/* ===== BATTLEFIELD FIT v62 (P3): the whole battle lives on screen =====
+   The arena root is capped to the viewport: header, hand and dock are always
+   visible; the board takes the remaining height and the field cards size by
+   HEIGHT (container units) so both fields, both Cores and the commands fit
+   with no page scroll and no internal board scrollbar in an ordinary turn.
+   The live readout pill (HP / state / effective ATK) is sized to be read at
+   a glance — it, not the printed card text, carries the moment-to-moment
+   numbers. */
+body.in-battle #app { height:100dvh; min-height:0; }
+body.in-battle #screen-battle { display:flex; flex-direction:column; flex:1; min-height:0; }
+#battle-root.arena { flex:1; min-height:0; height:100%; grid-template-rows:auto minmax(0,1fr) auto; }
+/* Result state scrolls (v70): the post-match panel — summary grid plus
+   Play Again / Rematch / Edit buttons — is taller than short screens.
+   The battle screen itself never scrolls, so without this the panel's
+   lower half (Battle record included) was clipped and unreachable. */
+#battle-root.result-mode { flex:1; min-height:0; overflow-y:auto; display:block; }
+.arena-board { grid-template-rows:auto minmax(0,1fr) minmax(0,1fr) auto; }
+.arena .combat-field { min-height:0; height:100%; align-items:stretch; }
+.arena .combat-slot { height:100%; min-height:0; container-type:size; }
+.arena .combat-slot .sfcard { width:min(100%, 60.6cqh, 240px); height:auto; margin:0 auto; }
+/* Large-text mode must stay height-driven too: the older fixed 104px width
+   (body.ui-large rule in the v13 block above) out-specifies the FIT rule and
+   silently restored fixed sizing — on short screens the card stayed 171px
+   tall inside a 40px slot. Same formula, later in the cascade. */
+body.ui-large .arena .combat-slot .sfcard { width:min(100%, 60.6cqh, 240px); }
+.arena .combat-empty { height:100%; max-height:100%; width:auto; max-width:100%; }
+@media(max-width:760px) {
+  #battle-root.arena { grid-template-rows:auto minmax(0,1fr) auto auto; }
+  .arena .combat-slot .sfcard { width:min(100%, 60.6cqh, 150px); }
+  body.ui-large .arena .combat-slot .sfcard { width:min(100%, 60.6cqh, 150px); }
+  /* Phone scale (Ryan, v63): the v62 height-fill made field cards balloon
+     on tall phones. Cap the slot and center it in its row — the card (and
+     its glued-on readout pill) stays a compact, readable size. */
+  .arena .combat-slot { max-height:150px; align-self:center; }
+  .arena .combat-empty { max-height:150px; align-self:center; }
+}
+@media(max-height:780px) and (orientation:portrait) {
+  .arena .mobile-hand .hand-card { height:148px; flex-basis:84px; width:84px; }
+}
+/* readable live readouts */
+.arena .combat-state { font-size:12px; padding:4px 11px; letter-spacing:.1em; }
+.arena .hud-main>span { font-size:11px; }
+.arena .resources .signal-value { font-size:13px; }
+.arena .combat-slot .unit-info { width:34px; height:34px; min-height:34px; font-size:16px; background:#0d2b3ad9; border:1px solid #8ab7cf; color:#dff6ff; box-shadow:0 2px 8px #000a; display:inline-flex; align-items:center; justify-content:center; padding:0; }
+
+/* ===== v91 visual sprint: battlefield composition + faction materials =====
+   The board art darkens and softens behind the playable zones so cards and
+   resource indicators win the contrast fight; empty slots become quiet
+   deployment outlines tinted by the controlling side's faction (--fac is
+   set inline on each .combat-field / .compact-hud by renderBattle). */
+.arena .arena-board::before{background:linear-gradient(180deg,rgba(5,4,16,.68),rgba(5,4,16,.46) 42%,rgba(5,4,16,.88)),url(../arena.webp) center 38%/cover;box-shadow:inset 0 0 90px rgba(0,0,0,.72)}
+.arena .combat-field{background:linear-gradient(180deg,color-mix(in srgb,var(--fac,transparent) 9%,transparent),transparent 78%);border-radius:14px}
+.arena .combat-empty{background:color-mix(in srgb,var(--fac,#7fb2ff) 5%,rgba(8,10,24,.22));border:1.5px dashed color-mix(in srgb,var(--fac,#7fb2ff) 42%,transparent);box-shadow:inset 0 0 18px rgba(0,0,0,.35);display:grid;place-items:center}
+.arena .combat-empty span{font-size:9px;font-weight:800;letter-spacing:.3em;color:color-mix(in srgb,var(--fac,#7fb2ff) 75%,#fff);opacity:.5;padding-left:.3em}
+.arena .core-orb{border:2px solid color-mix(in srgb,var(--fac,#8fa3bf) 68%,#ffffff 8%);box-shadow:0 0 14px color-mix(in srgb,var(--fac,transparent) 42%,transparent),inset 0 0 10px rgba(0,0,0,.5)}
+.arena .fac-firewall .core-orb{border-radius:34%}
+.arena .fac-glitch .core-orb{box-shadow:2px 0 10px rgba(255,60,170,.35),-2px 0 10px rgba(60,220,255,.28),inset 0 0 10px rgba(0,0,0,.5)}
+.arena .fac-deep .core-orb{box-shadow:0 0 18px color-mix(in srgb,var(--fac,transparent) 55%,transparent),inset 0 0 14px rgba(0,40,44,.55)}
+.arena .fac-choir .core-orb{border-style:double;border-width:3px}
+/* Battle readability: in the hand, art + name + cost carry the card —
+   collector lines (rarity/faction strip) step aside; ability text clamps. */
+.arena .hand-card .crarity{display:none}
+.arena .hand-card .cab{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}

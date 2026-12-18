@@ -1,0 +1,35 @@
+{
+  "id": "./",
+  "name": "SIGNALFALL Eclipse",
+  "short_name": "Eclipse",
+  "lang": "en",
+  "description": "Build a deck, open relic boxes, and battle for the Core in SIGNALFALL Eclipse.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#040b15",
+  "theme_color": "#070d1e",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/eclipse-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/eclipse-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/eclipse-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
