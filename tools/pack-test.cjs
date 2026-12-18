@@ -59,8 +59,40 @@ for(const [product,key] of [[undefined,'packCount'],['ft','packCountFt'],['rw','
   let k=0;
   const expected=profile.open(before,()=>tapes[selected][k++]/4294967296,product);
   const actual=profile.open(player,items[selected].random,product);
+  assert(actual.every(({n})=>product==="rw"?n>=135:product==="ft"?n>=122&&n<=134:n<=121));
   assert.deepEqual(actual,expected);assert.deepEqual(player,before);
   assert.equal(player[key],499-i);boxes++;
  }
 }
 console.log({boxes,positions:5,sets:3});
+
+// Independent catalog numbers catch bad edition tags as well as cross-set rolls.
+for (const [product,suffix,lo,hi] of [['e1','',0,121],['ft','Ft',122,134],['rw','Rw',135,153]]) {
+ const inventory='packCount'+suffix, seen=new Set(), p=profile.fresh();
+ p[inventory]=10000;
+ const check=pack=>{
+  profile.validatePulls(product,pack);
+  for(const {n} of pack){
+   assert(n>=lo&&n<=hi,product+' leaked '+n);
+   seen.add(n)
+  }
+ };
+ for(let i=0;i<10000;i++)check(profile.open(p,random,product));
+ assert.equal(seen.size,hi-lo+1);
+ for(const god of [true,false])for(const pity of ['first','repeat','off'])for(const roll of [0,.02,.14,.98]){
+  const q=profile.fresh();q[inventory]=1;
+  q.matchesPlayed=1;
+  q['packsOpened'+suffix]=pity==='first'?9:0;
+  if(pity==='repeat'){q['legendaryEver'+suffix]=true;q['packsSinceLegendary'+suffix]=19}
+  let i=0;const pack=profile.open(q,()=>i++===0?(god?0:.6):roll,product);
+  check(pack);assert.equal(!!pack.god,god);
+  if(pity!=='off')assert(pack.some(api.isLegend));
+  assert.equal(q[inventory],0);
+ }
+ const mixed=Array.from({length:6},(_,i)=>({n:i===5?(lo===0?135:1):lo}));
+ assert.throws(()=>profile.validatePulls(product,mixed),/mismatch/);
+ console.log(product,seen.size,'exclusive cards verified');
+}
+const unknown=profile.fresh();unknown.packCount=1;
+assert.throws(()=>profile.open(unknown,random,'bad-set'),/Unknown relic box/);
+assert.equal(unknown.packCount,1);

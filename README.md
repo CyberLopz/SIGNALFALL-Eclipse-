@@ -4,6 +4,10 @@
 
 [Play SIGNALFALL Eclipse](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/)
 
+## Relic box contents
+
+Each of the five seals uses the same exclusive card list for its box. Edition One includes 122 cards (0–121, including both Secret Rares), First Transmission includes 13 (122–134), and The Rewritten includes 19 (135–153). The same limits apply to full art, holo, God Packs, first-match boosts and guaranteed Legendaries. Only a non-secret Legendary resets the guarantee for that product. Existing collections stay intact. Check with `node tools/pack-test.cjs`.
+
 ## Season 01 · The Hollow Sun
 
 Select **Battle Pass** in the lobby or add `?pass` to the game URL. Season 01 runs from December 14, 2026 at 00:00 UTC through January 10, 2027 UTC. Tier 1 opens immediately. Each 100 XP unlocks another tier, up to Tier 10 at 900 XP. **Missions** tracks five automatic bonuses. **Story** unlocks transmissions at tiers 1, 4, 7 and 10.
