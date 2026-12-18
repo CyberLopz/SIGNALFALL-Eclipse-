@@ -1,0 +1,25 @@
+#fracture{position:absolute;left:3%;top:50%;z-index:3;padding:.53em .99em;letter-spacing:.11em;background:linear-gradient(110deg,#3a1235,#120820);border:1px solid #ff9284;box-shadow:0 0 17px #f6405544,inset 3px 0 #ff9561;border-radius:3px;font:clamp(12px,min(2.1dvh,1.48vw),24px) Bar;text-transform:uppercase;color:#ffdbaf}
+#fracture:hover{background:#7c2743}body:has(#action button) #fracture{visibility:hidden}
+.fractRow{display:flex;gap:1em;align-items:center;border-top:1px solid #5db1ff66;padding:.8em 0}
+.fractRow img{width:14%;aspect-ratio:3/4;object-fit:cover;border:1px solid #dbad70;border-radius:4px}
+.fractRow div{flex:1}.fractRow small{color:#cfabc2}.fractRow b,.fractRow strong{color:#ffce94}.fractRow strong{max-width:25%}
+[data-alert]:after{content:attr(data-alert);color:#ffd18c;position:absolute;top:102%;font:.98em Bar;text-transform:uppercase;letter-spacing:.13em;background:#170c16eb;padding:.05em .65em}
+[data-alert=Critical]:after{color:white;background:#a30a28}
+#surge{position:fixed;inset:0;background:#010311ef;display:grid;place-items:center;z-index:94;isolation:isolate;overflow:hidden;animation:fadeSeal var(--span) both;color:white;text-align:center}
+#surge>*{position:absolute;pointer-events:none}
+#surge .aura{inset:-15%;background:radial-gradient(ellipse,transparent 20%,#000112 62%),var(--scene) center/cover;filter:blur(12px);opacity:.72}
+#surge video{height:105%;max-width:100%;object-fit:cover;mask-image:radial-gradient(ellipse,#000 42%,transparent 71%)}
+#surge .lens,#surge .rune{width:min(95vw,84dvh);aspect-ratio:1;border-radius:100%;border:1px solid var(--tint);box-shadow:0 0 5vmin var(--tint),inset 0 0 5vmin var(--tint);animation:orbitSeal var(--span) ease-out both}
+#surge .lens{scale:1.33;animation-direction:reverse}
+#surge svg{width:100%;fill:none;stroke:var(--tint);stroke-width:.48;stroke-dasharray:1;filter:drop-shadow(0 0 5px var(--tint));animation:traceSeal var(--span) both}
+#surge i{width:min(44vw,38dvh);aspect-ratio:3/4;background:var(--scene) center/cover;border:3px solid white;top:16%}
+#surge em{width:12px;height:2px;background:white;box-shadow:0 0 7px 2px var(--tint)}
+#surge .nameplate{width:100%;bottom:10%;padding:3dvh 2vw;z-index:2;background:linear-gradient(transparent,#020415dd 36%,#020415c9 80%,transparent);text-shadow:0 3px 12px #000;animation:slash .32s}
+#surge .nameplate b{display:block;font:min(9vw,8.3dvh) Bar;letter-spacing:.04em;line-height:1.08;margin:.12em auto}
+#surge small{letter-spacing:.28em;text-transform:uppercase;color:var(--tint);font:clamp(12px,1.9dvh,25px) Space}
+#surge span{font:clamp(15px,2.6dvh,25px) Space}
+#surge button{pointer-events:auto;bottom:3%;right:3%;z-index:3}
+@keyframes traceSeal{0%{stroke-dashoffset:1}38%{stroke-dashoffset:0;opacity:.85}60%,100%{opacity:.25}}
+@keyframes orbitSeal{0%{transform:rotate(-40deg) scale(.32)}42%{transform:scale(1)}85%{transform:scale(1.05)}100%{transform:scale(1.9);opacity:0}}
+@keyframes fadeSeal{0%,100%{opacity:0}9%,89%{opacity:1}}
+@media(max-aspect-ratio:4/5){#fracture{top:49%;left:2%;font-size:3vw}.fractRow{flex-wrap:wrap}.fractRow button{width:100%}.fractRow img{width:21%}[data-alert]:after{font-size:.82em}}
