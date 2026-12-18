@@ -9,7 +9,8 @@ const Archive=(()=>{
   if(storeKey===key())return;
   storeKey=key();data=null;
   try{data=JSON.parse(localStorage.getItem(storeKey))}catch{}
-  data||={xp:{},pins:[null,null,null],alt:{},theme:0,clears:0}
+  data||={xp:{},pins:[null,null,null],alt:{},theme:0,clears:0};
+  Object.assign(data,Resonance.backup(data,all))
  }
  function save(){
   try{localStorage.setItem(storeKey,JSON.stringify(data));failed=false}catch{failed=true}
@@ -24,7 +25,7 @@ const Archive=(()=>{
   const print=preferredPrint(n);
   if(data.xp[n]>=5&&data.alt[n]&&altSource(def(n)))return 'fa';
   if(print==='fa'&&data.alt[n]===false)return 'holo';
-  return data.xp[n]>=5&&print==='std'?'holo':print
+  return Math.abs(equipped(n))===2&&print==='std'?'holo':print
  }
  function close(){voice?.pause();dlg.close()}
  dlg.oncancel=()=>voice?.pause();
@@ -38,7 +39,7 @@ const Archive=(()=>{
  function tile(n,cmd,tag='',vault=false){
   const d=def(n),have=!vault||ownedCount(n),print=vault?finish(n):'std';
   const src=print==='fa'&&altSource(d)||art(n);
-  return '<button data-ac="'+cmd+'" class="acCard '+(print!=='std'?'gloss ':'')+(have?'':'missing')+'" style="--metal:var(--r'+d.r+')" aria-label="'+esc(d.name)+'"><img draggable="false" src="'+src+'" alt=""><span class="acCost">'+d.cost+'</span><b>'+esc(d.name)+'</b><small>'+(tag||(have?kind[d.t]+(d.t==='C'?' · '+d.atk+' / '+d.hp:''):'Locked'))+'</small></button>'
+  return '<button data-ac="'+cmd+'" class="acCard '+(print!=='std'?'gloss ':'')+(have?'':'missing')+'" style="--metal:var(--r'+d.r+')" aria-label="'+esc(d.name)+'"><img draggable="false" src="'+src+'" alt="">'+(vault?Resonance.frame(n,equipped(n)):'')+'<span class="acCost">'+d.cost+'</span><b>'+esc(d.name)+'</b><small>'+(tag||(have?kind[d.t]+(d.t==='C'?' · '+d.atk+' / '+d.hp:''):'Locked'))+'</small></button>'
  }
  let page=0,filter='Owned',slot=-1,section='binder',touchX;
  const filters=['Owned','All','Legendary','Relics','Full art','Mastered'];
@@ -50,14 +51,14 @@ const Archive=(()=>{
   page=Math.min(pages-1,Math.max(0,page));
   const leaf=(a,side)=>'<div class="acLeaf '+side+'">'+Array.from({length:4},(_,j)=>{
    const d=a[j];
-   return d?tile(d.n,'detail:'+d.n,ownedCount(d.n)?(data.xp[d.n]>=5?'✦ Mastered':RAR_NAME[d.r]+' · ×'+ownedCount(d.n)):'',true):'<div class="emptyPocket">◇</div>'
+   return d?tile(d.n,'detail:'+d.n,ownedCount(d.n)?(data.xp[d.n]?'✦ '+plays(data.xp[d.n]):RAR_NAME[d.r]+' · ×'+ownedCount(d.n)):'',true):'<div class="emptyPocket">◇</div>'
   }).join('')+'</div>';
   const spread=(p,which)=>leaf(cards.slice(p*perPage+which*4,p*perPage+which*4+4),which?'right':'left');
   view('binder','Collector’s Vault',all.filter(d=>ownedCount(d.n)).length+' / '+all.length+' collected',
    '<div class="filters">'+filters.map((s,i)=>btn('filter:'+i,s,s===filter?'chosen':'')).join('')+'</div>'+
    '<div class="spread">'+spread(page,0)+(perPage===8?spread(page,1):'')+'<div class="spine"></div></div>'+
    '<div class="acFoot">'+btn('prev','‹ Prev','',!page)+'<span>'+(cards.length?'Spread '+(page+1)+' / '+pages:'No cards here yet')+'</span>'+btn('next','Next ›','',page>=pages-1)+'</div>'+
-   '<p class="acNote">'+(slot>=0?'Select an owned card to place in showcase slot '+(slot+1)+'.':'Play an owned card five times in non-draft Eclipse battles to unlock its mastery foil.')+'</p>',btn('show','Showcase','lit'));
+   '<p class="acNote">'+(slot>=0?'Select an owned card to place in showcase slot '+(slot+1)+'.':'Every play brings an owned card closer to its next finish. Open Core Resonance to upgrade.')+'</p>',btn('forge','Core resonance','lit')+btn('show','Showcase'));
   if(!dir||reduced())return;
   if(phone.matches)return find('.acLeaf').animate([{transform:'perspective(800px) rotateY('+dir*68+'deg)',opacity:.2},{transform:'none',opacity:1}],300);
   const holder=find('.spread');
@@ -72,8 +73,8 @@ const Archive=(()=>{
  }
  function detail(n){
   const d=def(n),have=ownedCount(n),xp=data.xp[n]||0,alt=altSource(d),canAlt=have&&alt&&(ownedCount(n,'fa')||xp>=5),useAlt=finish(n)==='fa',pinned=data.pins.indexOf(n);
-  view('displayCase','Card study',d.f+' / '+RAR_NAME[d.r],'<div class="study"><div class="stand">'+tile(n,'turn',useAlt?'Alternate art':xp>=5?'Mastery foil':RAR_NAME[d.r],true)+'</div><div><small>'+kind[d.t]+' · '+d.cost+' Bandwidth'+(d.t==='C'?' · '+d.atk+' ATK / '+d.hp+' HP':'')+'</small><h3>'+esc(d.name)+'</h3><p>'+esc(d.ab||d.an||'')+'</p>'+(d.t==='R'?'<p><strong>Fracture</strong> · '+SFEngine.fractureText(n)+'</p>':'')+
-   (have?'<small>'+have+' owned · '+xp+(xp===1?' play':' plays')+' · '+(xp>=5?'Mastered':'Mastery '+xp+'/5')+'</small><progress max="5" value="'+Math.min(5,xp)+'"></progress>':'<p>Uncollected</p>')+
+  view('displayCase','Card study',d.f+' / '+RAR_NAME[d.r],'<div class="study"><div class="stand">'+tile(n,'turn',useAlt?'Alternate art':equipped(n)?Resonance.title(equipped(n)):RAR_NAME[d.r],true)+'</div><div><small>'+kind[d.t]+' · '+d.cost+' Bandwidth'+(d.t==='C'?' · '+d.atk+' ATK / '+d.hp+' HP':'')+'</small><h3>'+esc(d.name)+'</h3><p>'+esc(d.ab||d.an||'')+'</p>'+(d.t==='R'?'<p><strong>Fracture</strong> · '+SFEngine.fractureText(n)+'</p>':'')+
+   (have?'<small>'+have+' owned · '+xp+(xp===1?' play':' plays')+' · '+Resonance.title(equipped(n))+'</small>':'<p>Uncollected</p>')+btn('tune:'+n,'Core resonance','lit')+
    '<div class="filters">'+(have?(slot>=0?btn('pin:'+n,'Place in slot '+(slot+1),'lit'):pinned>=0?btn('unpin:'+pinned,'Remove from showcase'):btn('pin:'+n,'Showcase','lit')):'')+
    (alt?btn('alt:'+n,canAlt?(useAlt?'Original art':'Alternate art'):'Full art · Master to unlock','',!canAlt):'')+(d.r==='L'?btn('voice:'+n,'Play voice','',S.settings.mute):'')+'</div></div></div>',
    btn(section==='show'?'show':'back','‹ Back'));
@@ -111,6 +112,67 @@ const Archive=(()=>{
   if(data.run.result==='Champion')data.clears++;
   save()
  }
+ // The preview has its own inventory and never writes to the Vault.
+ let forging,preview=false,previewData,shown=0,fromStudy=false;
+ const source=()=>preview?previewData:data;
+ const plays=x=>x+(x===1?' play':' plays');
+ const resonance=n=>{load();return Resonance.state(data,n)};
+ const equipped=n=>ownedCount(n)?resonance(n).equipped:0;
+ function forge(n,trial=false,back=false){
+  load();voice?.pause();
+  preview=trial;fromStudy=back;
+  if(preview)previewData={xp:{},resonance:{}};
+  const candidates=all.filter(d=>ownedCount(d.n)).sort((a,b)=>resonance(b.n).xp-resonance(a.n).xp);
+  forging=def(n)?.n??candidates[0]?.n??13;
+  chooseCard(forging)
+ }
+ function chooseCard(n){
+  forging=n;
+  if(preview&&previewData.xp[n]==null)previewData.xp[n]=50;
+  const {level,equipped}=Resonance.state(source(),n);
+  shown=preview?(previewData.resonance[n]??-5):Math.abs(equipped)===level?equipped:level;
+  forgeView()
+ }
+ function forgeView(pulse=false){
+  const n=forging,d=def(n),s=Resonance.state(source(),n),r=Math.abs(shown);
+  const [min,title,desc]=Resonance.phases[r],have=preview||ownedCount(n)>0,locked=!have||r>s.level;
+  const solar=shown>0,active=s.equipped===shown;
+  const choices=all.slice().sort((a,b)=>Number(!!ownedCount(b.n))-Number(!!ownedCount(a.n))||resonance(b.n).xp-resonance(a.n).xp||a.name.localeCompare(b.name));
+  const picker='<select aria-label="Choose a card" id="rsPick">'+choices.map(c=>'<option value="'+c.n+'" '+(c.n===n?'selected':'')+'>'+esc(c.name)+(preview?'':ownedCount(c.n)?' · '+plays(resonance(c.n).xp):' · Unowned')+'</option>').join('')+'</select>';
+  const track=Resonance.phases.map(([goal,name],i)=>'<button data-ac="phase:'+i+'" aria-pressed="'+(r===i)+'" class="'+(i<=s.level&&have?'earned':'')+'" aria-label="'+name+', '+plays(goal)+(s.level<i?', locked':'')+'"><i></i><b>'+goal+'</b></button>').join('');
+  const grade=preview?'Preview only · No saves':!have?'Unowned':plays(s.xp);
+  const action=locked?have?(min-s.xp)+' more '+(min-s.xp===1?'play':'plays')+' needed':'Collect this card first':active?(preview?'Preview applied':'Equipped'):preview?'Try this finish':r>Math.abs(s.equipped)?'Upgrade card':'Equip finish';
+  const artPath=!preview&&finish(n)==='fa'&&altSource(d)||art(n);
+  const panel='<div class="rsBench '+(shown<0?'isMoon':r>=3?'isSun':'')+(pulse?' rsForged':'')+'">'+
+   '<div class="rsAltar"><div class="rsDial"></div><div class="rsRays"></div><div class="rsHero acCard" style="--metal:var(--aura)"><img src="'+artPath+'" alt="'+esc(d.name)+'">'+Resonance.frame(n,shown)+'<b>'+esc(d.name)+'</b><small>'+esc(d.f)+' &nbsp; / &nbsp; '+kind[d.t]+'</small></div></div>'+
+   '<section class="rsControls"><div class="rsMeta"><small>'+grade+'</small><span>'+(preview?'All phases open':s.next!=null?'Next at '+s.next+' plays':'Max resonance')+'</span></div>'+picker+
+   '<div class="rsTrack" role="group" aria-label="Preview by play count" style="--progress:'+(have?s.level*20:0)+'%">'+track+'</div>'+
+   '<div class="rsStatus" aria-live="polite"><small>Phase 0'+r+(locked?' &nbsp; / &nbsp; Locked preview':active?' &nbsp; / &nbsp; Equipped':' &nbsp; / &nbsp; Available')+'</small><h3>'+title+'</h3><p>'+desc+'</p></div>'+
+   (r>=3?'<div class="rsTone">'+btn('solar','☀ &nbsp; Solar',solar?'chosen':'')+btn('lunar','☾ &nbsp; Lunar',!solar?'chosen':'')+'</div>':'')+
+   '<button class="rsApply" data-ac="attune" '+(locked||active?'disabled':'')+'>'+action+'</button>'+
+   '<div class="rsHelp">'+(preview?'Try any card here. Your collection and play counts stay unchanged.':'Play owned cards in Quick Battle, campaign, trials, Gauntlet or Free Play. All copies share progress. Upgrades are cosmetic.')+'</div></section></div>';
+  view('forge','Core resonance',preview?'Simulation':'Collector’s Vault',panel,
+   btn(preview?'real':fromStudy?'study':'binder',preview?'My cards':fromStudy?'‹ Card study':'‹ Vault'));
+  const hero=find('.rsHero');
+  hero.style.setProperty('--nameSize',Math.min(10,146/d.name.length)+'cqw');
+  if(pulse){
+   playClip(shown<0?'resonance-lunar':'resonance-solar');
+   if(S.settings.haptics)navigator.vibrate?.([20,35,45]);
+  }
+ }
+ function attune(){
+  if(!preview&&!ownedCount(forging))return;
+  if(!Resonance.equip(source(),forging,shown))return;
+  if(!preview){
+   save();
+   if(currentScreen==='profile')renderProfile();
+   if(currentScreen==='collection')renderCollection();
+  }
+  forgeView(true)
+ }
+ dlg.addEventListener('change',e=>{
+  if(e.target.id==='rsPick'&&def(+e.target.value))chooseCard(+e.target.value)
+ });
  function playClip(name){
   voice?.pause();if(S.settings.mute)return;
   voice=new Audio('../audio/'+name+'.mp3');voice.volume=S.settings.sfx/100;voice.play().catch(()=>{})
@@ -120,6 +182,14 @@ const Archive=(()=>{
   const [op,id]=action.split(':'),n=+id,r=data.run;
   switch(op){
    case 'close':return close();
+   case 'forge':return forge();
+   case 'real':return forge(ownedCount(forging)?forging:undefined);
+   case 'tune':return forge(n,false,true);
+   case 'study':return detail(forging);
+   case 'phase':shown=n>=3&&shown<0?-n:n;return forgeView();
+   case 'solar':shown=Math.abs(shown);return forgeView();
+   case 'lunar':shown=-Math.abs(shown);return forgeView();
+   case 'attune':return attune();
    case 'prev':case 'next':{const d=op==='prev'?-1:1;page+=d;sfx('draw');return vault(d)}
    case 'filter':filter=filters[n];page=0;return vault();
    case 'back':return vault();
@@ -172,8 +242,16 @@ const Archive=(()=>{
  dlg.ontouchend=e=>{if(touchX!=null){const dx=e.changedTouches[0].clientX-touchX;if(Math.abs(dx)>64)find('[data-ac='+(dx>0?'prev':'next')+']')?.click();touchX=null}};
  phone.addEventListener('change',e=>{if(dlg.open&&dlg.classList.contains('binder')){page=e.matches?page*2:Math.floor(page/2);vault()}});
  $('#m-draft').onclick=draft;
- $('#m-vault').onclick=()=>{slot=-1;vault()};
- return {draft,finish,stage(){load();return (data.run?.wins||0)+1},match,saveMatch,play(n){
-  load();if(ownedCount(n)){data.xp[n]=(data.xp[n]||0)+1;save()}
+ $('#m-vault').onclick=()=>{slot=-1;$('#m-vault').classList.remove('resonance-ready');vault()};
+ $('#open-resonance').onclick=()=>forge();
+ return {draft,finish,forge,equipped,resonance,
+  backup(){load();return Resonance.backup(data,all)},
+  restore(raw){load();Object.assign(data,Resonance.backup(raw,all));save()},
+  stage(){load();return (data.run?.wins||0)+1},match,saveMatch,play(n){
+  load();if(def(n)&&ownedCount(n)){
+   const progress=Resonance.play(data,n);save();
+   if(progress.unlocked)$('#m-vault').classList.add('resonance-ready');
+   return progress
+  }
  }}
 })();

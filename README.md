@@ -4,6 +4,24 @@
 
 [Play SIGNALFALL Eclipse](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/)
 
+## Core Resonance
+
+[Try the upgrade simulator](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/?resonance=preview) or [open your own cards](https://cyberlopz.github.io/SIGNALLFALL-Eclipse-/?resonance). The simulator gives every card a temporary 50 plays. Choose a card, select a milestone and try Solar or Lunar. Close it to discard the preview.
+
+In Collection or Collector’s Vault, open **Core Resonance**. Each successful play of an owned card counts once in Quick Battle, campaign, trials, Gauntlet and Free Play. All copies share one count. AI plays, attacks, Fracture, friend duels, Draft, Academy, tutorials and arena previews give no progress. Choose **Most played** in Collection to find favorites.
+
+| Plays | Unlock |
+| ---: | --- |
+| 1 | Ignition lights up the card’s circuit. |
+| 5 | Phase foil preserves the previous Vault mastery reward. |
+| 12 | Corona opens Solar and Lunar tuning. |
+| 25 | Orbit draws a unique constellation for each card. |
+| 50 | Total Eclipse adds a pulsing eclipse and illuminated edges. |
+
+Pick **Upgrade card** to apply an earned finish. Switching finishes is free. **Original** removes the frame. Combat rules, stats and rarity stay the same. Friends see the equipped styles in your duel deck. Play counts stay on your device and in exported backups. Use the same browser and profile to continue a local save.
+
+Run `node tools/resonance-test.cjs` for the unlocks, preview isolation, migration and duel styling. `python tools/resonance-audio.py` rebuilds both stereo upgrade cues with NumPy and FFmpeg.
+
 ## Battle and collection checks
 
 On a first Quick Battle each starter opens with an early Signal source and a creature with Overclock. The cards come from the regular 20-card deck. A returning player keeps their collection and gets any missing cards from starters they already claimed. Existing saved battles keep their hands. Both players should refresh before starting a friend duel so the rules versions match.
@@ -140,7 +158,7 @@ Drag to deploy or attack. When the rival has no defenders, drag a ready creature
 
 In the local Eclipse arena, each pilot can shatter one equipped relic per match. The pilot loses that relic's passive effect. The Fracture panel describes the effect and any unmet conditions. Low Core HP drives visual and audio layers at 20, 10 and 5 HP. Legendary entrances and finishers use the existing cinema and reduced motion settings.
 
-The Collector's Vault stores display choices, mastery counts, crowns and the current draft in browser storage alongside the profile. These are local to the device and separate from career backup files. Five plays of an owned card outside Draft unlock a cosmetic foil. Five cards with alternate artwork also support switching the art. Draft cards expire at the end of a run. Scripted Academy exercises and friend matches retain the standard rules.
+The Collector's Vault stores display choices, mastery counts, crowns and the current draft in browser storage alongside the profile. Career backups include play counts, Resonance finishes and alternate art choices. Showcase pins, crowns and draft runs stay on the device. Five plays of an owned card outside Draft unlock a cosmetic foil. Five cards with alternate artwork also support switching the art. Draft cards expire at the end of a run. Scripted Academy exercises and friend matches retain the standard rules.
 
 Run `node tools/fracture-test.cjs` for Fracture, draft persistence, deck and media checks. `python -B tools/legends.py` reuses the Sable and Griever masters and regenerates the rest of the synthetic voice bank, danger layers and cinematic cues with NumPy, SciPy and a Flite-enabled FFmpeg.
 

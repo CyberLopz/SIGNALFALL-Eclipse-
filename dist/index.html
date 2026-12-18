@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="eclipse.css">
 <link rel="stylesheet" href="foil.css">
 <link rel="stylesheet" href="relic.css">
-<link rel="stylesheet" href="archive.css">
+<link rel="stylesheet" href="archive.css"><link rel="stylesheet" href="../resonance.css"><link rel="stylesheet" href="forge.css">
 <link rel="stylesheet" href="learn.css">
 <link rel="stylesheet" href="../verdict.css">
 </head>
@@ -182,7 +182,7 @@
 
   <!-- COLLECTION -->
   <section id="screen-collection" class="screen hidden">
-    <h2 class="scr-title">COLLECTION</h2>
+    <div class="rsTitle"><h2 class="scr-title">Collection</h2><button id="open-resonance">Core resonance</button></div>
     <div class="col-tools">
       <input id="col-search" type="search" placeholder="Search name, ability or faction…" aria-label="Search collection">
       <div class="col-filters" id="col-filters">
@@ -191,7 +191,7 @@
         <button data-f="DEEP" class="cf">Deep</button><button data-f="CHOIR" class="cf">Choir</button>
         <button data-f="SYSTEM" class="cf">System</button><button data-f="REWRITTEN" class="cf">Rewritten</button><button data-f="L" class="cf">Legendary</button><button data-f="FT" class="cf">First Transmission</button><button data-f="RW" class="cf">The Rewritten</button>
       </div>
-      <label class="sort-control">Sort cards<select id="col-sort"><option value="number">Set number</option><option value="cost">Bandwidth cost</option><option value="name">Card name</option><option value="rarity">Rarity</option></select></label>
+      <label class="sort-control">Sort cards<select id="col-sort"><option value="number">Set number</option><option value="plays">Most played</option><option value="cost">Bandwidth cost</option><option value="name">Card name</option><option value="rarity">Rarity</option></select></label>
       <p class="col-progress" id="col-progress" role="status"></p>
     </div>
     <div id="col-grid" class="col-grid"></div>
@@ -258,7 +258,7 @@
       <div id="inspect-meta"></div><p id="inspect-rules"></p><div id="inspect-keywords"></div><label>Battle print<select id="inspect-print"></select></label>
       <div class="inspect-btns">
         <button class="mini-btn" id="btn-craft">Craft</button>
-        <button class="mini-btn primary" id="inspect-play" hidden>PLAY CARD</button><button id="inspect-use" hidden>USE</button><button class="mini-btn ghost" id="inspect-close" data-close-inspect>Close</button>
+        <button class="mini-btn" id="inspect-resonance">Core resonance</button><button class="mini-btn primary" id="inspect-play" hidden>PLAY CARD</button><button id="inspect-use" hidden>USE</button><button class="mini-btn ghost" id="inspect-close" data-close-inspect>Close</button>
       </div>
       <p class="inspect-note" id="inspect-note"></p>
     </div>
@@ -389,7 +389,7 @@
 <canvas id="fx" aria-hidden="true"></canvas><script src="../effects.js"></script>
 <script src="../engine.js"></script>
 <script src="deckcode.js"></script>
-<script src="profile.js"></script><script src="../friends.js"></script>
+<script src="../resonance.js"></script><script src="profile.js"></script><script src="../friends.js"></script>
 <script src="cinematics.js"></script>
 <script src="battle-fx.js"></script>
 <script src="ui.js"></script>

@@ -769,7 +769,7 @@ function cardFace(def, opts = {}) {
       : `COST <b>${def.cost}</b> \u2022 ${typeWord}`;
   return `<div class="${["sfcard", "r" + def.r, "fac-" + def.f, def.secret ? "rSR" : "", v === "holo" ? "holo" : "", v === "fa" ? "fa" : "", fitClassFor(def), def.name.length >= 18 ? "longname" : "", opts.notowned ? "notowned" : "", opts.cls || ""].filter(Boolean).join(" ")}"
       style="--fac:var(--f${def.f})" data-num="${def.n}">
-    <img class="frameimg" src="frame-gold.png" alt="">
+    ${Resonance.frame(def.n,opts.resonance)}<img class="frameimg" src="frame-gold.png" alt="">
     <div class="chead"><span class="cname">${esc(def.name)}</span></div>
     <div class="crarity"><i>\u25c6</i>${RAR_NAME[def.r].toUpperCase()} \u2022 ${def.f}${def.secret ? " \u2022 \u2605 SECRET" : ""}</div>
     <div class="cart">${artHTML(def, opts)}${flag}${status}${opts.count != null ? `<span class="own-count">\u00d7${opts.count}</span>` : ""}<div class="dmgflash"></div></div>
@@ -1019,11 +1019,11 @@ function renderCollection() {
     return true;
   });
   const order = $("#col-sort").value, rank = { C:0,U:1,R:2,L:3,SR:4 };
-  list.sort((a,b) => order === "cost" ? a.cost-b.cost || a.n-b.n : order === "name" ? a.name.localeCompare(b.name) : order === "rarity" ? rank[b.r]-rank[a.r] || a.n-b.n : a.n-b.n);
+  list.sort((a,b) => order === "plays" ? Archive.resonance(b.n).xp-Archive.resonance(a.n).xp || a.n-b.n : order === "cost" ? a.cost-b.cost || a.n-b.n : order === "name" ? a.name.localeCompare(b.name) : order === "rarity" ? rank[b.r]-rank[a.r] || a.n-b.n : a.n-b.n);
   grid.innerHTML = list.length ? list.map((c) => {
     const total = ownedCount(c.n);
-    const variant = preferredPrint(c.n);
-    return `<button class="collection-card" data-inspect="${c.n}" aria-label="Inspect ${esc(c.name)}, ${total} owned">${cardFace(c,{variant,still:true,count:total || null,notowned:!total})}</button>`;
+    const variant = Archive.finish(c.n);
+    return `<button class="collection-card" data-inspect="${c.n}" aria-label="Inspect ${esc(c.name)}, ${total} owned">${cardFace(c,{variant,resonance:Archive.equipped(c.n),still:true,count:total || null,notowned:!total})}</button>`;
   }).join("") : '<div class="empty-state"><b>No cards match this search.</b><p>Try an ability, faction or card name.</p><button class="mini-btn" id="col-reset">Clear search and filters</button></div>';
   const ownedN = PROFILE.distinctOwned(S), faN = catalog.filter((c)=>ownedCount(c.n,"fa")>0).length, ftN = SF_CARDS.filter((c)=>c.ed==="FT" && ownedCount(c.n)>0).length, rwN = SF_CARDS.filter((c)=>c.ed==="RW" && ownedCount(c.n)>0).length;
   $("#col-progress").textContent = `${list.length} results · Collection ${ownedN} / ${catalog.length} · First Transmission ${ftN} / ${SF_CARDS.filter((c) => c.ed === "FT").length} · The Rewritten ${rwN} / ${SF_CARDS.filter((c) => c.ed === "RW").length} · Full Art ${faN} · Secret Rare ${(ownedCount(0) ? 1 : 0) + (ownedCount(121) ? 1 : 0)} / 2`;
@@ -1040,7 +1040,10 @@ function openInspect(num, anchorEl) {
   const def = num === 0 ? SF_SECRET : CARD[num];
   const box = $("#inspect-card");
   const variant = preferredPrint(num);
-  box.innerHTML = cardFace(def, { variant });
+  box.innerHTML = cardFace(def, { variant:Archive.finish(num),resonance:Archive.equipped(num) });
+  const stats=Archive.resonance(num);
+  $("#inspect-resonance").textContent="Core resonance · "+stats.xp+(stats.xp===1?" play":" plays");
+  $("#inspect-resonance").onclick=()=>{$("#inspect-close").click();Archive.forge(num)};
   kickVideos();
   const card = box.querySelector(".sfcard");
   // tilt
@@ -2974,7 +2977,8 @@ function p2pFail(msg) {
 }
 function myDuelStyle(cards) {
   const prints=Object.fromEntries([...new Set(cards)].map(n=>[n,Archive.finish(n)]));
-  return Friends.style({...identityOf(),prints},cards,S);
+  const resonance=Object.fromEntries([...new Set(cards)].map(n=>[n,Archive.equipped(n)]));
+  return Friends.style({...identityOf(),prints,resonance},cards,S);
 }
 function p2pPanelHTML() {
   return `<div class="panel p2p-panel"><h3>LIVE FRIEND DUEL \u2014 NO ACCOUNT NEEDED</h3>
@@ -3384,6 +3388,7 @@ function exportSave() {
             version: 2,
             exportedAt: new Date().toISOString(),
             profile: S,
+            resonance: Archive.backup(),
             deckStats,
           },
           null,
@@ -3486,6 +3491,7 @@ $("#save-import").onchange = async (e) => {
     SFCinematics.cancel();
   SFBattleFX.cancel();
     S = profile;
+    if(data.resonance)Archive.restore(data.resonance);
     try {
       localStorage.setItem(
         PROFILE.historyKey(onlineUser?.username),
@@ -3792,7 +3798,7 @@ ${nextUnlockHTML()}
       const n = favs[i];
       if (n == null) return `<button class="fav-slot empty" data-fav-slot="${i}">\uFF0B<small>CHOOSE</small></button>`;
       const d = definition(n);
-      return `<div class="fav-slot filled ${pfFavSlot === i ? "sel" : ""}" data-fav-slot="${i}"><div class="fav-card">${cardFace(d, { variant: preferredPrint(n), still: true })}</div><button class="mini-btn fav-clear" data-fav-clear="${i}">\u2715 CLEAR</button></div>`;
+      return `<div class="fav-slot filled ${pfFavSlot === i ? "sel" : ""}" data-fav-slot="${i}"><div class="fav-card">${cardFace(d, { variant: Archive.finish(n), resonance: Archive.equipped(n), still: true })}</div><button class="mini-btn fav-clear" data-fav-clear="${i}">\u2715 CLEAR</button></div>`;
     }).join("")}</div>
     <p class="fineprint">Tap a slot, then tap one of your cards to place it.</p>
     <div class="fav-grid">${pickerCards.length ? pickerCards.map((d) => `<button class="fav-pick" data-fav-pick="${d.n}">${esc(d.name)}<small>${RAR_NAME[d.r]} \u00b7 \u00d7${ownedCount(d.n)}</small></button>`).join("") : '<p class="fineprint">No cards yet \u2014 open some packs.</p>'}</div></div>

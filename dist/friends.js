@@ -4,13 +4,14 @@ globalThis.Friends=(()=>{
  const cleanName=(n,fallback='Operator')=>String(n||'').replace(/[<>&"'\x00-\x1f]/g,'').trim().slice(0,20)||fallback;
  const colors={bronze:'#ffad85',silver:'#d1e5ff',gold:'#ffc44f',choir:'#ffec92',glitch:'#ff418c',deep:'#8298ff',prismatic:'#fc82ff',rootframe:'#66ffc9',godframe:'#fff69f'};
  function style(raw,deck,owner){
-  const look={prints:{}};
+  const look={prints:{},resonance:{}};
   for(const key of ['avatar','frame','title','core','field']){
    const items=SFProfile[key.toUpperCase()+'S'];
    look[key]=(items.find(x=>x.id===raw?.[key]&&(!owner||x.test(owner)))||items[0]).id
   }
   for(const n of deck){
-   const print=raw?.prints?.[n];
+   const print=raw?.prints?.[n],code=raw?.resonance?.[n];
+   if(code&&globalThis.Resonance?.valid(code))look.resonance[n]=code;
    if(['holo','fa','secret'].includes(print))look.prints[n]=print
   }
   return look
