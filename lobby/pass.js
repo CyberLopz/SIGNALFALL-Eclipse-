@@ -22,7 +22,7 @@ const BattlePass=(()=>{
  const label=r=>r.amount>1&&r.kind==='pack'?r.name+' ×'+r.amount:r.name;
  function equipped(r){
   const id=identityOf();
-  if(r.kind==='core'&&id.coreKit)return PROFILE.coreSlots.every(k=>id.coreKit[k]===r.key);
+  if(r.kind==='core'&&id.coreKit)return !id.coreKit.alloy&&PROFILE.coreSlots.every(k=>id.coreKit[k]===r.key);
   return S.season[r.kind]===r.key||id[r.kind]===r.key
  }
  const owned=r=>S.season.claimed.includes(r.id);

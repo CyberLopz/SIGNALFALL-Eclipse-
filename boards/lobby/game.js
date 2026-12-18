@@ -3837,6 +3837,8 @@ ${nextUnlockHTML()}
   const field = PROFILE.FIELDS.find(c=>c.id===idn.field && c.test(S)) || PROFILE.FIELDS[0];
   const fieldButton = root.querySelector("#pf-field");
   fieldButton.style.backgroundImage = "linear-gradient(90deg,#050923b5,#05092370),url(../"+("atelier/"+field.id+".webp")+")";
+  fieldButton.style.backgroundSize = "cover, 180% auto";
+  fieldButton.style.backgroundPosition = "center, left 67%";
   fieldButton.innerHTML = `<span>Battlefields · ${PROFILE.FIELDS.filter(c=>c.test(S)).length} / ${PROFILE.FIELDS.length}<strong>${field.name}</strong></span><span>View arenas ›</span>`;
   fieldButton.onclick = () => openEclipse("fields");
   mountCoreShowcase(root);

@@ -1144,7 +1144,7 @@ const SF_ANNOUNCE = [
     kicker: "UNSCHEDULED TRANSMISSION — RECOVERED FILE",
     title: "THE REWRITTEN",
     art: "pack-rw.webp",
-    body: "A deleted record surfaced in the archive: a fifth faction the Core tried to erase — the Rewritten, its failed experiment, crawling back out of the discard. All 18 of their cards are loose in a new pack on the shelf, and one pack has already been credited to your account. The records lie. Pull, and see what they hid.",
+    body: "A deleted record surfaced in the archive: a fifth faction the Core tried to erase — the Rewritten, its failed experiment, crawling back out of the discard. All 19 of their cards are loose in a new pack on the shelf, and one pack has already been credited to your account. The records lie. Pull, and see what they hid.",
     cta: "OPEN YOUR PACK",
     go: "packs",
   },
@@ -3836,7 +3836,9 @@ ${nextUnlockHTML()}
   root.querySelectorAll("[data-report]").forEach((b) => (b.onclick = () => exportMatchReport((S.matchHistory || [])[+b.dataset.report])));
   const field = PROFILE.FIELDS.find(c=>c.id===idn.field && c.test(S)) || PROFILE.FIELDS[0];
   const fieldButton = root.querySelector("#pf-field");
-  fieldButton.style.backgroundImage = "linear-gradient(90deg,#050923b5,#05092370),url(../"+(field.id==="hollow"?"fields/hollow.svg":field.id==="citadel"?"arena.webp":"fields/"+field.id+".webp")+")";
+  fieldButton.style.backgroundImage = "linear-gradient(90deg,#050923b5,#05092370),url(../"+("atelier/"+field.id+".webp")+")";
+  fieldButton.style.backgroundSize = "cover, 180% auto";
+  fieldButton.style.backgroundPosition = "center, left 67%";
   fieldButton.innerHTML = `<span>Battlefields · ${PROFILE.FIELDS.filter(c=>c.test(S)).length} / ${PROFILE.FIELDS.length}<strong>${field.name}</strong></span><span>View arenas ›</span>`;
   fieldButton.onclick = () => openEclipse("fields");
   mountCoreShowcase(root);

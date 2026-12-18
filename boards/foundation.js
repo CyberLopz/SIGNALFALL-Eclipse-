@@ -156,6 +156,24 @@ const Cores=(()=>{
   nova:[2,0],ember:[2,1],rift:[2,2],lotus:[2,3],
   corona:[3,0],ruin:[3,1],echo:[3,2],penumbra:[3,3]
  };
+ // Top of the socket and foot of each sculpt in the 240 unit stage.
+ // All feet meet the same ground plane, regardless of the atlas padding.
+ const seats=[[57,95],[56,91],[48,85],[34,86]];
+ function seat(housing){
+  const [top,foot]=seats[frames[housing][0]];
+  return {rise:92-foot,deck:top+92-foot}
+ }
+ function suspension(housing,crystal,t){
+  const {deck}=seat(housing);
+  const top=model(crystal).tip,bottom=cuts[crystal]?.[3].at(-1)[0]??52;
+  const k=min(1.09,(deck+65)/(bottom-top));
+  const y=deck-13+2.3*sin(t*2)-bottom*k;
+  return {k,y,deck}
+ }
+ function suspend(ctx,housing,crystal,t){
+  const {k,y}=suspension(housing,crystal,t);
+  ctx.translate(0,y);ctx.scale(k,k)
+ }
  const images=[],waiting=new Set();
  const sourceFor=housing=>images[frames[housing][0]];
  if(typeof Image!=='undefined'){
@@ -178,10 +196,12 @@ const Cores=(()=>{
   const [sheet,i]=frames[housing],source=images[sheet];
   const w=ctx.canvas.width;
   ctx.imageSmoothingQuality='high';
+  ctx.save();ctx.translate(0,seat(housing).rise);
   if(sheet){
    const half=source.naturalWidth/2,high=source.naturalHeight/2;
    ctx.drawImage(source,(i%2)*half,Math.floor(i/2)*high,half,sheet===1?596:high,-100,-94,200,190)
   }else ctx.drawImage(source,-94,-94,188,190);
+  ctx.restore();
   const pixels=ctx.getImageData(0,0,w,w),data=pixels.data;
   const tint=[1,3,5].map(i=>parseInt(p[3].slice(i,i+2),16)/255);
   const metal=alloys[alloy]||alloys.gold;
@@ -198,7 +218,8 @@ const Cores=(()=>{
    }
   }
   ctx.putImageData(pixels,0,0);
-  light(ctx,0,61,54,p[3],.95,.19);light(ctx,0,61,28,'#ffffff',.85,.1);
+  const {deck}=seat(housing);
+  light(ctx,0,deck+4,45,p[3],.78,.19);light(ctx,0,deck+4,21,'#ffffff',.67,.1);
   for(const side of [-1,1]){
    light(ctx,side*64,-15,15,p[3],.48,1.6);light(ctx,side*60,68,9,p[4],.8,.34)
   }
@@ -397,7 +418,12 @@ const Cores=(()=>{
   ctx.save();ctx.translate(size/2,size/2);ctx.scale(size/240,size/240);
   ctx.translate(sin(h*39)*burst*6,cos(h*47)*burst*4);
   ctx.globalAlpha=dim;ctx.drawImage(s.back,-120,-120,240,240);ctx.globalAlpha=1;
+  // The entire cradle is behind the levitating glass, including its lower tip.
+  ctx.globalAlpha=.56+.44*dim;ctx.drawImage(s.front,-120,-120,240,240);ctx.globalAlpha=1;
   if(alive){
+   const {deck}=seat(s.housing);
+   light(ctx,0,deck+4,24-3*sin(t*2),p[3],.5+.2*sin(t*2),.15);
+   light(ctx,0,deck-5,6,p[4],.34,2.3);
    const critical=smooth((d-.62)*3);
    light(ctx,0,1,99,p[3],.18+.05*sin(2*t));
    if(critical)light(ctx,0,40,79,'#ff4623',critical*(.53+.3*cos(7*t)),.56);
@@ -415,10 +441,9 @@ const Cores=(()=>{
     ctx.restore()
    }
    particles(ctx,s.particles,p,t);
-   ctx.save();ctx.translate(0,-9+sin(2*t)*2.6);ctx.scale(1.13,1.11);glass(ctx,p,d,t,burst,death,null,s.crystal,s.yaw);ctx.restore();
+   ctx.save();suspend(ctx,s.housing,s.crystal,t);glass(ctx,p,d,t,burst,death,null,s.crystal,s.yaw);ctx.restore();
    if(critical)light(ctx,0,70,44,'#ff590f',critical*(.6+.36*cos(7*t)),.24)
   }
-  ctx.globalAlpha=.56+.44*dim;ctx.drawImage(s.front,-120,-120,240,240);ctx.globalAlpha=1;
   if(alive)flux(ctx,p,t,d);
   if(h<1)sparks(ctx,p,h,heal,to===1);
   ctx.restore();s.still=!alive
@@ -544,7 +569,7 @@ const Cores=(()=>{
      const rotate=v=>turn(m.rotate(v),turns+spread*sin(j*11),spread*cos(j*4),turns*.52);
      return {size,loose:max(m.loose,spread),rotate,point:v=>add(at,scale(rotate(sub(v,c)),size))}
     };
-    ctx.save();ctx.translate(0,-9+sin(2*t)*2.6);ctx.scale(1.13,1.11);
+    ctx.save();suspend(ctx,housing,crystal,t);
     glass(ctx,p,d*(1-spread*.55),t,0,pull,breakup,crystal,yaw);ctx.restore()
    }
   }
@@ -558,5 +583,5 @@ const Cores=(()=>{
   for(const t of [1,1.12,1.25])particles(ctx,id,p,t);
   ctx.restore()
  }
- return {update,damage,pose,solid,chunks,preview,closeup,sample,design,model,cutIcon,particleIcon}
+ return {update,damage,suspension,pose,solid,chunks,preview,closeup,sample,design,model,cutIcon,particleIcon}
 })();

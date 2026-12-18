@@ -132,62 +132,6 @@ const Cores=(()=>{
   nova:['#200638','#542d99','#942fe7','#ba76ff','#efdfff','#fff8ff'],
   penumbra:['#190721','#631c45','#d44a19','#ffc349','#fff5b4','#feffff']
  };
- // Cut and polish each surround once, behind the crystal.
- function filigree(ctx,p,housing){
-  if(housing==='relay'||housing==='void')return;
-  ctx.save();ctx.translate(0,-5);
-  const index=Object.keys(finishes).indexOf(housing);
-  const count=[0,8,6,4,10,7,5,12,24,3,16,8][index];
-  for(let j=0;j<count;j++){
-   ctx.save();ctx.rotate(j*TAU/count);
-   const bevel=index===1||index===8?'#ffe19a':'#c3f5ff';
-   const inlay=grad(ctx.createLinearGradient(-9,-78,9,-67),p[0],p[3],p[5],p[2],p[0]);
-   if(index===11){
-    const metal=grad(ctx.createLinearGradient(-30,-84,32,-78),...gold);
-    poly(ctx,[[-25,-72],[-20,-86],[0,-99],[20,-86],[25,-72],[0,-80]],metal,p[4]);
-    poly(ctx,[[-12,-80],[0,-94],[12,-80],[0,-68]],inlay,p[5]);
-    poly(ctx,[[-6,-80],[0,-89],[6,-80],[0,-73]],p[0],p[4])
-   }else if(index===9){
-    const metal=grad(ctx.createLinearGradient(-45,-60,45,-75),...steel);
-    ctx.beginPath();ctx.arc(0,0,84,-2.48,-.66);ctx.strokeStyle=metal;ctx.lineWidth=9;ctx.stroke();
-    ctx.beginPath();ctx.arc(0,0,83,-2.42,-.72);ctx.strokeStyle=p[4];ctx.lineWidth=1.6;ctx.stroke();
-    poly(ctx,[[-13,-89],[0,-101],[13,-89],[0,-75]],metal,bevel);
-    poly(ctx,[[-6,-89],[0,-95],[6,-89],[0,-81]],inlay,p[4])
-   }else if(index===10){
-    poly(ctx,[[-13,-66],[-21,-87],[0,-86],[9,-67]],inlay,bevel);
-    poly(ctx,[[-9,-70],[-16,-83],[-4,-82],[1,-71]],p[0],p[2]);
-    poly(ctx,[[-5,-67],[5,-67],[13,-81]],'#97a7c3',p[5])
-   }else if(index===1){
-    poly(ctx,[[-13,-61],[-10,-77],[12,-93],[3,-72],[11,-63],[0,-54]],inlay,bevel,1);
-    poly(ctx,[[-10,-73],[9,-89],[-1,-69],[-6,-61]],p[1],p[3]);
-   }else if(index===2){
-    for(const side of [-1,1]){
-     ctx.save();ctx.scale(side,1);
-     poly(ctx,[[0,-59],[4,-78],[28,-90],[19,-72]],inlay,bevel,1.2);
-     poly(ctx,[[0,-59],[8,-75],[24,-87]],p[1]);ctx.restore()
-    }
-   }else if(index===3){
-    poly(ctx,[[-44,-61],[-31,-76],[31,-76],[44,-61],[25,-67],[-25,-67]],inlay,p[4],1.4);
-    poly(ctx,[[0,-98],[14,-74],[0,-57],[-14,-74]],p[0],bevel,1.6);
-    poly(ctx,[[0,-91],[8,-74],[0,-64],[-8,-74]],inlay,p[3])
-   }else if(index===4){
-    poly(ctx,[[0,-94],[13,-78],[11,-65],[0,-57],[-11,-65],[-13,-78]],inlay,bevel,1);
-    poly(ctx,[[0,-89],[0,-59],[-8,-72]],p[1],p[4])
-   }else if(index===5){
-    poly(ctx,[[-16,-58],[-24,-76],[-4,-68],[11,-102],[15,-75],[0,-55]],inlay,p[3],1.3);
-    poly(ctx,[[-13,-63],[6,-85],[0,-64]],p[0],p[4])
-   }else if(index===6){
-    for(const y of [-66,-81])poly(ctx,[[-29,y+9],[0,y-7],[29,y+9],[0,y]],inlay,p[4])
-   }else if(index===7){
-    poly(ctx,[[-9,-61],[-10,-81],[9,-92],[4,-77],[10,-62]],inlay,p[4])
-   }else{
-    poly(ctx,[[-7,-66],[0,j%3?-81:-100],[7,-66],[0,-58]],inlay,bevel,1);
-    if(!(j%3))poly(ctx,[[0,-90],[4,-68],[0,-62]],p[1])
-   }
-   ctx.restore()
-  }
-  ctx.restore()
- }
  function grad(g,...stops){
   stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s));return g
  }
@@ -203,80 +147,120 @@ const Cores=(()=>{
   ctx.globalAlpha*=a;ctx.fillStyle=grad(ctx.createRadialGradient(0,0,0,0,0,r),col,col+'59',col+'12',col+'00');
   ctx.fillRect(-r,-r,r*2,r*2);ctx.restore()
  }
- const steel=['#071126','#2a3550','#90abc2','#edf9ff','#374867','#0b1026','#50668a','#10162d','#92b1ce','#28364c','#050815'];
- const gold=['#442520','#d09656','#ffefba','#a56941','#51261e','#ffe7ab','#b17545','#fff1ce','#684125'];
- // Lathed stepped socket, metal knurling, inset light pipes and engraved
- // astrolabe. Its stationary surfaces are rasterized only on resize.
- function mount(ctx,p,front,housing){
-  const metal=(w,trim=false)=>grad(ctx.createLinearGradient(-w,-5,w,9),...(trim?gold:steel));
-  const ellipse=(r,y,h,fill,stroke,lw=1)=>{
-   ctx.beginPath();ctx.ellipse(0,y,r,h,0,0,TAU);
-   if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}
-  };
-  const arc=(r,y,q,a,b,color,w)=>{
-   ctx.beginPath();ctx.ellipse(0,y,r,q*r,0,a,b);ctx.lineWidth=w;ctx.strokeStyle=color;ctx.stroke()
-  };
-  if(!front){
-   ellipse(103,66,36,grad(ctx.createRadialGradient(0,65,25,0,65,97),'#01000cef','#01000aaa','#01000b00'));
-   light(ctx,0,63,103,p[2],.83,.34);light(ctx,0,4,106,p[2],.34);
-   for(let i=0;i<60;i++)arc(81,58,.335,i*TAU/60,(i+.52)*TAU/60,i%5?p[3]+'ad':p[4],i%5?1:2.8);
-   for(let i=0;i<8;i++)arc(87,58,.34,i*PI/4+.05,(i+1)*PI/4-.05,p[3]+'6f',.7);
-   for(const [r,y,h,c] of [[69,60,23,'#04071b'],[69,57,23,metal(69)],[68,54,23,'#070d22'],[66,52,23,p[3]],[67,50,23,'#07132a'],[66,48,22,metal(66)],[64,44,22,'#12172e'],[61,43,20,metal(61,true)],[58,43,19,'#050e24'],[49,43,16,metal(49)],[46,43,15,'#080a25'],[37,43,12,p[2]],[34,43,11,p[4]],[31,43,10,'#172868']])ellipse(r,y,h,c);
-   for(let i=0;i<32;i++){
-    const a=TAU*i/32;
-    arc(54,43,.33,a,a+.14,i%4===0?p[4]:'#43516a',i%4===0?2:1.2);
-    if(i<16)arc(66,49,.34,a,a+.15,'#00091aba',3.4)
-   }
-   for(let i=0;i<6;i++){
-    const a=i*PI/3+.06,b=(i+1)*PI/3-.06;
-    arc(63,-5,1,a,b,'#06091d',6);arc(63,-5,1,a,b,metal(65,true),3.6);
-    arc(59,-5,1,a+.03,b-.03,p[3],1.2);
-    arc(68,-5,1,a+.05,b-.05,'#becdec77',.65)
-   }
-   for(let i=0;i<84;i++){
-    const a=i*TAU/84;
-    arc(66,-5,1,a,a+.012,i%7===0?'#ffedc8':p[4]+'88',i%7===0?5:1.5)
-   }
-   filigree(ctx,p,housing);
-   light(ctx,0,44,59,p[3],.9,.35);
-   return
-  }
-  for(const s of [-1,1]){
-   ctx.save();ctx.scale(s,1);
-   if(['ion','rift','echo','abyss'].includes(housing)){
-    for(let j=0;j<3;j++){
-     ctx.save();ctx.translate(45-j*11,56+j*8);ctx.rotate(-.22+j*.29);
-     poly(ctx,[[1,-42],[15,-58],[20,-20],[9,3],[-6,4]],metal(25),'#91aacf');
-     poly(ctx,[[2,-38],[11,-47],[11,-20],[0,-4]],'#061027',p[4]);
-     poly(ctx,[[5,-29],[9,-37],[9,-20],[2,-10]],p[3],p[4]);
-     ctx.restore()
+ // Only bake the housing when its finish, source or display resolution changes.
+ // The moving glass and its damage geometry remain independent of the metal.
+ const alloys={gold:[1,.82,.48],silver:[.86,.95,1],copper:[1,.51,.29],obsidian:[.41,.49,.66]};
+ // One sculpt for each kit. Keep save IDs independent of atlas layout.
+ const frames={
+  relay:[0],aurora:[1,0],void:[1,1],ion:[1,2],abyss:[1,3],
+  nova:[2,0],ember:[2,1],rift:[2,2],lotus:[2,3],
+  corona:[3,0],ruin:[3,1],echo:[3,2],penumbra:[3,3]
+ };
+ // Top of the socket and foot of each sculpt in the 240 unit stage.
+ // All feet meet the same ground plane, regardless of the atlas padding.
+ const seats=[[57,95],[56,91],[48,85],[34,86]];
+ function seat(housing){
+  const [top,foot]=seats[frames[housing][0]];
+  return {rise:92-foot,deck:top+92-foot}
+ }
+ function suspension(housing,crystal,t){
+  const {deck}=seat(housing);
+  const top=model(crystal).tip,bottom=cuts[crystal]?.[3].at(-1)[0]??52;
+  const k=min(1.09,(deck+65)/(bottom-top));
+  const y=deck-13+2.3*sin(t*2)-bottom*k;
+  return {k,y,deck}
+ }
+ function suspend(ctx,housing,crystal,t){
+  const {k,y}=suspension(housing,crystal,t);
+  ctx.translate(0,y);ctx.scale(k,k)
+ }
+ const images=[],waiting=new Set();
+ const sourceFor=housing=>images[frames[housing][0]];
+ if(typeof Image!=='undefined'){
+  const base=new URL('atelier/',document.currentScript.src);
+  for(const name of ['cradle','frames','wings','crowns']){
+   const img=new Image();images.push(img);
+   img.onload=img.onerror=()=>{
+    for(const s of waiting){
+     if(sourceFor(s.housing)!==img)continue;
+     waiting.delete(s);
+     if(img.naturalWidth&&s.canvas.isConnected&&s.canvas.width===s.back.width&&s.canvas._mount===s){
+      buildMount(s,s.canvas.width);draw(s,s.paintedAt||0)
+     }
     }
-    ctx.restore();continue
-   }
-   if(['nova','ruin','ember'].includes(housing)){
-    poly(ctx,[[20,73],[40,39],[57,18],[74,-24],[83,34],[52,70]],metal(84),'#8999b0');
-    poly(ctx,[[29,68],[63,32],[72,1],[72,40],[50,64]],grad(ctx.createLinearGradient(52,0,62,62),p[1],p[3],p[0],p[1]),p[4]);
-    poly(ctx,[[30,70],[64,44],[48,64]],p[3],p[5]);
-    ctx.restore();continue
-   }
-   // Gilt ridges, dark interior and a polished outer bevel on each claw.
-   for(const [x,y,f,t] of [[57,43,.88,.06],[34,70,.66,-.24]]){
-    ctx.save();ctx.translate(x,y);ctx.rotate(t);ctx.scale(f,f);
-    const a=[8,-86],b=[21,-43],c=[11,3],d=[-14,9],e=[0,-35],m=[10,-39];
-    poly(ctx,[a,b,c,d,e],'#040717','#060d21',4);
-    poly(ctx,[a,b,m],grad(ctx.createLinearGradient(8,-85,9,-40),'#fffbea','#9e865e','#342830','#d69b61'),'#ffe7b4');
-    poly(ctx,[a,m,d,e],grad(ctx.createLinearGradient(0,-85,2,6),'#ccdbee','#456083','#101b38','#040923','#516488'),'#788eae');
-    poly(ctx,[b,c,d,m],grad(ctx.createLinearGradient(6,-45,10,4),'#a3b7cf','#283550','#0a0c18','#6c4760','#f2d398'),'#aa8868');
-    poly(ctx,[[7,-65],[6,-37],[-10,1],[1,-36]],p[3],p[4],1);
-    poly(ctx,[[17,-37],[12,-14],[4,-6],[10,-29]],'#080c1e','#a1b2d0');
-    light(ctx,4,-34,14,p[3],.51);ctx.restore()
-   }
-   ctx.restore()
+   };
+   img.src=new URL(name+'.webp',base)
   }
-  poly(ctx,[[-19,63],[0,67],[19,63],[12,78],[0,86],[-12,78]],metal(20,true),'#080a20',1.5);
-  poly(ctx,[[-13,65],[0,68],[13,65],[0,83]],'#090b21','#e2c59d');
-  poly(ctx,[[0,66],[5,72],[0,80],[-5,72]],p[3],p[5]);
-  light(ctx,0,73,17,p[3],.68)
+ }
+ function jewelMount(ctx,p,housing,alloy){
+  const [sheet,i]=frames[housing],source=images[sheet];
+  const w=ctx.canvas.width;
+  ctx.imageSmoothingQuality='high';
+  ctx.save();ctx.translate(0,seat(housing).rise);
+  if(sheet){
+   const half=source.naturalWidth/2,high=source.naturalHeight/2;
+   ctx.drawImage(source,(i%2)*half,Math.floor(i/2)*high,half,sheet===1?596:high,-100,-94,200,190)
+  }else ctx.drawImage(source,-94,-94,188,190);
+  ctx.restore();
+  const pixels=ctx.getImageData(0,0,w,w),data=pixels.data;
+  const tint=[1,3,5].map(i=>parseInt(p[3].slice(i,i+2),16)/255);
+  const metal=alloys[alloy]||alloys.gold;
+  for(let i=0;i<data.length;i+=4){
+   if(!data[i+3])continue;
+   const r=data[i],g=data[i+1],b=data[i+2];
+   if(b>r+18&&g>r+12){
+    const minLight=r*.9,power=max(g,b)-minLight;
+    for(let k=0;k<3;k++)data[i+k]=minLight+power*tint[k]
+   }else if(alloy!=='gold'){
+    const intensity=.43*r+.42*g+.15*b,white=max(0,(intensity-180)/75)**2;
+    const ratio=clamp((r-b)/35+.32);
+    for(let k=0;k<3;k++)data[i+k]=mix(data[i+k],intensity*mix(metal[k]*1.15,1.08,white),ratio)
+   }
+  }
+  ctx.putImageData(pixels,0,0);
+  const {deck}=seat(housing);
+  light(ctx,0,deck+4,45,p[3],.78,.19);light(ctx,0,deck+4,21,'#ffffff',.67,.1);
+  for(const side of [-1,1]){
+   light(ctx,side*64,-15,15,p[3],.48,1.6);light(ctx,side*60,68,9,p[4],.8,.34)
+  }
+ }
+ // Fine veins, foils and etched circuits refract beneath the three-dimensional
+ // surface. Bake the etch plate once. Clip it to the projected unbroken facets.
+ let plate;
+ function refraction(ctx,visible,angle,t,d){
+  if(!ctx.canvas||ctx.canvas.width<215||d>.88)return;
+  if(!plate){
+   plate=document.createElement('canvas');plate.width=600;plate.height=720;
+   const g=plate.getContext('2d');
+   let seed=230;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+   for(let i=0;i<290;i++){
+    let x=rand()*600,y=rand()*720;
+    g.beginPath();g.moveTo(x,y);
+    g.strokeStyle=i%3?'#e4ffffa0':'#beeeff68';g.lineWidth=.6+rand()*1.7;
+    for(let n=0;n<5;n++){
+     const step=rand()*36;
+     x+=n%2?(rand()>.5?step:-step):0;
+     y+=n%2?step*(i%2?.7:0):step;g.lineTo(x,y)
+    }
+    g.stroke();if(i%3===0){g.fillStyle='#ffffffca';g.fillRect(x-2,y-2,4,4)}
+   }
+   for(let i=0;i<500;i++){
+    const x=rand()*600,y=rand()*720;
+    g.fillStyle=i%5?'#ddffff45':'#fcffff8a';
+    g.beginPath();g.moveTo(x,y);g.lineTo(x+rand()*9,y-18-rand()*43);g.lineTo(x+rand()*9,y-8);g.fill()
+   }
+  }
+  ctx.save();ctx.beginPath();
+  for(const f of visible){
+   if(f.cut||f.strength>.2)continue;
+   ctx.moveTo(...f.v[0]);for(let j=1;j<f.v.length;j++)ctx.lineTo(...f.v[j]);ctx.closePath()
+  }
+  ctx.clip();ctx.globalCompositeOperation='screen';
+  ctx.globalAlpha=.65*(1-d);
+  ctx.drawImage(plate,-57+12*sin(angle),-65,114,130);
+  ctx.globalAlpha=.38*(1-d);
+  ctx.scale(-.75,1);ctx.drawImage(plate,-86+21*cos(angle),-82+9*sin(t),172,164);
+  ctx.restore()
  }
  function glass(ctx,p,d,t,burst,death,breakup,shape='relay',yaw=0){
   const {solid,chunks,tip:top}=model(shape);
@@ -337,10 +321,13 @@ const Cores=(()=>{
     }
    }
   }
-  const energy=shine*(.78+.15*sin(t*3));
+  if(!breakup)refraction(ctx,visible,angle,t,d);
+  const energy=shine*(.73+.15*sin(t*3));
   light(ctx,0,-1,36,p[3],energy,1.46);
   light(ctx,0,0,17,d>.63?'#ff9a4f':p[4],energy,1.7);
   light(ctx,0,0,6,'#ffffff',energy,3.4);
+  light(ctx,0,-5,2.1,p[5],energy,26);
+  light(ctx,0,0,49,p[5],energy*.8,.017);
   light(ctx,0,0,42,p[4],energy,.055);
   if(d>.38){
    light(ctx,0,0,27,hot,shine*clamp((d-.38)*1.6),1.3)
@@ -366,26 +353,60 @@ const Cores=(()=>{
   ctx.beginPath();ctx.arc(0,0,radius,0,TAU);ctx.lineWidth=2.2*(1-progress);ctx.strokeStyle=col;ctx.stroke();
   light(ctx,0,0,113,col,(1-progress)**3*1.5);ctx.restore()
  }
- function layer(size,p,front,housing){
+ function layer(size,p,front,housing,alloy='gold'){
   const c=document.createElement('canvas');c.width=c.height=size;
   const ctx=c.getContext('2d');ctx.scale(size/240,size/240);ctx.translate(120,120);
-  mount(ctx,p,front,housing);return c
+  if(front){
+   if(sourceFor(housing)?.naturalWidth)jewelMount(ctx,p,housing,alloy)
+  }else{
+   light(ctx,0,1,104,p[2],.54);
+   light(ctx,0,66,112,p[2],.72,.28)
+  }
+  return c
  }
  function design(look,side=0){
   const fallback=side?'void':'relay';
   const valid=id=>Object.hasOwn(finishes,id)||id==='void'?id:fallback;
   const part=k=>valid(typeof look==='object'?look?.[k]:look);
   const energy=part('energy');
-  return {p:finishes[energy]||colors[1],housing:part('housing'),crystal:part('crystal'),
+  return {alloy:Object.hasOwn(alloys,look?.alloy)?look.alloy:'gold',p:finishes[energy]||colors[1],housing:part('housing'),crystal:part('crystal'),
    particles:part('particles'),style:part('shatter'),sound:part('sound')}
  }
  function buildMount(s,size){
-  s.back=layer(size,s.p,false,s.housing);s.front=layer(size,s.p,true,s.housing)
+  s.back=layer(size,s.p,false,s.housing);s.front=layer(size,s.p,true,s.housing,s.alloy);
+  waiting.delete(s.canvas._mount);
+  s.canvas._mount=s;
+  const image=sourceFor(s.housing);
+  if(image&&!image.complete)waiting.add(s)
  }
  const damage=(hp,total=30)=>1-clamp(hp/(total||30));
+ function flux(ctx,p,t,d){
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(let j=0;j<3;j++){
+   const a=t*(.7+j*.14)+j*2.15;
+   ctx.beginPath();ctx.ellipse(0,45,88+j*6,17+j*2,0,a,a+2.1);
+   ctx.strokeStyle=p[3]+'a1';ctx.lineWidth=.45+j*.13;ctx.stroke();
+   light(ctx,(88+j*6)*cos(a),45+(17+j*2)*sin(a),5,p[4],1);
+   for(let i=0;i<7;i++){
+    const u=a+i*.26;
+    ctx.fillStyle=p[4];ctx.fillRect((88+j*6)*cos(u),45+(17+j*2)*sin(u),.66,.66)
+   }
+  }
+  if(d<.75)for(let j=0;j<4;j++){
+   const x=(j%2?1:-1)*(42+9*sin(j*11+t)),y=-17+33*cos(j*8+t*.72);
+   ctx.beginPath();ctx.moveTo(x,y);
+   for(let i=1;i<=12;i++){
+    const k=i/12,noise=sin(i*17.32+j*19+Math.floor(t*9))*cos(67*i+j);
+    ctx.lineTo(mix(x,x*1.45,k)+noise*3,y+12*k+3*cos(i*91+k+t))
+   }
+   ctx.lineWidth=.46;ctx.strokeStyle=p[4]+'b9';ctx.stroke()
+  }
+  ctx.restore()
+ }
  const states=[];
  let raf=0,enabled=true,last=-100;
  function draw(s,now){
+  s.paintedAt=now;
   const {ctx,canvas,p,hit,from,to,side}=s;
   const time=enabled?now*.001:0,t=time+side*2.17,heal=to<from;
   const h=enabled?clamp((now-hit)/(to===1?900:heal?760:640)):1;
@@ -397,14 +418,16 @@ const Cores=(()=>{
   ctx.save();ctx.translate(size/2,size/2);ctx.scale(size/240,size/240);
   ctx.translate(sin(h*39)*burst*6,cos(h*47)*burst*4);
   ctx.globalAlpha=dim;ctx.drawImage(s.back,-120,-120,240,240);ctx.globalAlpha=1;
+  // The entire cradle is behind the levitating glass, including its lower tip.
+  ctx.globalAlpha=.56+.44*dim;ctx.drawImage(s.front,-120,-120,240,240);ctx.globalAlpha=1;
   if(alive){
+   const {deck}=seat(s.housing);
+   light(ctx,0,deck+4,24-3*sin(t*2),p[3],.5+.2*sin(t*2),.15);
+   light(ctx,0,deck-5,6,p[4],.34,2.3);
    const critical=smooth((d-.62)*3);
    light(ctx,0,1,99,p[3],.18+.05*sin(2*t));
    if(critical)light(ctx,0,40,79,'#ff4623',critical*(.53+.3*cos(7*t)),.56);
-   // The luminous inner ring drains clockwise with HP. Damage exposes
-   // electrical filaments between the unstable center and the loose cells.
-   ctx.beginPath();ctx.arc(0,-5,56,-PI/2,-PI/2+(1-d)*TAU);
-   ctx.strokeStyle=p[4]+'b8';ctx.lineWidth=1.25;ctx.stroke();
+   // Keep the aperture clear. HP is visible in the fracture and the HUD.
    if(d>.24){
     ctx.save();ctx.globalCompositeOperation='lighter';
     for(let k=0;k<6;k++){
@@ -418,10 +441,10 @@ const Cores=(()=>{
     ctx.restore()
    }
    particles(ctx,s.particles,p,t);
-   ctx.save();ctx.translate(0,-4+sin(2*t)*2.6);glass(ctx,p,d,t,burst,death,null,s.crystal,s.yaw);ctx.restore();
+   ctx.save();suspend(ctx,s.housing,s.crystal,t);glass(ctx,p,d,t,burst,death,null,s.crystal,s.yaw);ctx.restore();
    if(critical)light(ctx,0,70,44,'#ff590f',critical*(.6+.36*cos(7*t)),.24)
   }
-  ctx.globalAlpha=.56+.44*dim;ctx.drawImage(s.front,-120,-120,240,240);ctx.globalAlpha=1;
+  if(alive)flux(ctx,p,t,d);
   if(h<1)sparks(ctx,p,h,heal,to===1);
   ctx.restore();s.still=!alive
  }
@@ -453,7 +476,7 @@ const Cores=(()=>{
  }
  function resize(){
   for(const s of states){
-   const size=max(180,min(720,Math.round(s.canvas.clientWidth*max(1.6,devicePixelRatio))));
+   const size=max(246,min(720,Math.round(s.canvas.clientWidth*max(2,devicePixelRatio))));
    if(size===s.canvas.width&&s.back)continue;
    s.canvas.width=s.canvas.height=size;
    buildMount(s,size);
@@ -480,7 +503,7 @@ const Cores=(()=>{
    const skin=Array.isArray(finish)?finish[side]:side?null:finish;
    const spec=design(skin,side);
    const s=states[side]??={side,el,canvas,ctx:canvas.getContext('2d')};
-   const changed=s.p!==spec.p||s.housing!==spec.housing;
+   const changed=s.p!==spec.p||s.housing!==spec.housing||s.alloy!==spec.alloy;
    Object.assign(s,spec);
    if(changed&&s.back)buildMount(s,canvas.width);
    const to=damage(core,maxCore),fresh=s.id!==id;
@@ -530,9 +553,9 @@ const Cores=(()=>{
  function closeup(side,now){
   return capture(states[side],now)
  }
- function capture({p,side,housing,crystal,style,sound,to:d,yaw},now){
+ function capture({p,side,housing,alloy,crystal,style,sound,to:d,yaw},now){
   const clock=now*.001+side*2.17;
-  const back=layer(760,p,false,housing),front=layer(760,p,true,housing);
+  const back=layer(760,p,false,housing),front=layer(760,p,true,housing,alloy);
   return {
    p,style,sound,
    mount(ctx,near){ctx.drawImage(near?front:back,-120,-120,240,240)},
@@ -546,7 +569,7 @@ const Cores=(()=>{
      const rotate=v=>turn(m.rotate(v),turns+spread*sin(j*11),spread*cos(j*4),turns*.52);
      return {size,loose:max(m.loose,spread),rotate,point:v=>add(at,scale(rotate(sub(v,c)),size))}
     };
-    ctx.save();ctx.translate(0,-4+sin(2*t)*2.6);
+    ctx.save();suspend(ctx,housing,crystal,t);
     glass(ctx,p,d*(1-spread*.55),t,0,pull,breakup,crystal,yaw);ctx.restore()
    }
   }
@@ -560,5 +583,5 @@ const Cores=(()=>{
   for(const t of [1,1.12,1.25])particles(ctx,id,p,t);
   ctx.restore()
  }
- return {update,damage,pose,solid,chunks,preview,closeup,sample,design,model,cutIcon,particleIcon}
+ return {update,damage,suspension,pose,solid,chunks,preview,closeup,sample,design,model,cutIcon,particleIcon}
 })();

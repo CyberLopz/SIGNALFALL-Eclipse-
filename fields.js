@@ -10,7 +10,7 @@ const Fields=(()=>{
   hollow:['#ffba65','Crown of Light']
  };
  const soundtrack=()=>current.id==="hollow"?"celestial":current.id;
- const all=SFProfile.FIELDS.map(f=>({...f,color:palette[f.id][0],score:palette[f.id][1],image:f.id==='hollow'?'fields/hollow.svg':f.id==='citadel'?'arena.webp':'fields/'+f.id+'.webp'}));
+ const all=SFProfile.FIELDS.map(f=>({...f,color:palette[f.id][0],score:palette[f.id][1],image:'atelier/'+f.id+'.webp'}));
  let current=all[0],browsing=false;
  function select(id){
   current=all.find(f=>f.id===id)||all[0];
@@ -18,11 +18,13 @@ const Fields=(()=>{
   body.dataset.field=current.id;
   body.style.setProperty('--landscape','url('+current.image+')');
   body.style.setProperty('--tint',current.color);
+  if(typeof Scenery!=="undefined")Scenery.select(current.id);
   audio.scene(soundtrack());VFX.refresh()
  }
  // Share the arena's capped sky pass, including its pause and reduced motion rules.
  function paint(s,w,h,t,dust,flare){
   const {id,color}=current,twopi=Math.PI*2;
+  if(typeof Scenery!=="undefined")Scenery.paint(s,w,h,t,flare,browsing);
   const ice=id==='frozen',grid=id==='drowned',net=id==='network',sun=id==='celestial',orbit=id==='singularity';
   s.save();s.fillStyle=s.strokeStyle=color;
   if(id==='hollow'){
