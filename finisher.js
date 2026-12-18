@@ -12,7 +12,10 @@ const CoreBreak=(()=>{
   aurora: {name:'Aurora', count:5, spin:-1.6, hz:220,harmonics:[1,1.25,1.5,2],voice:'sine'},
   rift:   {name:'Rift',   count:4, spin:2.7,  hz:116,harmonics:[1,1.41,.71],voice:'square'},
   lotus:  {name:'Lotus',  count:10,spin:1.05, hz:294,harmonics:[2,1.5,1.25,1],voice:'sine'},
-  corona: {name:'Corona', count:24,spin:.32,  hz:196,harmonics:[.5,1,1.5,2,3],voice:'triangle'}
+  corona: {name:'Corona', count:24,spin:.32,  hz:196,harmonics:[.5,1,1.5,2,3],voice:'triangle'},
+  ruin:   {name:'Ruin',   count:7, spin:-2.2, hz:65,harmonics:[1,.51,1.04,2],voice:'sawtooth'},
+  echo:   {name:'Echo',   count:5, spin:2.2,  hz:165,harmonics:[1,1.41,2,3],voice:'triangle'},
+  abyss:  {name:'Abyss',  count:12,spin:-1.3, hz:73,harmonics:[.5,1,1.5,2],voice:'sine'}
  };
  function phase(t){
   const release=clamp((t-hit)/1.04),zoom=ease(t/.72)*(1-ease(release/.78));

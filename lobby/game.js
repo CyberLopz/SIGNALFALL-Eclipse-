@@ -769,7 +769,7 @@ function cardFace(def, opts = {}) {
       : `COST <b>${def.cost}</b> \u2022 ${typeWord}`;
   return `<div class="${["sfcard", "r" + def.r, "fac-" + def.f, def.secret ? "rSR" : "", v === "holo" ? "holo" : "", v === "fa" ? "fa" : "", fitClassFor(def), def.name.length >= 18 ? "longname" : "", opts.notowned ? "notowned" : "", opts.cls || ""].filter(Boolean).join(" ")}"
       style="--fac:var(--f${def.f})" data-num="${def.n}">
-    ${Resonance.frame(def.n,opts.resonance)}<img class="frameimg" src="frame-gold.png" alt="">
+    ${Resonance.frame(def.n,opts.resonance)}${opts.resonance!=null&&ownedCount(def.n)?Breach.mark(def.n,S.breach?.cores):""}<img class="frameimg" src="frame-gold.png" alt="">
     <div class="chead"><span class="cname">${esc(def.name)}</span></div>
     <div class="crarity"><i>\u25c6</i>${RAR_NAME[def.r].toUpperCase()} \u2022 ${def.f}${def.secret ? " \u2022 \u2605 SECRET" : ""}</div>
     <div class="cart">${artHTML(def, opts)}${flag}${status}${opts.count != null ? `<span class="own-count">\u00d7${opts.count}</span>` : ""}<div class="dmgflash"></div></div>

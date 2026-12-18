@@ -26,6 +26,7 @@
       chosenDeck: "",
       grantedDecks: [],
       starterRevision: 1,
+      breach: root.Breach?.restore(null),
       credits: 0,
       shards: 0,
       packCount: 2,
@@ -957,6 +958,7 @@
         plus,
       };
     }
+    if(root.Breach)p.breach=root.Breach.restore(input.breach);
     const rawIdn = input.identity && typeof input.identity === "object" ? input.identity : {};
     p.identity = {
       name: String(rawIdn.name || "").replace(/[<>]/g, "").slice(0, 20),
@@ -1122,6 +1124,9 @@
     ["rift", "Rift", "Play 10 matches", 10, p => p.matchesPlayed],
     ["lotus", "Lotus", "Clear Network Recovery", 1, p => p.campaignClears],
     ["corona", "Corona", "Win 25 battles", 25, p => p.wins],
+    ["ruin", "Ruin", "Defeat Griever in BREACH", 1, p => +!!p.breach?.cores?.includes("ruin")],
+    ["echo", "Echo", "Defeat Sable in BREACH", 1, p => +!!p.breach?.cores?.includes("echo")],
+    ["abyss", "Abyss", "Defeat the Drowned Root in BREACH", 1, p => +!!p.breach?.cores?.includes("abyss")],
   ].map(([id, name, rule, goal, cur]) => ({id, name, rule, goal, cur, test: p => cur(p) >= goal}));
   const AVATARS = [
     { id: "aegis", name: "AEGIS PRIME", n: N("aegis-prime"), art: "aegis-prime", anim: false, rule: "Standard issue", test: () => true },

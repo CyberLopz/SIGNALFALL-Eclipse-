@@ -252,6 +252,8 @@
     /* ---- damage pipeline (mirrors sim hit()) ---- */
     // Count only HP removed. Keep negative HP internally for Overrun and KO triggers.
     const landed = (hp, amount) => Math.max(0, Math.min(hp, amount));
+    // Weekly bosses never repair. Ordinary matches retain their original repair ceiling.
+    const repairCap = s => B.breach ? (s===B.sides[1]?s.core:s.maxCore) : 30;
     function hitCrystal(side, foe, amount) {
       const loss = landed(foe.core, amount);
       foe.core -= amount;
@@ -376,6 +378,11 @@
       } else owner.grave.push(inst);
       blog(`💥 <b>${d.name}</b> is KO'd.`);
       sfx("ko" + d.f);
+      if (B.breach && owner===B.sides[1] && owner.core>0) {
+        const loss=hitCrystal(foe,owner,15);
+        B.breach.guard=Math.min(24,B.breach.guard+6);
+        blog("BREACH · Defender lost. Boss takes "+loss+" Core damage. Strike guard "+B.breach.guard+".");
+      }
       if (d.fx === "koDraw") {
         drawCards(owner, 1);
         blog(`📄 <b>PAPER GHOST</b> leaves a page behind — draw 1 card.`);
@@ -415,13 +422,13 @@
         }
       }
       if (d.fx === "koCoreHeal5") {
-        owner.core = Math.min(30, owner.core + 5);
+        owner.core = Math.min(repairCap(owner), owner.core + 5);
       }
       if (d.fx === "koCoreHeal3") {
-        owner.core = Math.min(30, owner.core + 3);
+        owner.core = Math.min(repairCap(owner), owner.core + 3);
       }
       if (d.f === "CHOIR" && hasRelic(owner, "echoBell"))
-        owner.core = Math.min(30, owner.core + 3);
+        owner.core = Math.min(repairCap(owner), owner.core + 3);
       if (hasRelic(owner, "wreckedServer") && foe.hand.length) {
         const i = rnd(foe.hand.length);
         const dn = foe.hand.splice(i, 1)[0];
@@ -809,7 +816,7 @@
         } else if (ocK === "ocNullharvest") dmg = 60;
         else if (ocK === "ocHeliodor") {
           dmg = 50;
-          side.core = Math.min(30, side.core + 5);
+          side.core = Math.min(repairCap(side), side.core + 5);
         } else if (ocK === "ocMother") dmg = 55;
         else dmg = baseDamage(side, inst, tgt);
         if (tgt) {
@@ -897,12 +904,12 @@
           sfx("heal");
           break;
         case "emergencyPatch":
-          { const cb = side.core; side.core = Math.min(30, side.core + 5); addStat(B.sides.indexOf(side), "heal", side.core - cb); }
+          { const cb = side.core; side.core = Math.min(repairCap(side), side.core + 5); addStat(B.sides.indexOf(side), "heal", side.core - cb); }
           drawCards(side, 2);
-          blog(`🩹 EMERGENCY PATCH: Core +5, draw 2.`);
+          blog(B.breach&&side===B.sides[1]?"EMERGENCY PATCH · Boss repair blocked. Draw 2.":"🩹 EMERGENCY PATCH: Core +5, draw 2.");
           break;
         case "secondWind":
-          { const cb = side.core; side.core = Math.min(30, side.core + 3); addStat(B.sides.indexOf(side), "heal", side.core - cb); }
+          { const cb = side.core; side.core = Math.min(repairCap(side), side.core + 3); addStat(B.sides.indexOf(side), "heal", side.core - cb); }
           drawCards(side, 1);
           break;
         case "firewallSurge":
@@ -1141,8 +1148,8 @@
       }
       if (d.fx === "firstHarmonic") {
         const others = side.field.filter((a) => a !== inst && defOf(a).f === "CHOIR").length;
-        if (others > 0 && side.core < 30) {
-          const amt = Math.min(30 - side.core, 5 * others);
+        if (others > 0 && side.core < repairCap(side)) {
+          const amt = Math.min(repairCap(side) - side.core, 5 * others);
           side.core += amt;
           addStat(B.sides.indexOf(side), "heal", amt);
           blog(`🎵 FIRST HARMONIC resonates — Core +${amt}.`);
@@ -1229,15 +1236,15 @@
       for (const a of side.field)
         if (defOf(a).fx === "firstWord") {
           const others = side.field.filter((x) => x !== a && defOf(x).f === "CHOIR").length;
-          if (others > 0 && side.core < 30) {
-            const amt = Math.min(30 - side.core, 2 * others);
+          if (others > 0 && side.core < repairCap(side)) {
+            const amt = Math.min(repairCap(side) - side.core, 2 * others);
             side.core += amt;
             addStat(B.sides.indexOf(side), "heal", amt);
             blog(`🔔 THE FIRST WORD sustains the Core (+${amt}).`);
             sfx("heal");
           }
         }
-      if (hasRelic(side, "spareCore")) side.core = Math.min(30, side.core + 1);
+      if (hasRelic(side, "spareCore")) side.core = Math.min(repairCap(side), side.core + 1);
       if (hasRelic(side, "pressureValve") && side.field.some((a) => a.depth >= 2)) {
         side.signal++;
         blog(`⚙ PRESSURE VALVE vents the dive — +1 Signal.`);
@@ -1262,7 +1269,13 @@
     }
 
     function start(side) {
+      if(B.breach && side.turn>=B.roundLimit){
+        endBattle(-1);
+        blog("BREACH · 12 rounds complete. Boss damage saved.");
+        return;
+      }
       startTurnEffects(side);
+      if(B.breach&&B.over)return;
       const idx = B.sides.indexOf(side);
       const applyMod = (m) => {
         if (m === "deep-sector")
@@ -1282,11 +1295,31 @@
           if (side.turn % 3 === 0 && side.field[0]) side.field[0].shield += 10;
         }
       };
+      if(B.breach && idx===1 && side.core>0 && side.turn<=B.roundLimit){
+        const phase=root.Breach.phase(side.core);
+        if(phase>=2)side.signal++;
+        if(phase===3)for(const c of side.field)c.tbuff+=5;
+        if(side.turn%3===0){
+          const amount=root.Breach.attack(side.core,B.breach.guard);
+          const loss=hitCrystal(side,B.sides[0],amount);
+          B.breach.guard=0;
+          if(loss && B.breach.n===135 && B.sides[0].signal>0){
+            B.sides[0].signal--;side.signal++;blog("Erasure steals 1 Signal.");
+          }
+          if(loss && B.breach.n===61 && side.field.length){
+            for(const c of side.field)c.shield+=5;
+            blog("Undertow gives each defender 5 shield.");
+          }
+          blog(B.breach.strike+(amount?" hits your Core for "+loss+".":" blocked by defender KOs."));
+          events.push({type:"bossStrike",amount:loss});
+        }
+      }
       applyMod(B.modifier);
       if (B.modifier2 && B.modifier2 !== B.modifier) applyMod(B.modifier2);
       if (idx === 0 && B.boons?.includes("signal")) side.signal++;
       if (idx === 0 && B.boons?.includes("repair"))
         side.core = Math.min(side.maxCore || 30, side.core + 1);
+      if(B.breach&&checkWin())return;
       if (side.turn > B.roundLimit) {
         endBattle(-1);
         blog("Round limit reached: draw.");
@@ -1319,7 +1352,7 @@
       if (amt <= 0) return;
       const owner = B.sides[srcIdx];
       const cb = owner.core;
-      owner.core = Math.min(30, owner.core + amt);
+      owner.core = Math.min(repairCap(owner), owner.core + amt);
       if (owner.core > cb) {
         addStat(srcIdx, "heal", owner.core - cb);
         blog(`🩸 <b>${defOf(srcInst).name}</b>'s SIPHON repairs its Core (+${owner.core - cb}).`);
@@ -1385,7 +1418,7 @@
         if (!kind || side.relics[CARD[a.n].fx]?.n !== a.n) return "Equip that relic first.";
         if (kind === "revive" && !side.grave.length) return "No fallen creature.";
         if (kind === "revive" && side.field.length >= 3) return "Free a field slot.";
-        if (kind === "mend" && side.core >= (side.maxCore || 30)) return "Core at full health.";
+        if (kind === "mend" && (side.core >= (side.maxCore || 30) || (B.breach && actor===1))) return "Core at full health.";
         if (kind === "ward" && !side.field.length) return "Deploy a creature first.";
         if (kind === "scan" && !side.pile.length) return "Deck empty.";
         return null;
@@ -1691,6 +1724,7 @@
           if (impacts.length) events.push({ type: "support", actor, uid: c.uid, impacts });
         }
       }
+      if(B.breach)checkWin();
       if (B.tutorial && actor === 0) {
         B.lesson ||= {};
         B.lesson[a.type] = true;
@@ -1872,7 +1906,7 @@
           if (dmg >= effHp) v += 20 + threat * 0.5;
           if (dmg >= effHp && hasKw(c, "overrun"))
             v += Math.max(0, dmg - effHp) * 0.7;
-          if (hasKw(c, "siphon") && side.core < 30)
+          if (hasKw(c, "siphon") && side.core < repairCap(side))
             v += Math.floor(Math.min(dmg, effHp) / 10) * 1.5;
         }
         if (a.overclock) {
