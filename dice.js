@@ -18,7 +18,9 @@ const Initiative=(()=>{
  }
  function orient(face,side,spin){
   const basis=turn(...faceOut[face],0);
-  const movement=turn(-.34+spin*3.9*pi,side*(.32+spin*3.2*pi),side*(.085+spin*2.2*pi));
+  // Settle face-on so the pips on an adjacent face cannot be read as part of the result.
+  const tilt=Math.min(1,spin*18);
+  const movement=turn(-.34*tilt+spin*3.9*pi,side*(.32*tilt+spin*3.2*pi),side*(.085+spin*2.2*pi));
   return p=>movement(basis(p))
  }
  // Six textured faces, twelve machined bevels and eight triangular corner caps.
@@ -180,14 +182,14 @@ const Initiative=(()=>{
     }
     c.translate(0,-air*U);
     if(revealed&&!win)c.globalAlpha=.73;
-    cube(c,i,dice[i],U*.5*(1+air*.24),spin);
+    cube(c,i,dice[i],U*.5*(1+air*.24),revealed?0:spin);
     c.restore()
    }
   }
   function reveal(){
    if(revealed)return;
    revealed=true;root.classList.add('landed');
-   root.querySelector('strong').textContent=winner?'You go second':'You go first';
+   root.querySelector('strong').textContent=(winner?'You go second':'You go first')+' · '+dice.join(' / ');
    root.querySelectorAll('b').forEach((el,i)=>{el.textContent=dice[i];if(i===winner)el.parentNode.classList.add('won')});
    skip.textContent='Continue';audio.play('dice-lock',winner?.2:-.2,1,.73)
   }

@@ -37,10 +37,10 @@ body[data-screen=title] #screen-title{position:absolute;inset:0;height:100%;widt
 #op-list svg{width:1em;height:1em;color:var(--aqua);stroke-width:1.85}
 #op-list button:hover{transform:translateX(8px);color:var(--aqua)}
 #op-list button:hover:before{background:var(--aqua)}
-#op-list #m-resume,#m-resume[hidden]+#m-battle{font-size:clamp(21px,min(3.4dvh,2.28vw),40px);color:#021728;height:7.55dvh;min-height:41px;padding-left:.94em;gap:.71em;filter:drop-shadow(0 0 14px #25d2fb57);letter-spacing:.065em;margin-bottom:.35dvh}
-#op-list #m-resume:after,#m-resume[hidden]+#m-battle:after{background:linear-gradient(104deg,transparent 83%,#005da73d 83% 85%,transparent 85% 86%,#005da763 86% 88%,transparent 88% 89%,#005da763 89% 91%,transparent 91%),linear-gradient(165deg,#abffff,#51e4ff 49%,#0aaccb);inset:1px}
-#op-list #m-resume:before,#m-resume[hidden]+#m-battle:before{background:#cfffff}
-#op-list #m-resume svg,#m-resume[hidden]+#m-battle svg{color:#052437;stroke-width:2}
+#op-list #m-resume,#resume-row[hidden]+#m-battle{font-size:clamp(21px,min(3.4dvh,2.28vw),40px);color:#021728;height:7.55dvh;min-height:41px;padding-left:.94em;gap:.71em;filter:drop-shadow(0 0 14px #25d2fb57);letter-spacing:.065em;margin-bottom:.35dvh}
+#op-list #m-resume:after,#resume-row[hidden]+#m-battle:after{background:linear-gradient(104deg,transparent 83%,#005da73d 83% 85%,transparent 85% 86%,#005da763 86% 88%,transparent 88% 89%,#005da763 89% 91%,transparent 91%),linear-gradient(165deg,#abffff,#51e4ff 49%,#0aaccb);inset:1px}
+#op-list #m-resume:before,#resume-row[hidden]+#m-battle:before{background:#cfffff}
+#op-list #m-resume svg,#resume-row[hidden]+#m-battle svg{color:#052437;stroke-width:2}
 #op-list:has(#m-resume:not([hidden])){gap:.57dvh}
 #op-list:has(#m-resume:not([hidden])) button:not(#m-resume){height:5dvh}
 .side-links{position:absolute;right:0;bottom:20%;display:flex;gap:12px;align-items:center}
@@ -93,18 +93,21 @@ body:not(.in-battle) .m-btn.primary,body:not(.in-battle) .mini-btn.primary{backg
  #left-rail{inset:0 0 24%;gap:1.8dvh;justify-content:flex-end}
  .title-lockup{position:absolute;top:9.2%;left:.8vw}.title-lockup h1{font-size:min(8.15vw,6.5dvh)}.title-lockup div{font-size:2.55vw}
  #op-list{width:72%;min-width:0;gap:.48dvh}#op-list button{min-height:0;height:5.45dvh;font-size:min(4.8vw,2.4dvh);padding-left:.9em;gap:.85em}
- #op-list #m-resume,#m-resume[hidden]+#m-battle{min-height:0;height:6.9dvh;font-size:min(5.8vw,3.2dvh)}
+ #op-list #m-resume,#resume-row[hidden]+#m-battle{min-height:0;height:6.9dvh;font-size:min(5.8vw,3.2dvh)}
  #op-list:has(#m-resume:not([hidden])) button:not(#m-resume){height:4.85dvh}
  .side-links{bottom:16.8%;right:0;left:0;justify-content:space-between}.side-links button{font-size:clamp(11px,3.25vw,17px);padding:.5em .8em;min-height:4.25dvh}
  #arsenal{height:14.6%;gap:1.65vw}#arsenal button{padding:0 .7vw 1.1dvh;align-items:center;justify-content:end;gap:3px;border-radius:5px}
  #arsenal .tileart{inset:0 0 34%;width:100%;mask-image:linear-gradient(#000 61%,transparent)}.tileart img{width:39%;left:33%}#arsenal button:after{background:linear-gradient(0deg,#060d22 10%,transparent 68%);border:0}
  .tilecap{font-size:min(4.25vw,2.4dvh);letter-spacing:.02em}.tilecap span{display:none}#arsenal small{max-width:95%;font-size:min(2.62vw,1.6dvh)}
  #progress-panel .progress-cols{display:flex;flex-direction:column-reverse;gap:0}.progress-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
- .progress-options .m-btn{font-size:15px;gap:6px;padding:.54em}.progress-options svg{width:18px}#progress-panel .active-loadout{display:flex}#progress-panel .stats-panel{display:block}#progress-panel .quest .q-name{font-size:13px}
+ .progress-options .m-btn{font-size:15px;gap:6px;padding:.54em}.progress-options svg{width:18px}#progress-panel .active-loadout{display:flex}#progress-panel .stats-panel{display:block}
+#progress-panel .progress-options{padding-bottom:12px}
+#progress-panel #lab-open{grid-column:1/-1}
+#progress-panel #guest-abandon{color:#ffbfca}#progress-panel .quest .q-name{font-size:13px}
 }
 @media(max-height:590px) and (orientation:landscape){
  :root{--titleH:12dvh;--pad:4vw}#m-profile .pf-avatar{width:8dvh!important;height:8dvh!important}#op-list{gap:.45dvh;width:34vw;min-width:200px}
- #op-list button,#op-list:has(#m-resume:not([hidden])) button:not(#m-resume){height:6.45dvh;min-height:0;font-size:3.65dvh}#op-list #m-resume,#m-resume[hidden]+#m-battle{min-height:0;font-size:4.45dvh;height:8dvh}
+ #op-list button,#op-list:has(#m-resume:not([hidden])) button:not(#m-resume){height:6.45dvh;min-height:0;font-size:3.65dvh}#op-list #m-resume,#resume-row[hidden]+#m-battle{min-height:0;font-size:4.45dvh;height:8dvh}
  #left-rail{gap:2.3dvh}.title-lockup h1{font-size:8.8dvh}#arsenal .tilecap{font-size:4.25dvh}#arsenal small{font-size:2.9dvh}#operations{bottom:3%}
  .side-links button{font-size:3dvh}.profile-name b{font-size:14px}#topbar .tb-wallet button{font-size:13px}#e-nav button{font-size:11px;padding:0 .3em}
 }
@@ -183,3 +186,22 @@ body:not(.in-battle) #fx{display:none}
 #pf-field:hover{border-color:#94faff}
 
 .duel-preview{display:block;width:fit-content;margin:12px auto 18px;color:#78f8ff;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+/* Keep saved actions in one row without pushing another mode off-screen. */
+#resume-row{display:flex;align-items:stretch;gap:.25em}
+#resume-row[hidden],#guest-abandon[hidden],#guest-resume[hidden],#op-list button[hidden]{display:none!important}
+#op-list #resume-row #m-resume{flex:1;min-width:0;font-size:clamp(15px,min(2.65dvh,1.55vw),28px);gap:.42em;padding:0 .7em}
+#op-list #resume-row #abandon{color:#ffbfca;justify-content:center;font-size:clamp(13px,min(2.1dvh,1.25vw),20px);width:37%;height:auto!important;min-height:0;line-height:1.05;text-align:center;padding:.35em .75em;white-space:normal}
+#op-list #abandon:before{background:#cc607d}
+#op-list #abandon:after{background:#30182a}
+#progress-panel .stats-panel[open] .record-detail{position:static;inset:auto;z-index:auto;max-height:none;overflow:visible;padding:.6em 0;border:0;background:none;box-shadow:none}
+#progress-panel .progress-cols>div{min-width:0;display:flex;flex-direction:column;gap:12px}
+#progress-panel .progress-cols .panel{margin:0;height:auto;max-height:none;flex:none}
+#progress-panel .stats-panel{display:block}
+#progress-panel .progress-options{padding-bottom:12px}
+#progress-panel #lab-open{grid-column:1/-1}
+#progress-panel #guest-abandon{color:#ffbfca}
+#progress-panel .record-detail p{overflow-wrap:anywhere}
+@media(orientation:portrait){
+ #op-list #resume-row #m-resume{font-size:min(4.6vw,2.6dvh)}
+ #op-list #resume-row #abandon{font-size:min(3.8vw,2.15dvh)}
+}

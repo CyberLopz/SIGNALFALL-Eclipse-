@@ -201,3 +201,20 @@ label{display:flex;align-items:center;gap:1em;justify-content:space-between;marg
 .roster b{font:clamp(19px,3.6vw,26px)/1 Bar;text-transform:uppercase}.roster strong{font:clamp(12px,2.2vw,16px) Bar;color:var(--rim);letter-spacing:.07em}
 .roster span{font:12px/1.35 Space;color:#c7d7ef;margin-top:4px;text-transform:capitalize}
 @media(max-width:520px){.roster>div{display:block;padding:7px}.roster img{float:right;width:34px}.roster strong{clear:both;padding-top:4px}.roster span{white-space:normal;font-size:10px}}
+
+/* Resources stay visible at zero and are separated from each other and from HP. */
+.pilot .funds{font:1.03em/1.15 Bar;gap:.58em;text-transform:uppercase;white-space:nowrap}
+.pilot .funds span{display:flex;align-items:center;margin-left:0;gap:.26em}
+.pilot .funds .band{color:#7deaff}
+.pilot .funds .charge{color:#ffcb67;border-left:1px solid #8196b482;padding-left:.55em;margin-left:auto}
+.pilot .funds b{font:1.12em Bar;color:white}
+.pilot .funds svg{width:.8em;height:.9em;color:inherit}
+.resource-tip{background:#0f2540;border-left:3px solid #62ebff;padding:.65em .95em;color:#e2ecff;font:14px/1.45 Space}
+.resource-tip b{color:#62ebff}.resource-tip strong,.oc-cost{color:#ffd172}
+.oc-cost{font:14px/1.05 Bar;max-width:7em}
+@media(orientation:portrait){
+ .pilot .funds{font-size:1.13em}.pilot .funds svg{display:none}
+ .pilot .meta{column-gap:.55em}.pilot .pilotname{max-width:6em!important}
+ #action .gold{font-size:clamp(12px,3.6vw,17px);padding:.5em}
+ .resource-tip{font-size:13px}
+}

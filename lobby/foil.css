@@ -100,3 +100,17 @@ body:has(#pack-cine[open]){overflow:hidden}
 }
 .vault.calm *{animation:none!important;transition:none!important}
 .vault .v-turn{touch-action:none}
+/* Compact cards use a real text caption. Tapping still opens the full print. */
+.v-grid .v-caption,#pack-reveal .v-caption{display:grid;gap:3px;position:static;inset:auto;white-space:normal;text-align:center;line-height:1.15;padding:6px 2px;background:none;color:#f5f8ff}
+.v-caption b{font:17px/1.05 Bar;overflow-wrap:anywhere}
+.v-caption small{font:11px/1.28 Space;color:#b5d8fb;overflow-wrap:anywhere}
+.v-caption strong{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 7px;font:14px/1.1 Bar;color:#ffda86}
+.v-caption strong i{font-style:normal;white-space:nowrap}
+.v-grid button,#pack-reveal button{min-width:0;max-width:100%;height:auto;overflow:visible}
+.v-grid button .v-meta{margin:0 0 6px;overflow-wrap:anywhere}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ .v-grid,#pack-reveal{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;width:min(100%,430px);margin-inline:auto}
+ .v-grid button .sfcard,#pack-reveal button .sfcard{width:min(100%,140px);margin:auto}
+ .v-recap{overscroll-behavior:contain;padding-bottom:28px;touch-action:pan-y}
+ .vault .v-main{font-size:17px;letter-spacing:.035em}
+}

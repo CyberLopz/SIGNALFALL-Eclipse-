@@ -54,7 +54,7 @@ let S = null,
   saveFailed = false,
   preferencesDirty = false,
   onlineAvailable = false;
-const PROFILE = globalThis.SFProfile;
+const PROFILE = globalThis.SFProfile, catalog=PROFILE.catalog;
 function defaultProfile() {
   // Route creation through migrate so launch grants (e.g. the two First
   // Transmission welcome packs) land on brand-new profiles too.
@@ -335,6 +335,7 @@ function matchStartRecord() {
     modifier2: B.modifier2 || null,
     plusCycle: B.plusCycle || 0,
     trialDeck: !!B.trialDeck,
+    starter:B.starter||null,
     aiDeckId: B.aiDeckId || null,
     boons: B.boons ? B.boons.slice() : [],
   };
@@ -868,6 +869,19 @@ function wireNextUnlock(root) {
   }));
   root.querySelectorAll("[data-next-profile]").forEach((b) => (b.onclick = () => show("profile")));
 }
+function abandonBattle(free){
+  if(!free && (networkMatch||!S.battle))return;
+  const label=free?($("#guest-resume").textContent.includes("Gauntlet")?"Gauntlet run":"Free Play battle"):"saved battle";
+  if(!confirm("Abandon this "+label+"? This removes its saved progress. Your deck, collection and record stay intact."))return;
+  if(free){
+    try{localStorage.removeItem("eclipse2-match")}catch{return toast("Could not remove this save.")}
+  }else{
+    S.battle=S.battleLog=null;
+    if(!networkMatch){B=engine=matchLog=null;battleToken++}
+    save();
+  }
+  updateLobby();toast("Battle abandoned.")
+}
 function updateLobby() {
   const d = activeDeckList(), f = d ? PROFILE.deckFaction(d.cards) || "SYSTEM" : "SYSTEM";
   $("#deck-hint").textContent=d?d.name:'Choose a starter';
@@ -878,6 +892,11 @@ function updateLobby() {
   $("#guest-resume").lastChild.textContent=freeSave?.state?.stage>=0?'Resume Gauntlet':'Resume Free Play';
   $("#m-resume").hidden=!S.battle&&!networkMatch&&$("#guest-resume").hidden;
   $("#m-resume").onclick=S.battle||networkMatch?resumeBattle:()=>openEclipse('resume');
+  $("#resume-row").hidden=$("#m-resume").hidden;
+  $("#abandon").hidden=!!networkMatch;
+  $("#abandon").onclick=()=>abandonBattle(!S.battle);
+  $("#guest-abandon").hidden=$("#guest-resume").hidden;
+  $("#guest-abandon").onclick=()=>abandonBattle(true);
   $("#active-loadout").style.setProperty("--loadout-accent", `var(--f${f})`);
   $("#active-loadout").innerHTML = `<span class="loadout-icon">${SFUI.icon("deck")}</span><div><small>ACTIVE LOADOUT</small><b>${esc(d?.name || "Choose your first deck")}</b><span>${d ? `${esc(f)} · ${d.cards.length} cards · ${d.custom ? "Custom" : "Starter"}` : "Four factions. Four ways to fight."}</span></div><button class="mini-btn" id="loadout-edit">Manage</button>`;
   $("#loadout-edit").onclick = () => $("#m-trials").click();
@@ -901,13 +920,13 @@ function renderTitle() {
       )
       .join(" / ") ||
     "Faction mastery: win 3 battles with a faction to earn its starter Holo. Master title at 10.";
-  const owned = SF_CARDS.filter((c) => ownedCount(c.n) > 0).length;
-  $("#col-count").textContent = owned + " / " + SF_CARDS.length + " cards";
+  const owned = PROFILE.distinctOwned(S);
+  $("#col-count").textContent = owned + " / " + catalog.length + " cards";
   const unopenedTotal = S.packCount + (S.packCountFt || 0) + (S.packCountRw || 0);
   $("#pack-badge").textContent = unopenedTotal + (unopenedTotal === 1 ? " pack ready" : " packs ready");
   updateLobby();
   $("#record-line").textContent =
-    `${S.wins} W — ${S.losses} L — ${S.draws || 0} D · ${S.matchesPlayed} matches · Collection ${owned}/${SF_CARDS.length}` +
+    `${S.wins} W — ${S.losses} L — ${S.draws || 0} D · ${S.matchesPlayed} matches · Collection ${owned}/${catalog.length}` +
     (ownedCount(0, "secret") || ownedCount(121, "secret") ? " · ★ Secret Rare owned" : "");
   questRollover();
   $("#quest-list").innerHTML = PROFILE.quests(S.questDate)
@@ -970,7 +989,7 @@ function renderDecks() {
           SF_DECKS[b.dataset.choose].name +
             " claimed — cards added to your collection.",
         );
-        if (firstPick) { const go=window.pickNext;window.pickNext=null;if(go==="setup")startSetup();else if(go)show(go);else show("title"); }
+        if (firstPick) { const go=window.pickNext;window.pickNext=null;if(go==="setup")startSetup();else if(go==="gauntlet"){show("title");openEclipse("gauntlet")}else if(go)show(go);else show("title"); }
         else {
           renderDecks();
           renderWallet();
@@ -990,7 +1009,7 @@ let colFilter = "ALL",
   colQuery = "";
 function renderCollection() {
   const grid = $("#col-grid");
-  const list = [SF_SECRET, ...SF_CARDS].filter((c) => {
+  const list = catalog.filter((c) => {
     if (colFilter === "OWNED" && ownedCount(c.n) <= 0) return false;
     if (["FIREWALL","GLITCH","DEEP","CHOIR","SYSTEM","REWRITTEN"].includes(colFilter) && c.f !== colFilter) return false;
     if (colFilter === "FT" && c.ed !== "FT") return false;
@@ -1006,8 +1025,8 @@ function renderCollection() {
     const variant = preferredPrint(c.n);
     return `<button class="collection-card" data-inspect="${c.n}" aria-label="Inspect ${esc(c.name)}, ${total} owned">${cardFace(c,{variant,still:true,count:total || null,notowned:!total})}</button>`;
   }).join("") : '<div class="empty-state"><b>No cards match this search.</b><p>Try an ability, faction or card name.</p><button class="mini-btn" id="col-reset">Clear search and filters</button></div>';
-  const ownedN = SF_CARDS.filter((c)=>!c.secret && ownedCount(c.n)>0).length, faN = SF_CARDS.filter((c)=>ownedCount(c.n,"fa")>0).length, ftN = SF_CARDS.filter((c)=>c.ed==="FT" && ownedCount(c.n)>0).length, rwN = SF_CARDS.filter((c)=>c.ed==="RW" && ownedCount(c.n)>0).length;
-  $("#col-progress").textContent = `${list.length} results · Set ${ownedN} / ${SF_CARDS.filter((c) => !c.secret).length} · First Transmission ${ftN} / ${SF_CARDS.filter((c) => c.ed === "FT").length} · The Rewritten ${rwN} / ${SF_CARDS.filter((c) => c.ed === "RW").length} · Full Art ${faN} / ${SF_CARDS.filter((c) => c.r === "L").length} · Secret Rare ${(ownedCount(0,"secret") ? 1 : 0) + (ownedCount(121) ? 1 : 0)} / 2`;
+  const ownedN = PROFILE.distinctOwned(S), faN = catalog.filter((c)=>ownedCount(c.n,"fa")>0).length, ftN = SF_CARDS.filter((c)=>c.ed==="FT" && ownedCount(c.n)>0).length, rwN = SF_CARDS.filter((c)=>c.ed==="RW" && ownedCount(c.n)>0).length;
+  $("#col-progress").textContent = `${list.length} results · Collection ${ownedN} / ${catalog.length} · First Transmission ${ftN} / ${SF_CARDS.filter((c) => c.ed === "FT").length} · The Rewritten ${rwN} / ${SF_CARDS.filter((c) => c.ed === "RW").length} · Full Art ${faN} · Secret Rare ${(ownedCount(0) ? 1 : 0) + (ownedCount(121) ? 1 : 0)} / 2`;
   $$("#col-grid [data-inspect]").forEach((el)=>el.onclick=()=>openInspect(+el.dataset.inspect,el));
   if ($("#col-reset")) $("#col-reset").onclick=()=>{
     $("#col-search").value=""; colQuery=""; colFilter="ALL";
@@ -1065,7 +1084,7 @@ function openInspect(num, anchorEl) {
   }
   $("#inspect").classList.remove("hidden");
   $("#inspect-rules").textContent =
-    (def.ab || "") + (def.oc ? " " + def.oc.t : "");
+    (def.ab || "") + (def.oc ? " " + def.oc.t : "") + (def.t==="R" ? " Fracture · "+SFEngine.fractureText(def.n) : "");
   $("#inspect-keywords").innerHTML = SFUI.keywordHTML($("#inspect-rules").textContent);
   const printSelect = $("#inspect-print");
   printSelect.innerHTML = ["std", "holo", "fa", "secret"]
@@ -1237,29 +1256,20 @@ function renderPacks() {
   const E = SF_ECON,
     ft = S.packCountFt || 0,
     rw = S.packCountRw || 0;
-  $("#pack-info").innerHTML =
-    `Unopened: <b>${S.packCount}</b> · Credits: <b>${S.credits} ⬡</b><br>` +
-    `Opened: ${S.packsOpened} · Since last Legendary: ${S.packsSinceLegendary} / ${E.pityHard}` +
-    (S.godPacks ? ` · God packs: ${S.godPacks}` : "") +
-    (S.legendaryEver
-      ? ""
-      : ` · Legendary guaranteed by pack ${E.pityFirstTen}`);
-  $("#pack-info-ft").innerHTML =
-    `Unopened: <b>${ft}</b> · Credits: <b>${S.credits} ⬡</b><br>` +
-    `Opened: ${S.packsOpenedFt || 0} · Since last Legendary: ${S.packsSinceLegendaryFt || 0} / ${E.pityHard}` +
-    (S.legendaryEverFt
-      ? ""
-      : ` · Legendary guaranteed by pack ${E.pityFirstTen}`);
+  function packInfo(suffix,unopened){
+    const opened=S["packsOpened"+suffix]||0,since=S["packsSinceLegendary"+suffix]||0;
+    const first=S["legendaryEver"+suffix]?"Met":Math.min(opened,E.pityFirstTen)+" / "+E.pityFirstTen+" · guaranteed by pack "+E.pityFirstTen;
+    return `Unopened <b>${unopened}</b> · Credits <b>${S.credits} ⬡</b> · Opened ${opened}`+
+      (!suffix&&S.godPacks?' · God packs '+S.godPacks:'')+
+      `<br><b>First Legendary</b> · ${first}<br><b>Repeat guarantee</b> · ${S["legendaryEver"+suffix]?since+" / "+E.pityHard+" packs since last Legendary":"Within "+E.pityHard+" packs after each Legendary"}`;
+  }
+  $("#pack-info").innerHTML=packInfo("",S.packCount);
+  $("#pack-info-ft").innerHTML=packInfo("Ft",ft);
   $("#btn-buy-pack").disabled = S.credits < E.packCost;
   $("#btn-open-pack").disabled = S.packCount <= 0;
   $("#btn-open-pack").textContent =
     S.packCount > 0 ? `OPEN RELIC BOX (${S.packCount})` : "OPEN RELIC BOX";
-  $("#pack-info-rw").innerHTML =
-    `Unopened: <b>${rw}</b> · Credits: <b>${S.credits} ⬡</b><br>` +
-    `Opened: ${S.packsOpenedRw || 0} · Since last Legendary: ${S.packsSinceLegendaryRw || 0} / ${E.pityHard}` +
-    (S.legendaryEverRw
-      ? ""
-      : ` · Legendary guaranteed by pack ${E.pityFirstTen}`);
+  $("#pack-info-rw").innerHTML=packInfo("Rw",rw);
   $("#btn-buy-pack-rw").disabled = S.credits < E.rwPackCost;
   $("#btn-open-pack-rw").disabled = rw <= 0;
   $("#btn-open-pack-rw").textContent = rw > 0 ? `OPEN RELIC BOX (${rw})` : "OPEN RELIC BOX";
@@ -2637,6 +2647,7 @@ async function startBattle(playerCards, aiDeckId, opts = {}) {
       decks: [playerCards, SF_DECKS[aiDeckId].cards],
       seed: localSeed,
       first: localFirst,
+      starter:opts.starter,
       aiDeckId,
       aiPilot: AI_PILOTS[aiDeckId],
       names: ["YOU", AI_PILOTS[aiDeckId]],
@@ -2710,6 +2721,7 @@ function renderSetup() {
       (b.onclick = () =>
         startBattle(active.cards, b.dataset.opponent, {
           trial: setupState.trial,
+          starter: !setupState.trial&&!active.custom&&!S.matchesPlayed?S.chosenDeck:null,
         })),
   );
 }
@@ -2908,7 +2920,7 @@ let p2pDead = false;
 // Rules-version handshake (P5): bump ONLY when engine rules change. Peers
 // must match exactly or the duel never starts — a silent rules skew would
 // desync the shared simulation.
-const P2P_RULES = "SF-RULES-" + (globalThis.SFEngine?.RULES_VERSION ?? "x");
+const P2P_RULES = "SF-LANDED-RULES-" + (globalThis.SFEngine?.RULES_VERSION ?? "x");
 let remoteQueue = [];
 const P2P_LOCAL = new URLSearchParams(location.search).has("p2ptest");
 function stateHash() {

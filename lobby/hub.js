@@ -9,7 +9,10 @@ $('#e-audio').onclick=()=>{S.settings.mute=!S.settings.mute;applyMusicVol();save
 $('#w-credits').onclick=$('#w-packs').onclick=()=>show('packs');
 $('#w-shards').onclick=()=>show('collection');
 $('#sandbox').onclick=()=>openEclipse('free');
-$('#m-gauntlet').onclick=()=>openEclipse('gauntlet');
+$('#m-gauntlet').onclick=()=>{
+ if(!S.grantedDecks.length){window.pickNext='gauntlet';show('decks');renderDecks();return}
+ openEclipse('gauntlet')
+};
 $('#lab-open').onclick=()=>openEclipse('lab');
 $('#guest-resume').onclick=()=>openEclipse('resume');
 $('#objectives').onclick=()=>$('[data-lobby-panel=progress]').click();
@@ -23,7 +26,7 @@ function openEclipse(mode,practice,friend){
  clearTimeout(pollTimer);stopVictory();$('#bgm').pause();activeSounds.forEach(a=>a.pause());
  const frame=document.createElement('iframe');frame.id='playfield';frame.title='Eclipse battle';frame.allow='autoplay; fullscreen';
  window.eclipseView={
-  friend,field:friend?.field||equippedArena(),
+  claimed:S.grantedDecks.slice(),friend,field:friend?.field||equippedArena(),
   fields:mode==='fields'?PROFILE.FIELDS.map(c=>({id:c.id,open:c.test(S),progress:c.cur(S)})):null,
   async equipField(id){
    if(mode!=='fields'||!PROFILE.FIELDS.some(c=>c.id===id&&c.test(S)))return false;
