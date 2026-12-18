@@ -34,6 +34,7 @@ function openEclipse(mode,practice,friend){
    this.field=id;return true
   },
   mode,core:PROFILE.CORES.find(c=>c.id===identityOf().core&&c.test(S))?.id||'relay',profileName:identityOf().name||'Relay',avatar:avatarDef(identityOf().avatar).n,
+  resonance:mode==='draft'||practice||friend?{}:Object.fromEntries(PROFILE.catalog.map(d=>[d.n,Archive.equipped(d.n)])),
   prints:Object.fromEntries([...SF_CARDS,SF_SECRET].map(d=>[d.n,mode==='draft'?'std':Archive.finish(d.n)])),
   academy:practice?SFAcademy:null,engine:friend?.view||practice|| (mode==='career'?engine:mode==='draft'?Archive.match():null),stage:Archive.stage(),deck:S.chosenDeck||'bulwark',
   settings:{...S.settings,motion:!SFUI.prefs.motion},
@@ -50,11 +51,15 @@ function openEclipse(mode,practice,friend){
     SFAcademy.persist(this.engine.snapshot());
     return
    }
-   if(actor===0&&action.type==='play'&&mode!=='draft')Archive.play(n);
+   let gain;
+   if(actor===0&&action.type==='play'&&mode!=='draft'&&mode!=='fields'&&!this.engine?.state.tutorial){
+    gain=Archive.play(n);
+    if(gain){this.resonance[n]=gain.equipped;this.prints[n]=Archive.finish(n)}
+   }
    if(mode==='draft')return Archive.saveMatch(this.engine);
-   if(mode!=='career')return;
+   if(mode!=='career')return gain;
    logMatchAction(actor,action,actor===1);
-   applyLocalEvents(result.events,actor,action)
+   applyLocalEvents(result.events,actor,action);return gain
   },
   sync(p){
    if(mode==='fields')return;
@@ -152,3 +157,5 @@ if(learnView==='academy')renderAcademy();
 if(learnView==='guide')openGuide();
 
 if(new URLSearchParams(location.search).has('duel'))show('online');
+const resonanceRoute=new URLSearchParams(location.search).get('resonance');
+if(resonanceRoute!==null)Archive.forge(resonanceRoute==='preview'?13:undefined,resonanceRoute==='preview');

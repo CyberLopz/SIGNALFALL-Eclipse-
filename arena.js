@@ -66,9 +66,10 @@ function tools(){
 }
 function card(n,c=null,hand=false,loop=false,owner=c&&B.sides[1].field.includes(c)?1:0){
  const finish=friend?(friend.looks[owner].prints[n]||'std'):career&&(!c||B.sides[0].field.includes(c))?bridge.prints[n]:'std';
+ const resonance=friend?friend.looks[owner].resonance?.[n]:owner===0?bridge?.resonance?.[n]:0;
  const useAlt=finish==='fa'&&['the-eleventh-day','subject-zero','saint-of-small-hours','duplex-wraith-legendary','the-drowned-root'].includes(D[n].art);
  const d=D[n], name=d.name, stats=d.t==='C', atk=c?game.damage(B.sides[0].field.includes(c)?0:1,c,null):d.atk;
- return '<div class="card print-'+finish+' '+(d.r==='L'?'legend ':'')+(hand?'handcard':'unit')+'"><div class="face"><img alt="" draggable="false" src="'+(useAlt?'lobby/'+d.art+'-fa.webp':art(n))+'">'+(loop&&!useAlt&&prefs.animated!==false&&vids.includes(n)&&prefs.motion?'<video autoplay muted loop playsinline preload="metadata" poster="'+art(n)+'" src="art/'+n+'.mp4"></video>':'')+'<div class="trim"></div><div class="cardname" style="font-size:'+Math.min(12.1,145/name.length)+'cqw">'+name+'</div><div class="stats">'+(stats?'<b>'+icon('sword')+atk+'</b><b>'+icon('heart')+(c?c.hp:d.hp)+'</b>':'<strong>'+kind[d.t]+'</strong>')+'</div></div>'+(hand?'<div class="cost">'+d.cost+'</div>':'')+(c?'<div class="effects">'+(c.shield?'<span>'+icon('shield')+c.shield+'</span>':'')+(c.corr?'<span class="corrupt">! '+c.corr+'</span>':'')+(c.depth?'<span>D '+c.depth+'</span>':'')+(c.quar?'<span>Lock</span>':'')+(c.sick?'<span>ZZ</span>':c.attacked?'<span>Used</span>':'')+'</div>':'')+'</div>';
+ return '<div class="card print-'+finish+' '+(d.r==='L'?'legend ':'')+(hand?'handcard':'unit')+'"><div class="face"><img alt="" draggable="false" src="'+(useAlt?'lobby/'+d.art+'-fa.webp':art(n))+'">'+(loop&&!useAlt&&prefs.animated!==false&&vids.includes(n)&&prefs.motion?'<video autoplay muted loop playsinline preload="metadata" poster="'+art(n)+'" src="art/'+n+'.mp4"></video>':'')+'<div class="trim"></div>'+Resonance.frame(n,resonance)+'<div class="cardname" style="font-size:'+Math.min(12.1,145/name.length)+'cqw">'+name+'</div><div class="stats">'+(stats?'<b>'+icon('sword')+atk+'</b><b>'+icon('heart')+(c?c.hp:d.hp)+'</b>':'<strong>'+kind[d.t]+'</strong>')+'</div></div>'+(hand?'<div class="cost">'+d.cost+'</div>':'')+(c?'<div class="effects">'+(c.shield?'<span>'+icon('shield')+c.shield+'</span>':'')+(c.corr?'<span class="corrupt">! '+c.corr+'</span>':'')+(c.depth?'<span>D '+c.depth+'</span>':'')+(c.quar?'<span>Lock</span>':'')+(c.sick?'<span>ZZ</span>':c.attacked?'<span>Used</span>':'')+'</div>':'')+'</div>';
 }
 // Physical slots are independent of engine field order, which determines some passive effects.
 function seatField(s,preferred,uid){
@@ -404,7 +405,7 @@ async function execute(a,preferred,packet){
  const closeup=destroyed>=0&&move&&prefs.movies!==false;
  const deploy=out.events.find(v=>v.type==='deploy');
  if(deploy)seatField(B.sides[i],preferred,deploy.uid);
- busy=true;bridge?.commit(i,a,out,n);$('#end').disabled=true;$('#fracture').hidden=true;persist();
+ busy=true;const progress=bridge?.commit(i,a,out,n);$('#end').disabled=true;$('#fracture').hidden=true;persist();
  const impacts=out.events.flatMap(e=>e.impacts||[]),id=matchID;
  let source=center(src),victim=a.targetUid?$('#u'+a.targetUid):$('#reactor'+(1-i));
  try{
@@ -474,6 +475,7 @@ async function execute(a,preferred,packet){
    }else if(!academy)say((i?'Your turn':enemy()+'’s turn')+'   ·   '+B.sides[1-i].turn,900)
   }
   else audio.play('heal');
+  if(progress?.unlocked&&!B.over)say(d.name+' · '+progress.unlocked+' unlocked in the Vault',2350);
   if(closeup){
    await CoreBreak.play(destroyed);
    pulse.impact(true);
