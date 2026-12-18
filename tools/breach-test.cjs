@@ -1,0 +1,122 @@
+'use strict';
+const assert=require('node:assert/strict');
+require('../dist/cards');
+require('../dist/engine');
+require('../dist/breach');
+const profile=require('../dist/lobby/profile');
+const R=Breach,deck=SF_DECKS.bulwark.cards;
+const monday=Date.UTC(2026,11,14);
+assert.equal(R.week(monday-1),-1);
+assert.equal(R.week(monday),0);
+assert.equal(R.boss(-1).n,61);
+assert.deepEqual([1000,651,650,301,300,1].map(R.phase),[1,1,2,2,3,3]);
+assert.equal(R.attack(651,18),0);
+const act=(e,i,a)=>{
+ const result=e.dispatch(i,a);
+ assert(result.ok,result.error);
+ return result.events
+};
+const keep=e=>[0,1].forEach(i=>act(e,i,{type:'mulligan',indices:[]}));
+const round=(week,hp=1000)=>{
+ const s=R.restore(null,R.reset(week)-1);
+ s.hp=hp;
+ const e=R.start(s,deck,22);
+ keep(e);
+ return {s,e,b:e.state}
+};
+const p=profile.migrate(profile.fresh());
+const regular=SFEngine.create({decks:[deck,deck],seed:4});
+p.battle=regular.snapshot();
+const e=R.start(p.breach,deck,789);
+e.state.initiative=[6,4];e.state.rollPending=false;
+assert(R.commit(p.breach,e));
+const q=profile.migrate(JSON.parse(JSON.stringify(p)));
+assert.deepEqual(q.battle.sides,p.battle.sides);
+const resumed=R.start(q.breach,[],999);
+assert.deepEqual(resumed.state.initiative,[6,4]);
+assert.deepEqual(resumed.state.sides,e.state.sides);
+assert.equal(q.breach.attempts,1);
+assert.equal(regular.state.sides[0].core,30);
+assert.equal(regular.state.roundLimit,40);
+const end={type:'end'},play={type:'play',handIndex:0};
+for(const [week,hp,damage] of [[0,1000,12],[1,650,18],[2,300,24]]){
+ const {b,e}=round(week,hp);
+ const [me,boss]=b.sides;
+ me.signal=1;boss.turn=2;
+ const hit=act(e,0,end).find(x=>x.type==='bossStrike');
+ assert.equal(hit.amount,damage);assert.equal(me.core,90-damage);
+ assert.equal(me.signal,week===1?0:1);
+ assert.equal(boss.signal,week===1?2:week===2?1:0);
+ assert.equal(b.stats[1].core,damage)
+}
+{
+ const {s,e,b}=round(0);
+ const [me,boss]=b.sides;
+ me.hand=[1];act(e,0,play);act(e,0,end);
+ boss.hand=[1];act(e,1,play);act(e,1,end);
+ boss.field[0].hp=1;
+ act(e,0,{type:'attack',uid:me.field[0].uid,targetUid:boss.field[0].uid});
+ assert.equal(boss.core,985);assert.equal(b.breach.guard,6);
+ assert.equal(b.stats[0].core,15);
+ boss.turn=2;
+ act(e,0,end);
+ assert.equal(me.core,84);assert.equal(b.breach.guard,0);
+ act(e,0,{type:'concede'});assert(R.commit(s,e));
+ assert.equal(s.active,null);assert.equal(s.last,15);
+ const retry=R.start(s,deck,14);
+ assert.equal(retry.state.sides[1].core,985);assert.equal(retry.state.sides[0].core,90);
+ assert(!R.commit(s,e));
+ const broken=structuredClone(s);broken.active.seed='bad';
+ assert.equal(R.restore(broken,monday).active,null);
+ assert.equal(R.restore(broken,monday).hp,985);
+ const next=R.restore(s,R.reset(0));
+ assert.equal(next.active,null);assert.equal(next.attempts,0);assert.equal(next.hp,1000)
+}
+{
+ const {e,b}=round(2,240);
+ const [me,boss]=b.sides;
+ act(e,0,end);boss.hand=[1];act(e,1,play);act(e,1,end);
+ boss.turn=2;act(e,0,end);
+ assert.equal(boss.field[0].tbuff,5);assert.equal(boss.field[0].shield,5);
+ act(e,1,end);assert.equal(boss.field[0].tbuff,0);
+ b.breach.guard=24;boss.turn=5;
+ const before=me.core;
+ act(e,0,end);assert.equal(me.core,before);assert.equal(boss.field[0].shield,5);
+ act(e,1,end);boss.turn=12;act(e,0,end);
+ assert.equal(b.winner,-1);assert.equal(boss.turn,12)
+}
+// Exercise actual boss AI, serializing between moves, through each rotation.
+let s;
+for(let id=0;id<3;id++){
+ const now=R.reset(id)-1234;
+ s=R.restore(s,now);
+ while(s.hp){
+  assert(s.attempts<22);
+  let e=R.start(s,deck,4504+s.attempts*271);
+  keep(e);
+  while(!e.state.over){
+   const i=e.state.active;
+   act(e,i,e.chooseAI(i));
+   const prev=s.hp;
+   assert(R.commit(s,e));
+   assert(s.hp<=prev);
+   if(!e.state.over){
+    s=R.restore(JSON.parse(JSON.stringify(s)),now);
+    assert(s.active,'lost a valid attempt');
+    e=R.start(s,[],777)
+   }
+  }
+ }
+ assert.throws(()=>R.start(s,deck,22),/defeated/);
+ assert.equal(s.cores.length,id+1);
+ const d=R.boss(id);
+ assert(R.mark(d.n,s.cores));
+ assert.equal(R.mark(1,s.cores),'');
+ assert.equal(R.restore(s,now).hp,0)
+}
+p.breach=R.restore(s);
+for(const key of ['ruin','echo','abyss']){
+ profile.setIdentity(p,{core:key});
+ assert.equal(profile.migrate(p).identity.core,key)
+}
+console.log('BREACH verified weekly reset, all boss clears, KOs, phase strikes, persistent HP, retries, save isolation and permanent cosmetics.');

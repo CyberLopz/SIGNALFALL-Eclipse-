@@ -25,8 +25,10 @@ function openEclipse(mode,practice,friend){
  if(window.eclipseView)return;
  clearTimeout(pollTimer);stopVictory();$('#bgm').pause();activeSounds.forEach(a=>a.pause());
  const frame=document.createElement('iframe');frame.id='playfield';frame.title='Eclipse battle';frame.allow='autoplay; fullscreen';
+ const raid=mode==='breach'?Raid.session:null;
  window.eclipseView={
-  claimed:S.grantedDecks.slice(),friend,field:friend?.field||equippedArena(),
+  raid,marks:practice||friend||mode==='draft'?[]:S.breach?.cores,
+  claimed:S.grantedDecks.slice(),friend,field:raid?.boss.field||friend?.field||equippedArena(),
   fields:mode==='fields'?PROFILE.FIELDS.map(c=>({id:c.id,open:c.test(S),progress:c.cur(S)})):null,
   async equipField(id){
    if(mode!=='fields'||!PROFILE.FIELDS.some(c=>c.id===id&&c.test(S)))return false;
@@ -36,9 +38,10 @@ function openEclipse(mode,practice,friend){
   mode,core:PROFILE.CORES.find(c=>c.id===identityOf().core&&c.test(S))?.id||'relay',profileName:identityOf().name||'Relay',avatar:avatarDef(identityOf().avatar).n,
   resonance:mode==='draft'||practice||friend?{}:Object.fromEntries(PROFILE.catalog.map(d=>[d.n,Archive.equipped(d.n)])),
   prints:Object.fromEntries([...SF_CARDS,SF_SECRET].map(d=>[d.n,mode==='draft'?'std':Archive.finish(d.n)])),
-  academy:practice?SFAcademy:null,engine:friend?.view||practice|| (mode==='career'?engine:mode==='draft'?Archive.match():null),stage:Archive.stage(),deck:S.chosenDeck||'bulwark',
+  academy:practice?SFAcademy:null,engine:raid?.engine||friend?.view||practice|| (mode==='career'?engine:mode==='draft'?Archive.match():null),stage:Archive.stage(),deck:S.chosenDeck||'bulwark',
   settings:{...S.settings,motion:!SFUI.prefs.motion},
   saveInitiative(){
+   if(raid)return Raid.persist();
    if(mode!=='career')return;
    if(matchLog)matchLog.first=B.active;
    persistBattle()
@@ -46,6 +49,7 @@ function openEclipse(mode,practice,friend){
   commit(actor,action,result,n){
    if(friend)return;
    if(mode==='fields')return;
+   if(mode==='breach')Raid.persist();
    if(practice){
     SFAcademy.after(this.engine,action,result.events);
     SFAcademy.persist(this.engine.snapshot());
@@ -85,10 +89,11 @@ function openEclipse(mode,practice,friend){
    if(result&&(mode==='career'||friend)&&B?.over){show('battle');battleBusy=false;renderBattle();setMusic('menu')}
    else{show('title');playTab()}
    $('#bgm').play().catch(()=>{});
+   if(raid&&!homeOnly)Raid.open();
    if(mode==='draft'&&!homeOnly)Archive.draft();
   }
  };
- if(mode==='career'||friend)currentScreen='eclipse';
+ if(mode==='career'||friend||raid)currentScreen='eclipse';
  $('#app').inert=true;document.body.classList.add('playing');frame.src=mode==='fields'?'../battle.html?fields':'../battle.html';document.body.append(frame);frame.focus()
 }
 (function atmosphere(){

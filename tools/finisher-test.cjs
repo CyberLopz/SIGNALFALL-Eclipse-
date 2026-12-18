@@ -30,7 +30,7 @@ for(const [key,spec] of Object.entries(fx.styles)){
   assert(strokes>before+80)
  }
 }
-assert.equal(audio.size,7);
+assert.equal(audio.size,1+profile.CORES.length);
 const cut=(from,to)=>arena.slice(arena.indexOf(from),arena.indexOf(to,arena.indexOf(from)));
 const actionGate=vm.runInNewContext('(B,a,academy,move,prefs)=>{'+cut(' const destroyed=B.over',' const deploy=out.events')+'return closeup}');
 const b={over:true,sides:[{core:-4},{core:25}]};
@@ -54,4 +54,4 @@ for(const targetSide of [0,1]){
  startDemo();[B.over,B.winner,B.sides[targetSide].core]`,fixtureEnv);
  assert(test[0]);assert.equal(test[1],1-targetSide);assert(test[2]<=0);assert.equal(writes.length,0)
 }
-console.log('Tested all seven finishes on both sides, lethal gating, reduced motion, and both preview outcomes without save writes.');
+console.log('Tested all ten finishes on both sides, lethal gating, reduced motion, and both preview outcomes without save writes.');

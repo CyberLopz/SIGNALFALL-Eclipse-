@@ -39,7 +39,7 @@ const Archive=(()=>{
  function tile(n,cmd,tag='',vault=false){
   const d=def(n),have=!vault||ownedCount(n),print=vault?finish(n):'std';
   const src=print==='fa'&&altSource(d)||art(n);
-  return '<button data-ac="'+cmd+'" class="acCard '+(print!=='std'?'gloss ':'')+(have?'':'missing')+'" style="--metal:var(--r'+d.r+')" aria-label="'+esc(d.name)+'"><img draggable="false" src="'+src+'" alt="">'+(vault?Resonance.frame(n,equipped(n)):'')+'<span class="acCost">'+d.cost+'</span><b>'+esc(d.name)+'</b><small>'+(tag||(have?kind[d.t]+(d.t==='C'?' · '+d.atk+' / '+d.hp:''):'Locked'))+'</small></button>'
+  return '<button data-ac="'+cmd+'" class="acCard '+(print!=='std'?'gloss ':'')+(have?'':'missing')+'" style="--metal:var(--r'+d.r+')" aria-label="'+esc(d.name)+'"><img draggable="false" src="'+src+'" alt="">'+(vault?Resonance.frame(n,equipped(n))+(have?Breach.mark(n,S.breach?.cores):""):'')+'<span class="acCost">'+d.cost+'</span><b>'+esc(d.name)+'</b><small>'+(tag||(have?kind[d.t]+(d.t==='C'?' · '+d.atk+' / '+d.hp:''):'Locked'))+'</small></button>'
  }
  let page=0,filter='Owned',slot=-1,section='binder',touchX;
  const filters=['Owned','All','Legendary','Relics','Full art','Mastered'];

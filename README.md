@@ -4,6 +4,14 @@
 
 [Play SIGNALFALL Eclipse](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/)
 
+## BREACH · Weekly solo bosses
+
+[Enter BREACH](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/?breach) from Play. Bring a claimed starter or a legal custom deck. New pilots can borrow Bulwark until they have a deck. You start each attempt with 90 Core HP and have up to 12 rounds. The boss starts the week with 1,000 HP. Each defender you KO removes 15 boss HP and blocks 6 damage from the next strike. Damage carries across attempts, including concessions. Save & Exit keeps your current attempt separate from a saved Quick Battle.
+
+Every third boss turn, the boss strikes for 12 damage. At 650 HP it gains 1 Signal per turn and strikes for 18. At 300 HP its defenders also gain 5 ATK at the start of its turns and the strike rises to 24. Block the entire strike to avoid Sable's Signal theft or the Drowned Root's shield.
+
+Griever, Sable, and the Drowned Root rotate each Monday at 00:00 UTC. The previous fight expires at reset. Their Ruin, Echo and Abyss Core skins remain available in Player profile, along with a matching foil automatically applied to owned copies of each defeated boss card. The unlock is cosmetic and does not grant the card itself. Progress belongs to this browser profile and travels with its exported save. Test with `node tools/breach-test.cjs`.
+
 ## Core Resonance
 
 [Try the upgrade simulator](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/?resonance=preview) or [open your own cards](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/?resonance). The simulator gives every card a temporary 50 plays. Choose a card, select a milestone and try Solar or Lunar. Close it to discard the preview.

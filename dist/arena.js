@@ -30,9 +30,9 @@ const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('eclipse2-'+k))??f
 let prefs=read('preferences',{sound:true,fx:94,music:82,motion:true,movies:true,speed:1}),custom=read('deck',[]), record=read('record',[0,0,0]);
 let bridge;
 try{bridge=window.parent.friendPreview?.(window)||window.parent.eclipseView}catch{}
-const friend=bridge?.friend;
+const friend=bridge?.friend,raid=bridge?.raid;
 const academy=bridge?.academy;
-const isDraft=bridge?.mode==='draft',career=!!friend||!!academy||isDraft||bridge?.mode==='career';
+const isDraft=bridge?.mode==='draft',career=!!raid||!!friend||!!academy||isDraft||bridge?.mode==='career';
 if(bridge){
  const p=bridge.settings;
  Object.assign(prefs,{sound:!p.mute,fx:p.sfx,music:p.music,motion:p.motion,movies:p.cine,summons:p.summons,speed:p.speed,fast:p.speed===2,animated:p.animatedArt,haptics:p.haptics})
@@ -43,7 +43,7 @@ const leave=()=>bridge?bridge.leave(false):location.assign('./');
 Fields.select((fieldDemo&&new URLSearchParams(location.search).get('fields'))||bridge?.field);
 const attackVideos=vids.filter(n=>![38,62,63,86,133].includes(n));
 const circuit=['deep','choir','bulwark','requiem'];
-const enemy=()=>typeof friend!=="undefined"&&friend?B.sides[1].name:names[deckKeys.indexOf(theirDeck)],deckOf=id=>id==='custom'?custom:SF_DECKS[id].cards;
+const enemy=()=>typeof raid!=="undefined"&&raid?(raid.boss.short||raid.boss.name):typeof friend!=="undefined"&&friend?B.sides[1].name:names[deckKeys.indexOf(theirDeck)],deckOf=id=>id==='custom'?custom:SF_DECKS[id].cards;
 function init(b,stage=-1,locked=null){
  game=SFEngine.create(b?{state:b}:{decks:[locked||deckOf(myDeck),deckOf(theirDeck)],modifier:stage===3?"final-boss":null,seed:Math.random()*4294967295,aiDeckId:theirDeck,names:['Relay',enemy()]});B=game.state;if(!b)B.stage=stage;matchID++;busy=false;sel=null;
 }
@@ -69,7 +69,7 @@ function card(n,c=null,hand=false,loop=false,owner=c&&B.sides[1].field.includes(
  const resonance=friend?friend.looks[owner].resonance?.[n]:owner===0?bridge?.resonance?.[n]:0;
  const useAlt=finish==='fa'&&['the-eleventh-day','subject-zero','saint-of-small-hours','duplex-wraith-legendary','the-drowned-root'].includes(D[n].art);
  const d=D[n], name=d.name, stats=d.t==='C', atk=c?game.damage(B.sides[0].field.includes(c)?0:1,c,null):d.atk;
- return '<div class="card print-'+finish+' '+(d.r==='L'?'legend ':'')+(hand?'handcard':'unit')+'"><div class="face"><img alt="" draggable="false" src="'+(useAlt?'lobby/'+d.art+'-fa.webp':art(n))+'">'+(loop&&!useAlt&&prefs.animated!==false&&vids.includes(n)&&prefs.motion?'<video autoplay muted loop playsinline preload="metadata" poster="'+art(n)+'" src="art/'+n+'.mp4"></video>':'')+'<div class="trim"></div>'+Resonance.frame(n,resonance)+'<div class="cardname" style="font-size:'+Math.min(12.1,145/name.length)+'cqw">'+name+'</div><div class="stats">'+(stats?'<b>'+icon('sword')+atk+'</b><b>'+icon('heart')+(c?c.hp:d.hp)+'</b>':'<strong>'+kind[d.t]+'</strong>')+'</div></div>'+(hand?'<div class="cost">'+d.cost+'</div>':'')+(c?'<div class="effects">'+(c.shield?'<span>'+icon('shield')+c.shield+'</span>':'')+(c.corr?'<span class="corrupt">! '+c.corr+'</span>':'')+(c.depth?'<span>D '+c.depth+'</span>':'')+(c.quar?'<span>Lock</span>':'')+(c.sick?'<span>ZZ</span>':c.attacked?'<span>Used</span>':'')+'</div>':'')+'</div>';
+ return '<div class="card print-'+finish+' '+(d.r==='L'?'legend ':'')+(hand?'handcard':'unit')+'"><div class="face"><img alt="" draggable="false" src="'+(useAlt?'lobby/'+d.art+'-fa.webp':art(n))+'">'+(loop&&!useAlt&&prefs.animated!==false&&vids.includes(n)&&prefs.motion?'<video autoplay muted loop playsinline preload="metadata" poster="'+art(n)+'" src="art/'+n+'.mp4"></video>':'')+'<div class="trim"></div>'+Resonance.frame(n,resonance)+(owner===0?Breach.mark(n,bridge?.marks):"")+'<div class="cardname" style="font-size:'+Math.min(12.1,145/name.length)+'cqw">'+name+'</div><div class="stats">'+(stats?'<b>'+icon('sword')+atk+'</b><b>'+icon('heart')+(c?c.hp:d.hp)+'</b>':'<strong>'+kind[d.t]+'</strong>')+'</div></div>'+(hand?'<div class="cost">'+d.cost+'</div>':'')+(c?'<div class="effects">'+(c.shield?'<span>'+icon('shield')+c.shield+'</span>':'')+(c.corr?'<span class="corrupt">! '+c.corr+'</span>':'')+(c.depth?'<span>D '+c.depth+'</span>':'')+(c.quar?'<span>Lock</span>':'')+(c.sick?'<span>ZZ</span>':c.attacked?'<span>Used</span>':'')+'</div>':'')+'</div>';
 }
 // Physical slots are independent of engine field order, which determines some passive effects.
 function seatField(s,preferred,uid){
@@ -92,8 +92,8 @@ function refreshSide(s,i){
  }
  half.style.removeProperty('z-index');
  const row=half.querySelector('.line');
- const idx=deckKeys.indexOf(i?theirDeck:myDeck), face=friend?friend.looks[i].face:career&&!i?(bridge.avatar??10):faces[idx]||10, Max=Math.max(s.bw,Math.min(5,s.turn));
- const pilot='<button id="core'+i+'" class="pilot" data-op="pilot:'+i+'"><div class="bust"><div style="background-image:url('+art(face)+')"></div></div><div class="meta"><div class="pilotname">'+s.name+(i&&!friend?'<small>AI</small>':'')+'</div><div class="life">'+icon('heart')+Math.max(0,s.core)+' <small>/ '+(s.maxCore||30)+'</small></div><div class="hp"><i style="width:'+Math.max(0,s.core/(s.maxCore||30)*100)+'%"></i></div><div class="funds"><span class="band">'+icon('gem')+'Bandwidth <b>'+s.bw+'/'+Max+'</b></span><span class="charge">'+icon('signal')+'Signal <b>'+s.signal+'</b></span></div></div></button>';
+ const idx=deckKeys.indexOf(i?theirDeck:myDeck), face=raid&&i?raid.boss.n:friend?friend.looks[i].face:career&&!i?(bridge.avatar??10):faces[idx]||10, Max=Math.max(s.bw,Math.min(5,s.turn));
+ const pilot='<button id="core'+i+'" class="pilot" data-op="pilot:'+i+'"><div class="bust"><div style="background-image:url('+art(face)+')"></div></div><div class="meta"><div class="pilotname">'+s.name+(i&&!friend&&!raid?'<small>AI</small>':'')+'</div><div class="life">'+icon('heart')+Math.max(0,s.core)+' <small>/ '+(s.maxCore||30)+'</small></div><div class="hp"><i style="width:'+Math.max(0,s.core/(s.maxCore||30)*100)+'%"></i></div><div class="funds"><span class="band">'+icon('gem')+'Bandwidth <b>'+s.bw+'/'+Max+'</b></span><span class="charge">'+icon('signal')+'Signal <b>'+s.signal+'</b></span></div></div></button>';
  if(half.pilotMarkup!==pilot){
   half.querySelector('.pilot')?.remove();row.insertAdjacentHTML('beforebegin',pilot);half.pilotMarkup=pilot;
   if(friend){
@@ -256,6 +256,7 @@ function render(){
  updateHand($('#enemyhand'),B.sides[1].hand.map((n,i,h)=>'<div class="back" style="--r:'+(i-(h.length-1)/2)*6+'deg;--x:'+(i-(h.length-1)/2)*Math.min(69,335/h.length)+'%">'+emblem+'</div>').join(''));
  updateHand($('#hand'),B.sides[0].hand.map((n,i,h)=>{let x=i-(h.length-1)/2,gap=Math.min(102,530/h.length);return '<button class="held" data-idx="'+i+'" data-n="'+n+'" aria-label="'+D[n].name+'" style="--r:'+x*Math.min(4,22/h.length)+'deg;--x:'+x*gap+'%;--y:'+Math.pow(x*gap/95,2)*1.55+'%">'+card(n,null,true)+'</button>'}).join(''));
  pulse.sync();
+ if(raid)RaidFX.hud();
  $('#round').innerHTML=(isDraft?'Draft '+bridge.stage+'/3 · ':'')+(B.stage>=0?(B.stage===3?'Boss':'Duel '+(B.stage+1)+'/4')+' · ':'')+'Turn '+String(Math.max(...B.sides.map(s=>s.turn))).padStart(2,'0');
  $('#end').disabled=busy||B.active===1||B.over||B.phase!=='battle';$('#end').textContent=B.active?'Enemy turn':'End turn';
  if(!$('.history'))$('#arena').insertAdjacentHTML('beforeend',button('history','Battle log','log','history'));
@@ -399,6 +400,7 @@ async function execute(a,preferred,packet){
  if(friend&&game.legal(i,a)){if(packet)friend.reject();else say(game.legal(i,a));return}
  let s=B.sides[i],n=a.type==='fracture'?a.n:a.type==='play'?s.hand[a.handIndex]:getUnit(a.uid)?.n,d=D[n],src=a.uid?$('#u'+a.uid):null;
  const isAtk=a.type==='attack',isPlay=a.type==='play',leg=isAtk&&d.r==='L',col=a.overclock?'#ffcb5f':paint(i),move=prefs.motion;
+ const oldPhase=raid?Breach.phase(B.sides[1].core):0;
  const oldPiles=B.sides.map(side=>side.pile.length);
  const out=game.dispatch(i,a,preferred,packet);if(!out.ok){say(out.error);return}
  const destroyed=B.over&&!academy&&a.type!=='concede'?B.sides.findIndex(side=>side.core<=0):-1;
@@ -476,6 +478,11 @@ async function execute(a,preferred,packet){
   }
   else audio.play('heal');
   if(progress?.unlocked&&!B.over)say(d.name+' · '+progress.unlocked+' unlocked in the Vault',2350);
+  if(raid){
+   const hit=out.events.find(e=>e.type==='bossStrike');
+   if(hit)await RaidFX.play('strike',hit.amount);
+   if(!B.over&&Breach.phase(B.sides[1].core)>oldPhase)await RaidFX.play('phase')
+  }
   if(closeup){
    await CoreBreak.play(destroyed);
    pulse.impact(true);
@@ -522,10 +529,10 @@ function schedule(){
  if(B.active===1&&!B.over&&B.phase==='battle'&&!busy&&$('#shade').hidden)aiTimer=setTimeout(()=>execute(game.chooseAI(1,career?(B.trialDeck||B.tutorial?'trial':'standard'):prefs.level||'standard')||{type:'end'}),prefs.speed===2?160:620)
 }
 function finish(){
- if(career&&!isDraft&&!bridge.exhibition){
+ if(career&&!raid&&!isDraft&&!bridge.exhibition){
   busy=true;bridge.leave(true);return
  }
- if(!friend&&!isDraft&&!finisherDemo&&!summonDemo&&!fieldDemo){
+ if(!raid&&!friend&&!isDraft&&!finisherDemo&&!summonDemo&&!fieldDemo){
   record[B.winner===0?0:B.winner===1?1:2]++;write('record',record);
   if(B.winner===0&&B.stage===3){prefs.gilded=true;prefs.unlocked=true;write('preferences',prefs)}
  }
@@ -535,18 +542,18 @@ function finish(){
 }
 function results(intro=false){
  const won=B.winner===0,run=B.stage>=0,more=run&&won&&B.stage<3;
- const primary=friend?button('again','Play again'):finisherDemo?button('replayBreak','Replay'):isDraft?button('route',won&&bridge.stage<3?'Continue draft':'Draft results'):
+ const primary=raid?button('home',won?'View rewards':'Return to Breach'):friend?button('again','Play again'):finisherDemo?button('replayBreak','Replay'):isDraft?button('route',won&&bridge.stage<3?'Continue draft':'Draft results'):
   more?button('advance','Next duel'):button('repeat',run?'Restart run':won?'Rematch':'Try again');
- const summary=isDraft?(won&&bridge.stage===3?'Draft champion · Showcase unlocked':(won?'Route':'Run ended')+' · '+(bridge.stage-(won?0:1))+' / 3 wins'):
+ const summary=raid?RaidFX.report():isDraft?(won&&bridge.stage===3?'Draft champion · Showcase unlocked':(won?'Route':'Run ended')+' · '+(bridge.stage-(won?0:1))+' / 3 wins'):
   run?(won&&B.stage===3?'Gauntlet cleared · Gold back unlocked':(more?'Gauntlet':'Run ended')+' · '+(B.stage+(won?1:0))+' / 4 wins'):'';
  clearTimeout(toastTimer);$('#toast').classList.remove('on');
  $('#shade').hidden=false;$('#arena').inert=true;
  document.body.classList.add('showing-verdict');
  $$('#board video').forEach(v=>v.pause());
  const host=$('#modal');host.className='endcard';host.setAttribute('aria-label','Match result');
- Verdict.show(host,{b:B,mode:friend?'Duel preview':fieldDemo?'Test duel':finisherDemo?'Preview':isDraft?'Relic Draft':run?'Eclipse Gauntlet':'Free Play',opponent:B.sides[1].name,
-  primary,extra:friend?'':fieldDemo?button('fields','Arenas'):finisherDemo?button('browseBreak','Choose Core'):isDraft?'':button('duel','New duel'),home:button(isDraft?'draftHome':'home','Home','home'),
-  summary,details:friend||fieldDemo||finisherDemo||isDraft?'':'<h2>Free Play record</h2><p>'+record[0]+' wins · '+record[1]+' losses · '+record[2]+' draws</p>',
+ Verdict.show(host,{b:B,mode:raid?'Breach · Attempt '+B.breach.attempt:friend?'Duel preview':fieldDemo?'Test duel':finisherDemo?'Preview':isDraft?'Relic Draft':run?'Eclipse Gauntlet':'Free Play',opponent:B.sides[1].name,
+  primary,extra:raid||friend?'':fieldDemo?button('fields','Arenas'):finisherDemo?button('browseBreak','Choose Core'):isDraft?'':button('duel','New duel'),home:raid?'':button(isDraft?'draftHome':'home','Home','home'),
+  summary,details:raid||friend||fieldDemo||finisherDemo||isDraft?'':'<h2>Free Play record</h2><p>'+record[0]+' wins · '+record[1]+' losses · '+record[2]+' draws</p>',
   intro,motion:prefs.motion})
 }
 function clearVerdict(){
@@ -640,7 +647,7 @@ function guide(){
 }
 function status(i,stack){
  let s=B.sides[i],list=Object.values(s.relics),pile=s.pile.slice().sort((a,b)=>a-b);
- openPanel(s.name+(stack?' · Deck':' · Core'),'<p>'+s.core+' Core HP · '+s.bw+' Bandwidth · '+s.signal+' Signal</p><p>'+pile.length+' cards left · '+s.hand.length+' in hand · '+s.grave.length+' destroyed</p><h3>Active relics · '+(s.fractured?'Fracture spent':'Fracture ready')+'</h3>'+(list.map(d=>'<p><b>'+d.name+'</b> · '+d.ab+'</p>').join('')||'<p>None equipped</p>')+(stack&&!i?'<h3>Remaining cards</h3><p>'+pile.map(n=>D[n].name).join(' · ')+'</p>':'')+(s.grave.length?'<h3>Graveyard</h3><p>'+s.grave.map(c=>D[c.n??c].name).join(' · ')+'</p>':'')+button('close','Back to battle','','primary'))
+ openPanel(s.name+(stack?' · Deck':' · Core'),(raid&&i?RaidFX.rules():'')+'<p>'+s.core+' Core HP · '+s.bw+' Bandwidth · '+s.signal+' Signal</p><p>'+pile.length+' cards left · '+s.hand.length+' in hand · '+s.grave.length+' destroyed</p><h3>Active relics · '+(s.fractured?'Fracture spent':'Fracture ready')+'</h3>'+(list.map(d=>'<p><b>'+d.name+'</b> · '+d.ab+'</p>').join('')||'<p>None equipped</p>')+(stack&&!i?'<h3>Remaining cards</h3><p>'+pile.map(n=>D[n].name).join(' · ')+'</p>':'')+(s.grave.length?'<h3>Graveyard</h3><p>'+s.grave.map(c=>D[c.n??c].name).join(' · ')+'</p>':'')+button('close','Back to battle','','primary'))
 }
 function lab(){
  openPanel('Deck Lab','<div class="deckbar"><select aria-label="Base deck" id="starter"><option value="">Load starter</option>'+deckKeys.map(k=>'<option value="'+k+'">'+SF_DECKS[k].name+'</option>').join('')+'</select><select aria-label="Filter by faction" id="faction">'+['All',...new Set(Object.values(D).map(d=>d.f)),'In deck'].map(k=>'<option>'+k+'</option>').join('')+'</select><input type="search" id="search" aria-label="Find cards" placeholder="Search cards"></div><div class="library"></div><div class="deckbar bottom"><b id="count"></b>'+button('clear','Clear','','small')+button('save','Save deck','','primary')+'</div>','lab');
@@ -685,7 +692,7 @@ function operation(str){
   if(!friend||bridge.exhibition||B.over)return leave();
   if(B.phase==='mulligan')return openPanel('Leave duel?','<p>This will disconnect both players. No result will be recorded.</p><div class="buttons">'+button('abandon','Leave duel')+button('close','Stay','','primary')+'</div>');
   return operation('concede');
- case 'concede':return openPanel('Concede match?','<p>'+(bridge?.exhibition?'End this practice duel without recording a result.':'This match will count as a loss.')+'</p><div class="buttons">'+button('giveup','Concede','','primary')+button('close','Keep playing','','small')+'</div>');
+ case 'concede':return openPanel('Concede match?','<p>'+(raid?'Damage to the boss carries over to your next attempt.':bridge?.exhibition?'End this practice duel without recording a result.':'This match will count as a loss.')+'</p><div class="buttons">'+button('giveup','Concede','','primary')+button('close','Keep playing','','small')+'</div>');
  case 'giveup':closePanel();clearTimeout(aiTimer);return execute({type:'concede'});
  case 'sample':audio.play('slice');return setTimeout(()=>audio.play('nova'),315);
  case 'duel':return duel();
@@ -788,7 +795,7 @@ document.addEventListener('keydown',e=>{
  if(summonDemo){if(e.key==='Escape'&&$('#sm-dock'))Summons.menu();return}
  if($('#core-break')){if(e.key==='Escape')$('#core-break button').click();return}
  if($('#break-preview'))return;
- if(document.body.classList.contains('showing-verdict')){if(e.key==='Escape'&&!isDraft)finisherDemo?CoreBreak.menu():closePanel();return}
+ if(document.body.classList.contains('showing-verdict')){if(e.key==='Escape'&&!isDraft)raid?leave():finisherDemo?CoreBreak.menu():closePanel();return}
  if(document.body.classList.contains('rolling')||$('.school[open]'))return;
  if(e.key==='Escape'){if($('#surge button'))return $('#surge button').click();if(!$('#movie').hidden)return $('#movie button').click();if(!$('#shade').hidden)return press($('#modal [data-op=close]'));return reset()}
  if(!$('#shade').hidden||busy||e.repeat||drag)return;
@@ -800,7 +807,7 @@ else if(summonDemo)Summons.menu();
 else if(finisherDemo){prefs.movies=true;CoreBreak.menu()}
 else if(bridge?.mode==='gauntlet')aboutRun();
 else if(bridge?.mode==='lab')operation('lab');
-else if(!academy){if(B.phase==='mulligan')enterMatch();else if(B.over){audio.result(B.winner,false);results()}else schedule()}
+else if(!academy){if(B.phase==='mulligan'){if(raid&&B.rollPending)RaidFX.play('intro').then(enterMatch);else enterMatch()}else if(B.over){audio.result(B.winner,false);results()}else schedule()}
 if(bridge&&prefs.sound&&!fieldDemo)audio.start();
 
 

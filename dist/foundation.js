@@ -87,6 +87,9 @@ const Cores=(()=>{
   aurora:['#041e3f','#055862','#00bf92','#2dffb3','#aaffeb','#f0fff8'],
   rift:['#10083c','#361599','#4c3bff','#8a77ff','#d4ceff','#f5f5ff'],
   lotus:['#430e40','#8d154a','#ef1980','#ff6fa8','#ffd8e7','#fffbfa'],
+  ruin:['#150410','#580321','#ed1233','#ff5931','#ffcc9c','#fff4ea'],
+  echo:['#120836','#491092','#963fff','#ee82ff','#ffcbfe','#fff6ff'],
+  abyss:['#031b29','#065360','#00a6af','#25ebda','#bdfff6','#ffffff'],
   corona:['#43220a','#9e5214','#ed9911','#ffd43a','#fff2a7','#fffffc']
  };
  // Cut and polish each surround once, behind the crystal.
@@ -94,10 +97,10 @@ const Cores=(()=>{
   if(p===colors[0]||p===colors[1])return;
   ctx.save();ctx.translate(0,-5);
   const index=Object.values(finishes).indexOf(p);
-  const count=[0,8,6,4,10,24][index];
+  const count=[0,8,6,4,10,7,5,12,24][index];
   for(let j=0;j<count;j++){
    ctx.save();ctx.rotate(j*TAU/count);
-   const bevel=index===1||index===5?'#ffe19a':'#c3f5ff';
+   const bevel=index===1||index===8?'#ffe19a':'#c3f5ff';
    const inlay=grad(ctx.createLinearGradient(-9,-78,9,-67),p[0],p[3],p[5],p[2],p[0]);
    if(index===1){
     poly(ctx,[[-13,-61],[-10,-77],[12,-93],[3,-72],[11,-63],[0,-54]],inlay,bevel,1);
@@ -115,6 +118,13 @@ const Cores=(()=>{
    }else if(index===4){
     poly(ctx,[[0,-94],[13,-78],[11,-65],[0,-57],[-11,-65],[-13,-78]],inlay,bevel,1);
     poly(ctx,[[0,-89],[0,-59],[-8,-72]],p[1],p[4])
+   }else if(index===5){
+    poly(ctx,[[-16,-58],[-24,-76],[-4,-68],[11,-102],[15,-75],[0,-55]],inlay,p[3],1.3);
+    poly(ctx,[[-13,-63],[6,-85],[0,-64]],p[0],p[4])
+   }else if(index===6){
+    for(const y of [-66,-81])poly(ctx,[[-29,y+9],[0,y-7],[29,y+9],[0,y]],inlay,p[4])
+   }else if(index===7){
+    poly(ctx,[[-9,-61],[-10,-81],[9,-92],[4,-77],[10,-62]],inlay,p[4])
    }else{
     poly(ctx,[[-7,-66],[0,j%3?-81:-100],[7,-66],[0,-58]],inlay,bevel,1);
     if(!(j%3))poly(ctx,[[0,-90],[4,-68],[0,-62]],p[1])

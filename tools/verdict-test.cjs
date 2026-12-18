@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 require('../dist/cards.js');
+require('../dist/breach.js');
 const P=require('../dist/lobby/profile.js');
 const {describe}=vm.runInNewContext(fs.readFileSync('dist/verdict.js','utf8')+'\nVerdict');
 const line=(winner,a,b,me=0,log=[])=>describe({winner,sides:[{core:a},{core:b}],log},me);
@@ -28,9 +29,11 @@ assert.equal(P.migrate(p).identity.core,'ember');
 p.packsOpened=2;p.packsOpenedFt=1;p.packsOpenedRw=2;
 p.campaignClears=1;p.wins=25;
 const funds=p.credits;
+assert.throws(()=>P.setIdentity(p,{core:'ruin'}),/locked/);
+p.breach.cores=['ruin','echo','abyss'];
 for(const style of P.CORES){
  P.setIdentity(p,{core:style.id});
  assert.equal(P.migrate(p).identity.core,style.id)
 }
 assert.equal(p.credits,funds);
-console.log('Verified win, loss, draw and concession text, simultaneous Core rewards, all six styles, locked equipment and save migration.');
+console.log('Verified win, loss, draw and concession text, simultaneous Core rewards, all nine styles, locked equipment and save migration.');
