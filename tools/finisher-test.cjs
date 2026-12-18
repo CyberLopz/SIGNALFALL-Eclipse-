@@ -54,4 +54,4 @@ for(const targetSide of [0,1]){
  startDemo();[B.over,B.winner,B.sides[targetSide].core]`,fixtureEnv);
  assert(test[0]);assert.equal(test[1],1-targetSide);assert(test[2]<=0);assert.equal(writes.length,0)
 }
-console.log('Tested all twelve finishes on both sides, lethal gating, reduced motion, and both preview outcomes without save writes.');
+console.log('Tested all thirteen finishes on both sides, lethal gating, reduced motion, and both preview outcomes without save writes.');

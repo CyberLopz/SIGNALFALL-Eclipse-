@@ -6,9 +6,11 @@ const Fields=(()=>{
   frozen:['#7aeaff','White Silence'],
   celestial:['#ffcf76','Crown of Light'],
   drowned:['#5bffdd','Below the Signal'],
-  singularity:['#ef9bff','Event Horizon']
+  singularity:['#ef9bff','Event Horizon'],
+  hollow:['#ffba65','Crown of Light']
  };
- const all=SFProfile.FIELDS.map(f=>({...f,color:palette[f.id][0],score:palette[f.id][1],image:f.id==='citadel'?'arena.webp':'fields/'+f.id+'.webp'}));
+ const soundtrack=()=>current.id==="hollow"?"celestial":current.id;
+ const all=SFProfile.FIELDS.map(f=>({...f,color:palette[f.id][0],score:palette[f.id][1],image:f.id==='hollow'?'fields/hollow.svg':f.id==='citadel'?'arena.webp':'fields/'+f.id+'.webp'}));
  let current=all[0],browsing=false;
  function select(id){
   current=all.find(f=>f.id===id)||all[0];
@@ -16,13 +18,22 @@ const Fields=(()=>{
   body.dataset.field=current.id;
   body.style.setProperty('--landscape','url('+current.image+')');
   body.style.setProperty('--tint',current.color);
-  audio.scene(current.id);VFX.refresh()
+  audio.scene(soundtrack());VFX.refresh()
  }
  // Share the arena's capped sky pass, including its pause and reduced motion rules.
  function paint(s,w,h,t,dust,flare){
   const {id,color}=current,twopi=Math.PI*2;
   const ice=id==='frozen',grid=id==='drowned',net=id==='network',sun=id==='celestial',orbit=id==='singularity';
   s.save();s.fillStyle=s.strokeStyle=color;
+  if(id==='hollow'){
+   s.save();s.translate(w*.5,h*.48);
+   for(let i=0;i<14;i++){
+    const a=i*twopi/14+t*.075;
+    s.beginPath();s.ellipse(0,0,w*.29,h*.36,0,a,a+.22);
+    s.strokeStyle=i%3?'#ffb352':'#a5faff';s.globalAlpha=.31;s.lineWidth=1.5;s.stroke()
+   }
+   s.restore()
+  }
   if(ice||grid||sun){
    for(let i=0;i<8;i++){
     const x=w*((i+.5)/8+.05*Math.sin(.28*t+i)),y=h*(ice?.22:.72),end=x+w*(sun?(x/w-.5)*.42:-.15);
@@ -90,7 +101,7 @@ const Fields=(()=>{
   }
   function show(){
    const f=current,entry=bridge?.fields?.find(c=>c.id===f.id),equipped=f.id===bridge?.field;
-   find('small').textContent='Arena 0'+(all.indexOf(f)+1)+'   /   06';
+   find('small').textContent='Arena 0'+(all.indexOf(f)+1)+'   /   0'+all.length;
    find('h1').textContent=f.name;
    find('.fg-score').innerHTML='<i></i> '+f.score;
    find('.fg-unlock').textContent=!entry?(f.goal?f.rule+' to unlock':'Default battlefield'):equipped?'Equipped':entry.open?'Unlocked':f.rule+'  ·  '+entry.progress+' / '+f.goal;
@@ -134,5 +145,5 @@ const Fields=(()=>{
   };
   show();find('[aria-pressed=true]').focus({preventScroll:true})
  }
- return {select,paint,menu,get current(){return current.id},get browsing(){return browsing}}
+ return {select,paint,menu,soundtrack,get current(){return current.id},get browsing(){return browsing}}
 })();

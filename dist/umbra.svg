@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280" preserveAspectRatio="none">
+<defs>
+<radialGradient id="space"><stop stop-color="#9c4afa"/><stop offset=".42" stop-color="#0c0824"/><stop offset=".78" stop-color="#0c0824"/><stop offset="1" stop-color="#04071a"/></radialGradient>
+<linearGradient id="edge" x2=".65" y2=".85"><stop stop-color="#9c4afa"/><stop offset=".25" stop-color="#e6fcff"/><stop offset=".5" stop-color="#72f7ff"/><stop offset=".75" stop-color="#9c4afa"/><stop offset="1" stop-color="#e6fcff"/></linearGradient>
+<g id="end" fill="none" stroke="url(#edge)">
+<path d="M14 82V19l86 53 86-53v63M13 89l87-61 87 61M19 15l81 108 81-108"/>
+<path d="M32 13h136l-68 39Z" fill="#9c4afa" fill-opacity=".25"/>
+<path d="m100 11 9 14-9 15-9-15z" fill="#e6fcff"/>
+<path d="M17 101V44l56 17M183 101V44l-56 17"/>
+</g></defs>
+<rect x="2" y="2" width="196" height="276" rx="13" fill="url(#space)" stroke="url(#edge)" stroke-width="4"/>
+<rect x="9" y="9" width="182" height="262" rx="7" stroke="#72f7ff" stroke-width=".8" fill="none"/>
+<use href="#end"/><use href="#end" transform="translate(200 280) rotate(180)"/>
+<g transform="translate(100 140)" stroke="url(#edge)">
+<circle r="79" fill="none" stroke-width="4" stroke-dasharray="1 4"/><circle r="71" fill="url(#space)"/>
+<g transform="rotate(0)"><path d="M0-34Q-50-57 0-74Q32-50 0-34Z" fill="#9c4afa" fill-opacity=".35"/></g><g transform="rotate(40)"><path d="M0-34Q-50-57 0-74Q32-50 0-34Z" fill="#9c4afa" fill-opacity=".35"/></g><g transform="rotate(80)"><path d="M0-34Q-50-57 0-74Q32-50 0-34Z" fill="#9c4afa" fill-opacity=".35"/></g><g transform="rotate(120)"><path d="M0-34Q-50-57 0-74Q32-50 0-34Z" fill="#9c4afa" fill-opacity=".35"/></g><g transform="rotate(160)"><path d="M0-34Q-50-57 0-74Q32-50 0-34Z" fill="#9c4afa" fill-opacity=".35"/></g><g transform="rotate(200)"><path d="M0-34Q-50-57 0-74Q32-50 0-34Z" fill="#9c4afa" fill-opacity=".35"/></g><g transform="rotate(240)"><path d="M0-34Q-50-57 0-74Q32-50 0-34Z" fill="#9c4afa" fill-opacity=".35"/></g><g transform="rotate(280)"><path d="M0-34Q-50-57 0-74Q32-50 0-34Z" fill="#9c4afa" fill-opacity=".35"/></g><g transform="rotate(320)"><path d="M0-34Q-50-57 0-74Q32-50 0-34Z" fill="#9c4afa" fill-opacity=".35"/></g>
+<circle r="37" fill="#0c0824" stroke="#e6fcff" stroke-width="3"/>
+<path d="M0-31 18 0 0 31-18 0z" fill="url(#edge)"/><path d="M0-31V0h18L0 31V0h-18z" fill="#0c0824"/>
+</g></svg>

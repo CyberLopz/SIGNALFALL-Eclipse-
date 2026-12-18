@@ -27,6 +27,7 @@ function openEclipse(mode,practice,friend){
  const frame=document.createElement('iframe');frame.id='playfield';frame.title='Eclipse battle';frame.allow='autoplay; fullscreen';
  const raid=mode==='breach'?Raid.session:null;
  window.eclipseView={
+  seasonBack:S.season.back,seasonEmote:S.season.emote,
   raid,marks:practice||friend||mode==='draft'?[]:S.breach?.cores,
   claimed:S.grantedDecks.slice(),friend,field:raid?.boss.field||friend?.field||equippedArena(),
   fields:mode==='fields'?PROFILE.FIELDS.map(c=>({id:c.id,open:c.test(S),progress:c.cur(S)})):null,
@@ -46,9 +47,13 @@ function openEclipse(mode,practice,friend){
    if(matchLog)matchLog.first=B.active;
    persistBattle()
   },
-  commit(actor,action,result,n){
+  commit(actor,action,result,n,state){
    if(friend)return;
    if(mode==='fields')return;
+   if(state?.over&&!practice){
+    this.seasonXP=Season.settle(S,state,mode,action);
+    if(mode!=='career'&&mode!=='breach')save()
+   }
    if(mode==='breach')Raid.persist();
    if(practice){
     SFAcademy.after(this.engine,action,result.events);
@@ -63,7 +68,9 @@ function openEclipse(mode,practice,friend){
    if(mode==='draft')return Archive.saveMatch(this.engine);
    if(mode!=='career')return gain;
    logMatchAction(actor,action,actor===1);
-   applyLocalEvents(result.events,actor,action);return gain
+   applyLocalEvents(result.events,actor,action);
+   if(state?.over&&this.seasonXP&&lastReward)lastReward.seasonXP=this.seasonXP;
+   return gain
   },
   sync(p){
    if(mode==='fields')return;

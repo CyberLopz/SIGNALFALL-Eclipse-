@@ -31,9 +31,10 @@ p.campaignClears=1;p.wins=25;
 const funds=p.credits;
 assert.throws(()=>P.setIdentity(p,{core:'ruin'}),/locked/);
 p.breach.cores=['ruin','echo','abyss'];
+p.season.xp=900;p.season.premium=true;p.season.claimed=['p8'];
 for(const style of P.CORES){
  P.setIdentity(p,{core:style.id});
  assert.equal(P.migrate(p).identity.core,style.id)
 }
 assert.equal(p.credits,funds);
-console.log('Verified win, loss, draw and concession text, simultaneous Core rewards, all nine styles, locked equipment and save migration.');
+console.log('Verified win, loss, draw and concession text, simultaneous Core rewards, all Core styles, locked equipment and save migration.');

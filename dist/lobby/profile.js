@@ -1,6 +1,8 @@
 /* Versioned collection/economy/campaign rules shared by guest play and the server. */
 (function (root) {
   "use strict";
+  if(!root.Season&&typeof module!=="undefined"&&module.exports)require("../season.js");
+  const Season=root.Season;
   const clone = (o) => JSON.parse(JSON.stringify(o)),
     cards = root.SF_CARDS,
     catalog = Object.freeze([root.SF_SECRET,...cards]),
@@ -26,6 +28,7 @@
       chosenDeck: "",
       grantedDecks: [],
       starterRevision: 1,
+      season: Season.restore(),
       breach: root.Breach?.restore(null),
       credits: 0,
       shards: 0,
@@ -144,6 +147,7 @@
     p.quests[id] = Math.min(q.goal, (p.quests[id] || 0) + by);
     if (p.quests[id] === q.goal) {
       p.quests.claimed.push(id);
+      Season.earn(p,"daily");
       p.credits += 30;
       return true;
     }
@@ -353,6 +357,7 @@
       p.legendaryEver ||= legendary;
     }
     if (boost) p.boostUsed = true;
+    Season.earn(p,"pack");
     return pulls;
   }
   const sectors = [
@@ -958,13 +963,14 @@
         plus,
       };
     }
+    p.season=Season.restore(input.season);
     if(root.Breach)p.breach=root.Breach.restore(input.breach);
     const rawIdn = input.identity && typeof input.identity === "object" ? input.identity : {};
     p.identity = {
       name: String(rawIdn.name || "").replace(/[<>]/g, "").slice(0, 20),
       field: FIELDS.find(c => c.id === rawIdn.field && c.test(p))?.id || "citadel",
       core: CORES.find(c => c.id === rawIdn.core && c.test(p))?.id || "relay",
-      avatar: AVATARS.some((a) => a.id === rawIdn.avatar) ? rawIdn.avatar : "aegis",
+      avatar: AVATARS.some((a) => a.id === rawIdn.avatar && (![15,38].includes(a.n)||a.test(p))) ? rawIdn.avatar : "aegis",
       frame: FRAMES.some((f) => f.id === rawIdn.frame) ? rawIdn.frame : "standard",
       title: TITLES.some((t) => t.id === rawIdn.title) ? rawIdn.title : "operator",
       favorites: [...new Set((Array.isArray(rawIdn.favorites) ? rawIdn.favorites : []).filter((n) => Number.isInteger(n) && (n === 0 || byId[n]) && count(p, n) > 0))].slice(0, 3),
@@ -1118,6 +1124,7 @@
     ["celestial", "Celestial Firewall", "Win 3 battles", 3, p => p.wins],
     ["drowned", "The Drowned Grid", "Play 10 matches", 10, p => p.matchesPlayed],
     ["singularity", "Singularity", "Clear Network Recovery", 1, p => p.campaignClears],
+    ["hollow", "Solar Grave", "Claim Free tier 10 in The Hollow Sun", 1, p => +Season.owns(p.season,"field","hollow")],
   ].map(([id, name, rule, goal, cur]) => ({id, name, rule, goal, cur, test: p => cur(p) >= goal}));
   const CORES = [
     ["relay", "Relay", "Standard issue", 0, () => 0],
@@ -1129,6 +1136,7 @@
     ["ruin", "Ruin", "Defeat Griever in BREACH", 1, p => +!!p.breach?.cores?.includes("ruin")],
     ["echo", "Echo", "Defeat Sable in BREACH", 1, p => +!!p.breach?.cores?.includes("echo")],
     ["abyss", "Abyss", "Defeat the Drowned Root in BREACH", 1, p => +!!p.breach?.cores?.includes("abyss")],
+    ["penumbra", "Penumbra", "Claim Premium tier 8 in The Hollow Sun", 1, p => +Season.owns(p.season,"core","penumbra")],
   ].map(([id, name, rule, goal, cur]) => ({id, name, rule, goal, cur, test: p => cur(p) >= goal}));
   // Parts inherit the original finish's unlock. Two free sets make mixing
   // possible before a pilot has earned their first match reward.
@@ -1144,7 +1152,8 @@
     ["corona", "Sol","Solar","Crown","Sun rays","Sunburst","Anthem"],
     ["ruin", "Cleaver","Ruin","Griever","Shrapnel","Hammerfall","Aftershock"],
     ["echo", "Cipher","Echo","Sable","Glyphs","Erasure","Rewind"],
-    ["abyss", "Pearl","Abyss","Root","Bubbles","Undertow","Sonar"]
+    ["abyss", "Pearl","Abyss","Root","Bubbles","Undertow","Sonar"],
+    ["penumbra", "Halo","Sunset","Solstice","Orbitals","Totality","Vesper"]
   ].map(([id,...names])=>({id,names,unlock:CORES.find(c=>c.id===id)}));
   const corePreset = id => Object.fromEntries(coreSlots.map(k=>[k,id]));
   function coreKit(p,raw,strict=false){
@@ -1175,6 +1184,8 @@
     { id: "nullharvest", name: "NULLHARVEST", n: N("nullharvest"), art: "nullharvest", anim: false, rule: "Pull NULLHARVEST", test: (p) => count(p, N("nullharvest")) > 0 },
     { id: "saint", name: "SAINT OF SMALL HOURS", n: 121, art: "saint-of-small-hours", anim: false, rule: "Pull the Secret Rare SAINT", test: (p) => count(p, 121) > 0 },
     { id: "seraph-secret", name: "THE ELEVENTH DAY \u2605", n: 0, art: "the-eleventh-day", loopArt: "the-eleventh-day", anim: false, rule: "Pull the Secret Rare", test: (p) => (p.collection[0]?.secret || 0) > 0 },
+    { id: "heliodor", name: "HELIODOR", n: 15, art: "heliodor", anim: false, rule: "The Hollow Sun · Premium tier 1", test: p => Season.owns(p.season,"avatar","heliodor") },
+    { id: "requiem", name: "REQUIEM PRIME", n: 38, art: "requiem-prime", anim: false, rule: "The Hollow Sun · Free tier 4", test: p => Season.owns(p.season,"avatar","requiem") },
     { id: "aegis-anim", name: "AEGIS PRIME \u00b7 LIVING", n: N("aegis-prime"), art: "aegis-prime", anim: true, rule: "Win 25 battles", test: (p) => p.wins >= 25 },
     { id: "moth-anim", name: "MOTH.EXE \u00b7 LIVING", n: N("moth-exe"), art: "moth-exe", anim: true, rule: "Win 10 battles piloting Glitch", test: (p) => (p.mastery.GLITCH || 0) >= 10 },
     { id: "root-anim", name: "DROWNED ROOT \u00b7 LIVING", n: N("the-drowned-root"), art: "the-drowned-root", anim: true, rule: "Reach Recovery+ Depth 8", test: (p) => (p.plusBest || 0) >= 8 },

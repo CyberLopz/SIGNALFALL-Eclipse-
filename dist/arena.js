@@ -32,6 +32,7 @@ let bridge;
 try{bridge=window.parent.friendPreview?.(window)||window.parent.eclipseView}catch{}
 const friend=bridge?.friend,raid=bridge?.raid;
 const academy=bridge?.academy;
+if(!friend&&bridge?.seasonBack)document.body.dataset.back=bridge.seasonBack;
 const isDraft=bridge?.mode==='draft',career=!!raid||!!friend||!!academy||isDraft||bridge?.mode==='career';
 if(bridge){
  const p=bridge.settings;
@@ -92,7 +93,7 @@ function refreshSide(s,i){
  }
  half.style.removeProperty('z-index');
  const row=half.querySelector('.line');
- const idx=deckKeys.indexOf(i?theirDeck:myDeck), face=raid&&i?raid.boss.n:friend?friend.looks[i].face:career&&!i?(bridge.avatar??10):faces[idx]||10, Max=Math.max(s.bw,Math.min(5,s.turn));
+ const idx=deckKeys.indexOf(i?theirDeck:myDeck), face=raid&&i?raid.boss.n:friend?friend.looks[i].face:bridge&&!i&&!fieldDemo?(bridge.avatar??10):faces[idx]||10, Max=Math.max(s.bw,Math.min(5,s.turn));
  const pilot='<button id="core'+i+'" class="pilot" data-op="pilot:'+i+'"><div class="bust"><div style="background-image:url('+art(face)+')"></div></div><div class="meta"><div class="pilotname">'+s.name+(i&&!friend&&!raid?'<small>AI</small>':'')+'</div><div class="life">'+icon('heart')+Math.max(0,s.core)+' <small>/ '+(s.maxCore||30)+'</small></div><div class="hp"><i style="width:'+Math.max(0,s.core/(s.maxCore||30)*100)+'%"></i></div><div class="funds"><span class="band">'+icon('gem')+'Bandwidth <b>'+s.bw+'/'+Max+'</b></span><span class="charge">'+icon('signal')+'Signal <b>'+s.signal+'</b></span></div></div></button>';
  if(half.pilotMarkup!==pilot){
   half.querySelector('.pilot')?.remove();row.insertAdjacentHTML('beforebegin',pilot);half.pilotMarkup=pilot;
@@ -407,7 +408,7 @@ async function execute(a,preferred,packet){
  const closeup=destroyed>=0&&move&&prefs.movies!==false;
  const deploy=out.events.find(v=>v.type==='deploy');
  if(deploy)seatField(B.sides[i],preferred,deploy.uid);
- busy=true;const progress=bridge?.commit(i,a,out,n);$('#end').disabled=true;$('#fracture').hidden=true;persist();
+ busy=true;const progress=bridge?.commit(i,a,out,n,B);$('#end').disabled=true;$('#fracture').hidden=true;persist();
  const impacts=out.events.flatMap(e=>e.impacts||[]),id=matchID;
  let source=center(src),victim=a.targetUid?$('#u'+a.targetUid):$('#reactor'+(1-i));
  try{
@@ -553,7 +554,7 @@ function results(intro=false){
  const host=$('#modal');host.className='endcard';host.setAttribute('aria-label','Match result');
  Verdict.show(host,{b:B,mode:raid?'Breach · Attempt '+B.breach.attempt:friend?'Duel preview':fieldDemo?'Test duel':finisherDemo?'Preview':isDraft?'Relic Draft':run?'Eclipse Gauntlet':'Free Play',opponent:B.sides[1].name,
   primary,extra:raid||friend?'':fieldDemo?button('fields','Arenas'):finisherDemo?button('browseBreak','Choose Core'):isDraft?'':button('duel','New duel'),home:raid?'':button(isDraft?'draftHome':'home','Home','home'),
-  summary,details:raid||friend||fieldDemo||finisherDemo||isDraft?'':'<h2>Free Play record</h2><p>'+record[0]+' wins · '+record[1]+' losses · '+record[2]+' draws</p>',
+  summary:[summary,bridge?.seasonXP?'+'+bridge.seasonXP+' Season XP':''].filter(Boolean).join(' · '),details:raid||friend||fieldDemo||finisherDemo||isDraft?'':'<h2>Free Play record</h2><p>'+record[0]+' wins · '+record[1]+' losses · '+record[2]+' draws</p>',
   intro,motion:prefs.motion})
 }
 function clearVerdict(){
@@ -647,7 +648,8 @@ function guide(){
 }
 function status(i,stack){
  let s=B.sides[i],list=Object.values(s.relics),pile=s.pile.slice().sort((a,b)=>a-b);
- openPanel(s.name+(stack?' · Deck':' · Core'),(raid&&i?RaidFX.rules():'')+'<p>'+s.core+' Core HP · '+s.bw+' Bandwidth · '+s.signal+' Signal</p><p>'+pile.length+' cards left · '+s.hand.length+' in hand · '+s.grave.length+' destroyed</p><h3>Active relics · '+(s.fractured?'Fracture spent':'Fracture ready')+'</h3>'+(list.map(d=>'<p><b>'+d.name+'</b> · '+d.ab+'</p>').join('')||'<p>None equipped</p>')+(stack&&!i?'<h3>Remaining cards</h3><p>'+pile.map(n=>D[n].name).join(' · ')+'</p>':'')+(s.grave.length?'<h3>Graveyard</h3><p>'+s.grave.map(c=>D[c.n??c].name).join(' · ')+'</p>':'')+button('close','Back to battle','','primary'))
+ const reaction=!stack&&!i&&!friend&&bridge?.seasonEmote?button('seasonEmote',bridge.seasonEmote==='rise'?'Emote · Rise again':'Emote · Hold the line','','small'):'';
+ openPanel(s.name+(stack?' · Deck':' · Core'),(raid&&i?RaidFX.rules():'')+'<p>'+s.core+' Core HP · '+s.bw+' Bandwidth · '+s.signal+' Signal</p><p>'+pile.length+' cards left · '+s.hand.length+' in hand · '+s.grave.length+' destroyed</p><h3>Active relics · '+(s.fractured?'Fracture spent':'Fracture ready')+'</h3>'+(list.map(d=>'<p><b>'+d.name+'</b> · '+d.ab+'</p>').join('')||'<p>None equipped</p>')+(stack&&!i?'<h3>Remaining cards</h3><p>'+pile.map(n=>D[n].name).join(' · ')+'</p>':'')+(s.grave.length?'<h3>Graveyard</h3><p>'+s.grave.map(c=>D[c.n??c].name).join(' · ')+'</p>':'')+reaction+button('close','Back to battle','','primary'))
 }
 function lab(){
  openPanel('Deck Lab','<div class="deckbar"><select aria-label="Base deck" id="starter"><option value="">Load starter</option>'+deckKeys.map(k=>'<option value="'+k+'">'+SF_DECKS[k].name+'</option>').join('')+'</select><select aria-label="Filter by faction" id="faction">'+['All',...new Set(Object.values(D).map(d=>d.f)),'In deck'].map(k=>'<option>'+k+'</option>').join('')+'</select><input type="search" id="search" aria-label="Find cards" placeholder="Search cards"></div><div class="library"></div><div class="deckbar bottom"><b id="count"></b>'+button('clear','Clear','','small')+button('save','Save deck','','primary')+'</div>','lab');
@@ -704,6 +706,16 @@ function operation(str){
  case 'intro':return start(true);
  case 'history':return openPanel('Battle log','<div class="logs">'+B.log.slice().reverse().map(t=>'<p>'+t.replace(/<(?!\/?b>)[^>]*>/g,'')+'</p>').join('')+'</div>'+button('close','Close','','small'));
  case 'close':if($('#modal').classList.contains('run-setup'))return leave();if($('.recover'))reset();if($('#modal').classList.contains('required'))return friend?operation('home'):career?leave():duel();closePanel();if(B.phase==='mulligan')mulligan();return;
+ case 'seasonEmote':{
+  closePanel();if(!bridge?.seasonEmote)return;
+  const tag=document.createElement('div');
+  tag.className='sun-reaction '+bridge.seasonEmote;
+  tag.textContent=bridge.seasonEmote==='rise'?'✦  RISE AGAIN':'⬡  HOLD THE LINE';
+  document.querySelector('.sun-reaction')?.remove();document.body.append(tag);
+  audio.play(bridge.seasonEmote==='rise'?'charge':'deploy',0,.85,.52);
+  if(prefs.motion)tag.animate([{opacity:0,transform:'translate(-50%,8px) scale(.7)'},{opacity:1,transform:'translate(-50%,0) scale(1)'},{opacity:1,offset:.76},{opacity:0}],{duration:1800});
+  setTimeout(()=>tag.remove(),1800);return
+ }
  case 'pilot':case 'stack':return status(i,op==='stack');
  case 'swap':if(swaps.includes(i))swaps.splice(swaps.indexOf(i),1);else swaps.push(i);return mulligan();
  case 'keep':{

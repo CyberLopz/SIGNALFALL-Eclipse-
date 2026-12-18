@@ -30,7 +30,7 @@ function scorePreview(pane,initial){
  function update(){
   const part=hp?Adaptive.section(hp):4;
   find('.score-readout strong').textContent=hp?hp+' HP':'Victory';
-  find('.score-readout span').textContent=state==='loading'?'Loading…':state==='partial'?'Missing audio':Adaptive.charts[Fields.current][0]+' BPM';
+  find('.score-readout span').textContent=state==='loading'?'Loading…':state==='partial'?'Missing audio':Adaptive.charts[Fields.soundtrack()][0]+' BPM';
   slider.value=hp||1;
   panel.querySelectorAll('button').forEach((el,i)=>el.setAttribute('aria-pressed',part===i));
   demo.textContent=auto?'Stop demo':'Play demo'
@@ -53,7 +53,7 @@ function scorePreview(pane,initial){
   if(!auto||!active)return;
   if(index===hits.length){stop();setHP(30);return}
   setHP(hits[index]);
-  const beat=60000/Adaptive.charts[Fields.current][0];
+  const beat=60000/Adaptive.charts[Fields.soundtrack()][0];
   timer=setTimeout(()=>step(index+1),hp?16*beat:9*beat+2600)
  }
  function loaded(event){

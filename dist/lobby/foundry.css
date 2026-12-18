@@ -103,3 +103,7 @@ body:has(#foundry[open]){overflow:hidden}
  .fdInfo{margin:5px 0}.fdInfo strong{font-size:16px}.fdInfo span{font-size:11px}.fdOptions{gap:4px}
  #foundry .fdOptions button{padding:0 2px 3px}.fdOptions button span{font-size:14px}.fdStatus strong{font-size:13px}.fdStatus span{font-size:11px}
 }
+#foundry .fdHead .fdMix{margin-left:auto;color:#e8c4ff}
+#foundry .fdReset{margin-left:0}
+@media(max-width:760px){.fdHead .fdMix span{display:none}}
+@media(max-width:365px){.fdHead .fdSymbol{display:none}}

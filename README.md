@@ -4,11 +4,19 @@
 
 [Play SIGNALFALL Eclipse](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/)
 
+## Season 01 · The Hollow Sun
+
+Select **Battle Pass** in the lobby or add `?pass` to the game URL. Season 01 runs from December 14, 2026 at 00:00 UTC through January 10, 2027 UTC. Tier 1 opens immediately. Each 100 XP unlocks another tier, up to Tier 10 at 900 XP. **Missions** tracks five automatic bonuses. **Story** unlocks transmissions at tiers 1, 4, 7 and 10.
+
+Finish a solo battle for 60 XP or win for 100 XP. A completed BREACH attempt adds 25 XP. Each daily objective grants 50 XP and opening a pack grants 25 XP. Conceding grants no battle XP. Earned items remain claimable after the season ends. Use **Try Premium · Free** to test the second track, including earlier tiers, with no purchase or subscription. The client uses local dates and saves. Premium is simulated and has no payment integration.
+
+Open a reward to inspect it, claim it or equip it. Equipped card backs appear on your solo deck. Tap your pilot in a solo battle to use your emote. Tier 8 Premium unlocks all six Penumbra parts. Free Tier 10 unlocks Solar Grave, which shares Crown of Light's adaptive score. Run `node tools/season-test.cjs` to check XP, claims, expiry and save compatibility.
+
 ## Core Foundry
 
 Open **Progress & Account → Core Foundry** or use the button in **Player profile**. Choose a crystal cut, energy color, housing, particle field, destruction effect and impact sound independently. Drag the crystal to turn it. Adjust the HP slider and choose **Test break** to preview damage and the final shatter. Use **Mix all** for a combination of unlocked parts, **Reset** to restore the currently equipped design, and **Equip Core** to save it for the profile and solo arena. Choosing an original Core from the profile restores its complete set.
 
-Relay, Ion and Nova parts are free. The other eight sets follow existing Core milestones. A BREACH win grants all six parts from the matching boss, including past clears. Locked parts can be previewed. Components never change health, hit areas or battle stats. The equipped design travels with profile exports. Run `node tools/foundry-test.cjs` and `node tools/foundation-test.cjs` to verify customization, geometry and damage.
+Relay, Ion and Nova parts are free. Eight more sets follow existing Core milestones. Penumbra comes from the Season 01 pass. A BREACH win grants all six parts from the matching boss, including past clears. Locked parts can be previewed. Components never change health, hit areas or battle stats. The equipped design travels with profile exports. Run `node tools/foundry-test.cjs` and `node tools/foundation-test.cjs` to verify customization, geometry and damage.
 
 ## BREACH · Weekly solo bosses
 

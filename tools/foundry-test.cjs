@@ -5,7 +5,7 @@ const P=require('../dist/lobby/profile');
 const p=P.fresh();
 const kit={crystal:'ion',energy:'nova',housing:'nova',particles:'ion',shatter:'ion',sound:'nova'};
 const saved=raw=>P.migrate(JSON.parse(JSON.stringify(raw)));
-assert.equal(P.coreSets.length,11);assert.equal(P.coreSlots.length,6);
+assert.equal(P.coreSets.length,12);assert.equal(P.coreSlots.length,6);
 assert.deepEqual(P.coreSets.filter(s=>!s.unlock||s.unlock.test(p)).map(s=>s.id),['relay','ion','nova']);
 P.setIdentity(p,{coreKit:{...kit,other:'extra property'}});
 assert.deepEqual(p.identity.coreKit,kit);
@@ -46,4 +46,4 @@ for(const set of P.coreSets){
  const style=fx.styles[set.id],stop=synth(ac,note(),note(),style,fx.hit);
  assert(pitches.includes(style.hz*.42));assert(pitches.every(hz=>Number.isFinite(hz)&&hz>0));stop()
 }
-console.log('Foundry unlocks, migration, invalid input, profile reset, independent components, animated fracture and 11 audio recipes passed.');
+console.log('Foundry unlocks, migration, invalid input, profile reset, independent components, animated fracture and 12 audio recipes passed.');
