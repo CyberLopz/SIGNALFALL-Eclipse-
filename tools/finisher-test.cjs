@@ -12,7 +12,7 @@ const sockets=[0,1].map(()=>{const c=canvas();return {querySelector:()=>c,setAtt
 const env={devicePixelRatio:1,performance:{now:()=>100},window:{addEventListener:noop},requestAnimationFrame:()=>1,
  document:{getElementById:id=>sockets[+id.slice(-1)],createElement:canvas,addEventListener:noop}};
 const [core,fx]=vm.runInNewContext(read('foundation')+'\n'+read('finisher')+'\n;[Cores,CoreBreak]',env);
-assert.deepEqual(Object.keys(fx.styles),['void',...profile.CORES.map(c=>c.id)]);
+assert.deepEqual(Object.keys(fx.styles),['void',...profile.coreSets.map(c=>c.id)]);
 assert.equal(fx.phase(0).zoom,0);
 assert.equal(fx.phase(1.25).spread,1);
 assert.equal(fx.phase(fx.hit).pull,1);
@@ -30,7 +30,7 @@ for(const [key,spec] of Object.entries(fx.styles)){
   assert(strokes>before+80)
  }
 }
-assert.equal(audio.size,1+profile.CORES.length);
+assert.equal(audio.size,1+profile.coreSets.length);
 const cut=(from,to)=>arena.slice(arena.indexOf(from),arena.indexOf(to,arena.indexOf(from)));
 const actionGate=vm.runInNewContext('(B,a,academy,move,prefs)=>{'+cut(' const destroyed=B.over',' const deploy=out.events')+'return closeup}');
 const b={over:true,sides:[{core:-4},{core:25}]};
@@ -54,4 +54,4 @@ for(const targetSide of [0,1]){
  startDemo();[B.over,B.winner,B.sides[targetSide].core]`,fixtureEnv);
  assert(test[0]);assert.equal(test[1],1-targetSide);assert(test[2]<=0);assert.equal(writes.length,0)
 }
-console.log('Tested all ten finishes on both sides, lethal gating, reduced motion, and both preview outcomes without save writes.');
+console.log('Tested all twelve finishes on both sides, lethal gating, reduced motion, and both preview outcomes without save writes.');

@@ -3729,7 +3729,8 @@ function deckPerfHTML() {
   return `<div class="panel pf-sec"><h3>DECK PERFORMANCE</h3>${groups.map((g) => `<div class="dp-group"><div class="dp-head"><b>${esc(g.name)}</b><span>${rec(g.total)}${pct(g.total)}</span></div><div class="dp-sub">${Object.entries(g.modes).map(([m, r]) => `${modeName[m] || esc(m)} ${rec(r)}`).join(" · ")}</div><div class="dp-sub">${Object.entries(g.vs).sort().map(([f, r]) => `vs ${esc(f)} ${rec(r)}`).join(" · ")}</div></div>`).join("")}<p class="fineprint">From your recorded match history (last 20 kept). Win rates appear at 10+ matches with a deck — small samples swing wildly and prove nothing about balance.</p></div>`;
 }
 function mountCoreShowcase(root) {
-  const styles=PROFILE.CORES, equipped=styles.find(c=>c.id===identityOf().core&&c.test(S)) || styles[0];
+  const kit=PROFILE.coreKit(S,identityOf().coreKit);
+  const styles=PROFILE.CORES, equipped=kit?{name:'Custom',id:'custom',test:()=>true}:styles.find(c=>c.id===identityOf().core&&c.test(S)) || styles[0];
   const box=root.querySelector(".core-gallery");
   const unlocked=styles.filter(c=>c.test(S)).length;
   box.innerHTML=`<div class="core-display"></div><div class="core-selector">
@@ -3744,8 +3745,9 @@ function mountCoreShowcase(root) {
       <small>${on?'Equipped Core':ready?'Core preview':'Locked Core'}</small><h3>${c.name}</h3>
       ${on?'<p>On display and active in battle</p>':ready?'<button type="button">Equip Core</button>':
       `<p>${c.rule} · ${c.cur(S)} / ${c.goal}</p><progress value="${c.cur(S)}" max="${c.goal}" aria-label="${c.rule}"></progress>`}
-      </div>`;
-    Cores.preview(display.querySelector("canvas"),c.id,!SFUI.prefs.motion);
+      <button class="open-foundry" type="button">Core Foundry</button></div>`;
+    display.querySelector(".open-foundry").onclick=()=>Foundry.open(on?kit:null,c.id);
+    Cores.preview(display.querySelector("canvas"),on&&kit?kit:c.id,!SFUI.prefs.motion);
     if(ready&&!on)display.querySelector("button").onclick=async()=>{
       if(await setIdentityUI({core:c.id})){
         root.querySelector(".core-choices .worn")?.focus({preventScroll:true});
@@ -3767,10 +3769,12 @@ function renderProfile() {
     const standards = PROFILE.AVATARS.filter((a) => a.test(S));
     root.innerHTML = `<div class="panel pf-create"><h3>CREATE YOUR PROFILE</h3>
       <p class="fineprint">Pick a username and a starting avatar. More avatars, Cores, border frames and titles unlock as you play \u2014 winning battles, clearing the story, pulling rare cards. The rarest cosmetics are animated.</p>
+      <button class="mini-btn ghost" id="fresh-foundry">Core Foundry</button>
       <label class="pf-label">USERNAME<input id="pf-name" maxlength="20" autocomplete="off" placeholder="e.g. SignalRunner"></label>
       <div class="cos-grid">${standards.map((a) => `<button class="cos-tile ${a.id === pfCreateAvatar ? "equipped" : ""}" data-create-avatar="${a.id}">${avatarHTML(a, "standard", 56)}<b>${esc(a.name)}</b></button>`).join("")}</div>
       <button class="m-btn primary" id="pf-create">CREATE PROFILE</button></div>`;
     root.querySelectorAll("[data-create-avatar]").forEach((b) => (b.onclick = () => { pfCreateAvatar = b.dataset.createAvatar; renderProfile(); }));
+    $("#fresh-foundry").onclick = () => Foundry.open();
     $("#pf-create").onclick = async () => {
       if (await setIdentityUI({ name: $("#pf-name").value, avatar: pfCreateAvatar }))
         toast("Profile created. Welcome, operator.");

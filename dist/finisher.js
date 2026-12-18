@@ -8,6 +8,8 @@ const CoreBreak=(()=>{
  const styles={
   void:   {name:'Void',   count:3, spin:-3.4, hz:98, harmonics:[1,.75,.51], voice:'triangle'},
   relay:  {name:'Relay',  count:8, spin:.65,  hz:147,harmonics:[1,1.5,2],  voice:'triangle'},
+  ion:    {name:'Ion',count:9,spin:1.85,hz:330,harmonics:[1,1.51,2.01,2.71,3.8],voice:'sine'},
+  nova:   {name:'Nova',count:6,spin:-3.1,hz:55,harmonics:[1,.5,1.06,1.51],voice:'triangle'},
   ember:  {name:'Ember',  count:14,spin:1.8,  hz:82, harmonics:[1,1.06,.5],voice:'sawtooth'},
   aurora: {name:'Aurora', count:5, spin:-1.6, hz:220,harmonics:[1,1.25,1.5,2],voice:'sine'},
   rift:   {name:'Rift',   count:4, spin:2.7,  hz:116,harmonics:[1,1.41,.71],voice:'square'},
@@ -33,7 +35,7 @@ const CoreBreak=(()=>{
   c.beginPath();c.ellipse(0,0,r,r*aspect,0,0,tau);
   c.lineWidth=width;c.strokeStyle=color;c.stroke()
  }
- // The seven surrounds shed their own geometry. Paths are deterministic so
+ // The surrounds shed their own geometry. Paths are deterministic so
  // different refresh rates and reduced render resolutions keep the same beat.
  function signature(c,id,p,t,r,energy){
   const {count,spin}=styles[id];
@@ -63,6 +65,21 @@ const CoreBreak=(()=>{
      c.moveTo(0,26);c.quadraticCurveTo(47,86,0,133);c.quadraticCurveTo(-47,86,0,26);break;
     case 'corona':
      c.moveTo(-5,77);c.lineTo(0,j%3?103:155);c.lineTo(5,77);c.lineTo(0,57);c.closePath();break;
+    case 'ion':
+     c.moveTo(-3,44);c.lineTo(-14,112);c.lineTo(0,88);c.lineTo(18,142);c.lineTo(7,58);break;
+    case 'nova':
+     c.moveTo(-9,34);c.bezierCurveTo(-98,114,48,172,96,55);
+     c.bezierCurveTo(25,121,-54,109,4,34);break;
+    case 'ruin':
+     c.moveTo(-19,42);c.lineTo(-24,105);c.lineTo(-8,89);c.lineTo(12,160);c.lineTo(25,72);c.lineTo(4,91);break;
+    case 'echo':
+     for(let k=0;k<4;k++){
+      c.moveTo(-44,41+k*17);c.lineTo(0,74+k*17);c.lineTo(44,41+k*17);
+      c.lineTo(0,54+k*17);c.closePath()
+     }break;
+    case 'abyss':
+     c.moveTo(0,28);c.bezierCurveTo(66,64,-39,117,29,142);
+     c.bezierCurveTo(-68,111,42,66,0,28);break;
     case 'void':
      c.moveTo(0,31);c.bezierCurveTo(-164,88,7,215,98,49);c.bezierCurveTo(4,166,-71,81,0,31);break;
    }
@@ -131,7 +148,7 @@ const CoreBreak=(()=>{
  }
  function play(side){
   const arena=$('#arena'),target=$('#reactor'+side);
-  const lens=Cores.closeup(side,performance.now()),style=styles[lens.style];
+  const lens=Cores.closeup(side,performance.now()),style=styles[lens.sound];
   const stage=document.createElement('div');
   stage.id='core-break';
   stage.innerHTML='<canvas aria-hidden="true"></canvas><button class="small" aria-label="Skip Core finisher">Skip</button>';
@@ -243,5 +260,5 @@ const CoreBreak=(()=>{
   busy=true;
   setTimeout(()=>{busy=false;execute({type:'attack',uid:attacker.uid})},300)
  }
- return {phase,paint,styles,hit,duration,play,selection,menu,startDemo}
+ return {phase,paint,styles,hit,duration,play,selection,menu,startDemo,signature}
 })();

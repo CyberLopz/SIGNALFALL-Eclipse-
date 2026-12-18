@@ -4,6 +4,12 @@
 
 [Play SIGNALFALL Eclipse](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/)
 
+## Core Foundry
+
+Open **Progress & Account → Core Foundry** or use the button in **Player profile**. Choose a crystal cut, energy color, housing, particle field, destruction effect and impact sound independently. Drag the crystal to turn it. Adjust the HP slider and choose **Test break** to preview damage and the final shatter. Use **Mix all** for a combination of unlocked parts, **Reset** to restore the currently equipped design, and **Equip Core** to save it for the profile and solo arena. Choosing an original Core from the profile restores its complete set.
+
+Relay, Ion and Nova parts are free. The other eight sets follow existing Core milestones. A BREACH win grants all six parts from the matching boss, including past clears. Locked parts can be previewed. Components never change health, hit areas or battle stats. The equipped design travels with profile exports. Run `node tools/foundry-test.cjs` and `node tools/foundation-test.cjs` to verify customization, geometry and damage.
+
 ## BREACH · Weekly solo bosses
 
 [Enter BREACH](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/?breach) from Play. Bring a claimed starter or a legal custom deck. New pilots can borrow Bulwark until they have a deck. You start each attempt with 90 Core HP and have up to 12 rounds. The boss starts the week with 1,000 HP. Each defender you KO removes 15 boss HP and blocks 6 damage from the next strike. Damage carries across attempts, including concessions. Save & Exit keeps your current attempt separate from a saved Quick Battle.

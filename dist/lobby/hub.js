@@ -35,7 +35,7 @@ function openEclipse(mode,practice,friend){
    if(!await setIdentityUI({field:id}))return false;
    this.field=id;return true
   },
-  mode,core:PROFILE.CORES.find(c=>c.id===identityOf().core&&c.test(S))?.id||'relay',profileName:identityOf().name||'Relay',avatar:avatarDef(identityOf().avatar).n,
+  mode,core:PROFILE.coreKit(S,identityOf().coreKit)||PROFILE.CORES.find(c=>c.id===identityOf().core&&c.test(S))?.id||'relay',profileName:identityOf().name||'Relay',avatar:avatarDef(identityOf().avatar).n,
   resonance:mode==='draft'||practice||friend?{}:Object.fromEntries(PROFILE.catalog.map(d=>[d.n,Archive.equipped(d.n)])),
   prints:Object.fromEntries([...SF_CARDS,SF_SECRET].map(d=>[d.n,mode==='draft'?'std':Archive.finish(d.n)])),
   academy:practice?SFAcademy:null,engine:raid?.engine||friend?.view||practice|| (mode==='career'?engine:mode==='draft'?Archive.match():null),stage:Archive.stage(),deck:S.chosenDeck||'bulwark',

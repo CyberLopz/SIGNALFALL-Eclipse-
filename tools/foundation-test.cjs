@@ -18,6 +18,25 @@ function volume(faces){
  }
  return v
 }
+require('../dist/cards');
+const profile=require('../dist/lobby/profile');
+for(const {id} of profile.coreSets){
+ const mesh=C.model(id);
+ assert.equal(mesh.chunks.length,14,id);
+ assert.equal(mesh,C.model(id),'mesh should be cached');
+ const volumes=mesh.chunks.map(c=>volume(c.faces));
+ assert(volumes.every(n=>n>0),id);
+ assert(Math.abs(volumes.reduce((a,b)=>a+b)-volume(mesh.solid))<1e-6,'fracture changed volume '+id);
+ for(const chunk of mesh.chunks){
+  for(const d of [0,.2,.63,1]){
+   const pose=C.pose(chunk,d,1.5);
+   for(const f of chunk.faces){
+    assert(f.n.every(Number.isFinite));
+    assert(f.v.every(x=>pose.point(x).every(Number.isFinite)));
+   }
+  }
+ }
+}
 assert.equal(C.chunks.length,14);
 const sizes=C.chunks.map(c=>volume(c.faces));
 assert(sizes.every(n=>n>0));
