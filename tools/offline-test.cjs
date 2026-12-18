@@ -65,6 +65,7 @@ function get(path,range){
  await caches.open('unrelated');
  await run('install');assert.equal(takeover,1);await run('activate');
  assert(stores.has('unrelated'));
+ for(const name of ['atelier/east.webp','atelier/drowned.webp','atelier/crowns.webp','lobby/reliquary-ft.webp'])assert(hits.has(root+name));
  assert.equal((await message('status')).state,'available');
  corrupt=true;
  assert.equal((await message('download')).state,'error');

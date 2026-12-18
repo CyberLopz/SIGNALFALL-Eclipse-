@@ -1,84 +1,137 @@
-/* Landscape uses one uninterrupted painting from rim to rim. Buttons only
-   define input areas. Each embedded light shares its anchor with the FX. */
+/* The right relief covers the old edge up to the play surface. */
 .world{background-color:#050815}
+#east,#west{position:absolute;pointer-events:none}
+#east{inset:0 0 0 67%;background:#090c19 url(atelier/east.webp) var(--col) var(--row)/400% 200% no-repeat;
+ mask-image:linear-gradient(90deg,transparent,#000 3.5%);filter:brightness(.87)}
+#east:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#04041224,transparent 38%,#02071860 67%,#020514ad)}
+body[data-field].exploring .world{background-size:100% 100%}
+.reactor .berth{pointer-events:none;position:absolute;width:140%;height:141%;left:-20%;top:-14%;color:var(--tint);filter:drop-shadow(0 5px 4px #000b)}
+.reactor:before{content:"";position:absolute;inset:-15% -34% -27%;background:radial-gradient(ellipse closest-side,#030410 64%,transparent);pointer-events:none}
+.reactor canvas{inset:-28%}
 .world:after{background:linear-gradient(#02061bbc,transparent 13%,#03051922 46%,transparent 68%,#02051aad),linear-gradient(90deg,#05071a2b,transparent 33% 67%,#05071a36)}
 #board{pointer-events:none}
 #board button{pointer-events:auto}
 #scenery{position:absolute;inset:0;pointer-events:none}
 .landmark{position:absolute;left:var(--x);top:var(--y);translate:calc(-1 * var(--ax)) -50%;width:var(--w);height:var(--h);pointer-events:auto;border-radius:42%;--ax:50%}
 #shrine{--w:21vw;--h:28dvh;--ax:60%}
-#cache{--w:15vw;--h:19dvh}
-#artillery{--w:26vw;--h:15dvh;--ax:7%}
+#cache{--w:min(14.5vw,23dvh);--h:calc(var(--w) * .55);left:76%;top:21.5%;translate:-50% -100%;filter:drop-shadow(0 4px 3px #020314)}
+#cache .relic-art{position:absolute;inset:0;pointer-events:none}
+.relic-art b,.relic-art em{position:absolute;left:0;width:100%;aspect-ratio:1.5;background:var(--box) center/100% 100%;pointer-events:none}
+.relic-art b{bottom:-4%;clip-path:inset(42% 0 0)}
+.relic-art em{top:-2%;clip-path:inset(0 0 59%);transform-origin:50% 38%}
+#cache.flash em{translate:0 -11%}
+body:not(.calm) .relic-art em{transition:translate .21s ease-out}
+#cache:after{content:"";position:absolute;left:37%;top:45%;width:26%;height:45%;background:radial-gradient(closest-side,var(--glow),transparent);mix-blend-mode:screen;opacity:.5;pointer-events:none}
+#cache:hover:after,#cache.flash:after{opacity:1}
+#east-action{--w:19vw;--h:22dvh}
+#east-action i{width:min(9vw,15dvh)}
+
 .landmark i{pointer-events:none;position:absolute;left:var(--ax);top:50%;translate:-50% -50%;width:min(11vw,18dvh);aspect-ratio:1;border-radius:50%;opacity:.16;transition:opacity .22s;background:radial-gradient(closest-side,#fff9,var(--glow) 14%,transparent 100%);mix-blend-mode:screen}
 #cache i{aspect-ratio:3.6;rotate:7deg}
-#artillery i{width:min(7vw,13dvh)}
+
 .landmark:hover i,.landmark.flash i,.landmark:focus-visible i{opacity:.74}
 .landmark:focus-visible{outline:2px solid var(--glow);outline-offset:-3px}
 body[data-field=singularity] #shrine i{background:radial-gradient(closest-side,transparent 38%,#ff53ee 60%,transparent)}
 @media(aspect-ratio > 4/5){
  /* Use the same scale as the relighting pass, including square tablets. */
  body[data-field]:not(.exploring) .world{background-size:100% 100%}
- /* Keep HUD and deck stacks clear of the vaulted chest and the turret. */
- body:not(.drill) header{right:22.5%}
+ /* Keep the top shelf clear. */
+ body:not(.drill) header{right:1.25%}
+ body:not(.drill) nav{gap:.55em;font-size:min(1.52dvh,1.04vw)}
  body[data-field=hollow]:not(.drill) .ally .pilot{top:47.6%}
  body[data-field=hollow]:not(.drill) :is(.history,#fracture){top:35.5%}
  /* Relight a feathered region of the same painting at the exact original
     pixel coordinates, so reflections follow the relief in the stone and metal. */
- .landmark:is(:hover,:focus-visible,.flash):before{
+ #shrine:is(:hover,:focus-visible,.flash):before{
    content:"";position:absolute;pointer-events:none;left:var(--ax);top:50%;
    width:100vw;height:100dvh;translate:calc(-1 * var(--x)) calc(-1 * var(--y));
    background:var(--landscape) center/100% 100%;
    mask-image:radial-gradient(ellipse 14% 21% at var(--x) var(--y),black 24%,transparent 100%);
    mix-blend-mode:screen;opacity:.48
  }
- .landmark.flash:before{opacity:.92}
+ #shrine.flash:before{opacity:.92}
  body:not(.drill) .ally .pilot{top:50.5%}
  body:not(.drill) .foe .pilot{top:24%}
  body:not(.drill) .history{top:37.5%}
  body:not(.drill) #fracture{top:37.5%;left:14%;translate:0 -50%}
- body:not(.drill) .turn{top:57%;right:2%;font-size:min(2.4dvh,1.88vw)}
+ body:not(.drill) .turn{top:61%;right:2%;font-size:min(2.4dvh,1.88vw)}
  body:not(.drill) .stack{right:23%;width:calc(9 * var(--u));height:calc(12 * var(--u))}
- body:not(.drill) .foe .stack{top:26%}
+ body:not(.drill) .foe .stack{top:30%}
  body:not(.drill) .ally .stack{top:64%}
  body:not(.drill) .pilot{font-size:calc(1.68 * var(--u));left:1.5%}
 }
 @media(aspect-ratio > 4/5) and (max-aspect-ratio:6/5){
  body:not(.drill) .stack{right:18%}
  body:not(.drill) .pilot{font-size:1.22vw}
- body:not(.drill) .history{font-size:1.42vw}
- body:not(.drill) .brand{font-size:2.42vw}
- body:not(.drill) header{right:19%}
+ body:not(.drill) .history{font-size:1.33vw;left:1.6%}
+ body:not(.drill) .brand{font-size:1.89vw}
  body:not(.drill) nav{font-size:1.04vw;gap:.7em}
  body:not(.drill) #hand{left:49%;width:12.1vw;height:16.1vw;bottom:4.7%}
  body:not(.drill) #fracture{left:15%;font-size:1.58vw}
 }
 @media(max-height:600px) and (orientation:landscape){
  body:not(.drill) .stack{right:5%;width:8.8dvh;height:11.6dvh}
- body:not(.drill) .foe .stack{top:31%}
- body:not(.drill) .ally .stack{top:70%}
+ body:not(.drill) .foe .stack{top:30%;right:23%}
+ body:not(.drill) .ally .stack{top:76%}
  /* Keep the full Core silhouette clear of the turn button at 4:3. */
- body:not(.drill) .turn{top:56%;right:1.2%;font-size:min(3.1dvh,1.9vw)}
- body:not(.drill) #end{width:min(8.8em,14.5vw);padding-inline:.8em}
+ body:not(.drill) .turn{top:60%;right:1.2%;font-size:min(3.1dvh,1.9vw)}
+ body:not(.drill) #end{width:min(8.8em,14vw);padding-inline:.8em}
  body:not(.drill) .turn small{max-width:14.5vw;padding-inline:.9em;text-align:center}
  body:not(.drill) #fracture{left:16%;font-size:min(2.1dvh,1.5vw)}
- body:not(.drill) .history{left:2%;font-size:min(11px,1.62vw)}
- body:not(.drill) header{right:19%}
- body:not(.drill) nav{font-size:min(11px,1.12vw);gap:.7em}
+ body:not(.drill) .history{left:1.65%;font-size:min(11px,1.47vw)}
+ body:not(.drill) nav{font-size:min(11px,1.02vw);gap:.5em}
  body:not(.drill) nav button{font-size:1.22em}
+}
+/* The inlay follows the two table rails. The pilot controls stay on top
+   and the decorations never participate in targeting or card placement. */
+@media(aspect-ratio > 4/5){
+ body:not(.drill) #reactor1{left:26.6%;top:11.4%;--diam:min(14.6dvh,9.4vw)}
+ body:not(.drill) #reactor0{left:86.5%;top:78.9%;--diam:min(16.6dvh,10.1vw)}
+ body:not(.drill) .reactor:before{
+  background:linear-gradient(90deg,transparent 20%,#000b 30%,#d9be8a 31%,#32231d 33%,#080912 35%,var(--tint) 36%,#0a0710 37% 63%,var(--tint) 64%,#080912 65%,#32231d 67%,#d9be8a 69%,#000b 70%,transparent 80%);
+  inset:-20dvh 7% 40%;
+ }
+ body:not(.drill) #reactor0:before{inset:99% 7% -30dvh}
+ body:not(.drill) #reactor0 .berth{filter:drop-shadow(0 3px 1px #000) drop-shadow(0 4px 8px #0009)}
+}
+@media(4/5 < aspect-ratio <= 6/5){
+ body:not(.drill) #reactor1{left:25.2%}
+ body:not(.drill) .ally .stack{top:68%}
+}
+@media(max-height:600px) and (orientation:landscape){
+ body:not(.drill) #reactor0{left:76.7%;top:63%;--diam:min(8.35vw,15.8dvh)}
+ body:not(.drill) #reactor0:before{inset:99% 7% -50dvh}
+ body:not(.drill) #reactor1{left:26.6%;top:10.5%;--diam:min(8.2vw,14dvh)}
+ body:not(.drill) .foe .stack{width:min(8.8dvh,6vw);height:min(11.6dvh,8vw)}
+}
+@media(max-height:600px) and (1/1 < aspect-ratio <= 6/5){
+ body:not(.drill) .foe .stack{right:18%}
+}
+@media(6/5 < aspect-ratio <= 8/5){
+ body:not(.drill) #reactor1{left:25.1%;--diam:min(13dvh,8.5vw)}
+ body:not(.drill) .brand{font-size:1.89vw}
+}
+@media(max-aspect-ratio:3/5){
+ body:not(.drill) #enemyhand{width:min(8.5vw,5dvh);height:min(11.5vw,6.8dvh)}
+ body:not(.drill) #hand{bottom:5.9%;height:min(24vw,13.4dvh)}
 }
 /* Narrow screens use the same painted walls at the table's crossbar and
    upper rail. The masks feather into the play surface beyond the masonry. */
 @media(max-aspect-ratio:4/5){
- /* Only the empty table belongs behind the rows. Keep the original
-    muzzle outside the crop so it appears just once at the crossbar. */
+
  body[data-field]:not(.exploring) .world{background-size:285% 100%}
  .world:after{background:linear-gradient(#01031566,#0a082573 23%,transparent 46%,#01182755 67%,#030720ab)}
- .landmark::before{content:'';position:absolute;left:var(--ax);top:50%;width:var(--wide);height:var(--tall);translate:calc(-1 * var(--x)) calc(-1 * var(--y));background:var(--landscape) center/100% 100%;pointer-events:none;mask-image:radial-gradient(ellipse var(--fade) at var(--x) var(--y),black 45%,transparent 100%)}
- #shrine{left:14%;top:45.8%;--ax:53%;--w:26vw;--h:10dvh;--wide:103vw;--tall:31dvh;--fade:28% 24%}
- #artillery{left:77%;top:45.8%;--ax:9%;--w:25vw;--h:9dvh;--wide:86vw;--tall:31dvh;--fade:49% 19%}
- #cache{left:86%;top:var(--foe-rail);--w:21vw;--h:9dvh;--wide:112vw;--tall:32dvh;--fade:26% 20%}
+ body:not(.exploring) #west,body:not(.exploring) #east{top:45.8%;translate:-50% -50%}
+ body:not(.exploring) #west{left:14%;width:103vw;height:31dvh;background:var(--landscape) center/100% 100%;
+   translate:calc(-1 * var(--x)) calc(-1 * var(--y));mask-image:radial-gradient(ellipse 28% 24% at var(--x) var(--y),black 44%,transparent)}
+ body:not(.exploring) #east{inset:auto;left:87.5%;top:45.8%;width:32vw;height:32dvh;translate:calc(-1 * var(--feature-x)) calc(-1 * var(--feature-y));mask-image:radial-gradient(ellipse 49% 23% at var(--feature-x) var(--feature-y),black 44%,transparent)}
+ #shrine{left:14%;top:45.8%;--ax:53%;--w:26vw;--h:10dvh}
+ #east-action{left:87.5%;top:45.8%;--w:24vw;--h:9dvh}
+ #cache{left:89.4%;top:var(--foe-rail);--w:min(18.4vw,13dvh);translate:-50% -50%}
+ #cache:before{content:"";position:absolute;inset:92% -5% -7%;background:linear-gradient(#e7d3a8,#625042 25%,#1b1820 45%,#060717);clip-path:polygon(0 0,100% 0,89% 100%,11% 100%)}
  #cache i{width:16vw}
- #artillery i{width:10vw}
+ #east-action i{width:10vw}
+ .reactor .berth{width:133%;left:-16.5%}
  #arena .pilot .meta{max-width:37vw}
  #arena .pilot .pilotname{overflow:hidden;text-overflow:ellipsis}
  #arena .pilot .funds{font-size:min(2.85vw,1.55dvh)}
@@ -93,6 +146,8 @@ body[data-field=singularity] #shrine i{background:radial-gradient(closest-side,t
  body:not(.drill) #end:before,body:not(.drill) #end:after{display:none}
  body:not(.drill) .turn small{max-width:21vw;font-size:.72em;letter-spacing:.02em;text-align:center}
  .drill #cache{display:none}
+ body:not(.drill) .reactor:before{inset:77% -7vw -16%;background:linear-gradient(transparent 17%,#0d111c 20%,#ae9674 26%,#19182a 31%,#080817 53%,var(--tint) 58%,#0c0f15 63%,#504236 80%,transparent 85%);mask-image:linear-gradient(90deg,transparent,#000 23% 76%,transparent)}
+
 }
 @media(3/5 <= aspect-ratio <= 4/5){
  body:not(.drill) .brand{font-size:4.15vw}
@@ -110,8 +165,18 @@ body[data-field=singularity] #shrine i{background:radial-gradient(closest-side,t
 #scenic-fx .arc{background:linear-gradient(90deg,transparent,var(--tint) 60%,white);transform-origin:100% center;box-shadow:0 0 7px var(--tint)}
 #scenic-fx .petal{background:linear-gradient(115deg,white,#ff7dcd 60%,#c92286);border-radius:90% 0 90% 0;box-shadow:0 0 6px #ff4fcc}
 #scenic-fx .shard{background:linear-gradient(45deg,#181e36,var(--tint),#fff);clip-path:polygon(0 42%,53% 0,100% 45%,50% 100%);border-radius:0}
-#scenic-fx .coin{background:radial-gradient(circle,#ffb948 33%,#ac4912 41%,#ffdf83 47%,#fff9bc 56%,#b4561b 66%);box-shadow:0 0 9px #ffbf54}
+#scenic-fx .seal-card{border:1px solid var(--tint);border-radius:9%;background:radial-gradient(ellipse,#fff 8%,var(--tint) 13%,#22153a 28%,#0a0a19);box-shadow:0 0 10px var(--tint)}
+#scenic-fx .lantern{background:radial-gradient(#fff8a3,#ff6a22 46%,#bb092e);border-block:2px solid #6d1901;box-shadow:0 0 10px #ffaf52}
+#scenic-fx .note{background:#fff5bc;box-shadow:0 0 10px #ffc247;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
 #scenic-fx .ember{background:#fff9c7;box-shadow:0 0 3px 2px #ffb531,0 0 12px 4px #fc5218}
 #scenic-fx .scan{border-radius:0;background:linear-gradient(0deg,transparent,#ff1c1c4d 90%,#ff9b9b);clip-path:polygon(49% 100%,0 0,100% 0);transform-origin:50% 100%}
 #scenic-fx .vortex{background:repeating-conic-gradient(transparent 0deg,#d890ff66 14deg,transparent 37deg);mask-image:radial-gradient(closest-side,transparent 30%,black 49%,transparent 95%)}
 body:has(#action button) .landmark,body:has(.held.marked) .landmark,.drill .landmark{pointer-events:none}
+/* Rotate the device without tweening hit areas across the play surface. */
+#end,nav button,#foot button,.history{transition-property:filter,box-shadow,background-color}
+@media(max-aspect-ratio:3/5){
+ body:not(.drill) #hand{height:min(23.5vw,12.8dvh)}
+}
+@media(max-height:600px) and (orientation:landscape){
+ body:not(.drill) .brand{font-size:min(1.9vw,16px)}
+}

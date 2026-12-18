@@ -37,6 +37,18 @@ for(const {id} of profile.coreSets){
   }
  }
 }
+// Test every crystal on every stand at both extremes of its hover.
+for(const housing of [...profile.coreSets.map(c=>c.id),'void']){
+ for(const {id} of profile.coreSets){
+  const vertices=C.model(id).solid.flatMap(f=>f.v);
+  for(const t of [Math.PI/4,3*Math.PI/4]){
+   const {deck,y,k}=C.suspension(housing,id,t);
+   const gap=deck-(y+k*Math.max(...vertices.map(v=>v[1])));
+   assert(gap>10&&gap<16,housing+'/'+id+' clearance '+gap);
+   assert(y+k*C.model(id).tip>=-85);
+  }
+ }
+}
 assert.equal(C.chunks.length,14);
 const sizes=C.chunks.map(c=>volume(c.faces));
 assert(sizes.every(n=>n>0));

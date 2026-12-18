@@ -6,7 +6,9 @@
 
 ## Interactive battlefields
 
-Use `?board=frozen` to start a test duel with your equipped Core. **Arenas** lets you try every battlefield. Tap the scenery unique to each arena three times for a stronger reaction, fire the cannon or rattle the chest. These effects are cosmetic. They grant no loot and have no effect on the battle. Reduced motion and game sound settings apply.
+[Try the sentinel](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/?board=network) or [wake the phoenix](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/?board=hollow). **Arenas** lets you try every battlefield. Tap the left landmark three times for a stronger reaction. The opposite wall has a sky lantern festival, flywheel, ice spires, harp, tide pearl, hourglass or sunforge. The three relic box designs come from Booster Packs. Tapping a box on the board gives a cosmetic preview and never opens a pack or changes your collection. Reduced motion and sound settings apply.
+
+Both Cores sit in recessed board sockets. The renderer aligns each sculpt's foot to the same plane and adjusts the hovering crystal for the height of the stand. The same placement applies to the profile, Foundry, battle and shatter preview.
 
 In **Core Foundry**, the four metal swatches select gold, silver, copper or obsidian independently of crystal energy. The same housing, metal finish and damage model appear in the profile, battle and shatter preview. Original designs default to gold.
 

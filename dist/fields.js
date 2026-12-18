@@ -24,6 +24,7 @@ const Fields=(()=>{
  // Share the arena's capped sky pass, including its pause and reduced motion rules.
  function paint(s,w,h,t,dust,flare){
   const {id,color}=current,twopi=Math.PI*2;
+  if(typeof Scenery!=="undefined")Scenery.paint(s,w,h,t,flare,browsing);
   const ice=id==='frozen',grid=id==='drowned',net=id==='network',sun=id==='celestial',orbit=id==='singularity';
   s.save();s.fillStyle=s.strokeStyle=color;
   if(id==='hollow'){

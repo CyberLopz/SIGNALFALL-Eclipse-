@@ -106,6 +106,7 @@ const CoreBreak=(()=>{
   const r=shock?15+range*(1-(1-release)**3):1;
   c.save();c.globalAlpha=(1-.75*spread)*(1-.6*pull);
   lens.mount(c,false);c.restore();
+  c.save();c.globalAlpha=1-.78*spread+.12*release;lens.mount(c,true);c.restore();
   if(!shock){
    glow(c,0,0,135,p[2],.36+charge*.5);
    signature(c,style,p,t,(72+spread*21)*(1-.955*pull),charge);
@@ -130,7 +131,6 @@ const CoreBreak=(()=>{
     ring(c,size,p[5],1.1);ring(c,size*1.14,p[4],.5);ring(c,size*2.5,p[5],.88,.12);c.restore()
    }
   }
-  c.save();c.globalAlpha=1-.78*spread+.12*release;lens.mount(c,true);c.restore();
   if(shock){
    glow(c,0,0,186,p[2],blast);glow(c,0,0,105,p[4],blast);glow(c,0,0,360,p[5],blast,.042);
    signature(c,style,p,t,12+r*.95,blast);
