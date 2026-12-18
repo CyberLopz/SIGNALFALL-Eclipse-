@@ -2,14 +2,17 @@
 // Each interaction lives on the board only. No engine actions, rewards, or
 // game RNG. Animation nodes live only for the duration of an interaction.
 const Scenery=(()=>{
+ // Normalized focal points on the continuous field painting, measured from
+ // the left/top edges. The same points locate the light, touch target and FX.
+ // Shrine, lid and bore are followed by the field's effect and sound.
  const themes={
-  citadel:[0,'Ring the shrine bells','petal','#ff86df',53,25,'heal',1.19],
-  network:[1,'Trigger the sentinel scan','scan','#ff3f42',41,36,'rift',.84],
-  frozen:[2,'Wake the frost dragon','shard','#9eeaff',47,36,'shatter',.8],
-  celestial:[3,'Spin the solar orrery','sun','#ffcb5d',54,21,'charge',1.15],
-  drowned:[4,'Stir the deep one','droplet','#46ffe3',55,23,'vortex',.65],
-  singularity:[5,'Collapse the singularity','vortex','#dc77ff',55,27,'vortex',1.12],
-  hollow:[6,'Rekindle the phoenix','ember','#ff9439',49,25,'rush',.76]
+  citadel:[[17,71],[86,15.4],[69.7,42.2],'Ring the shrine bells','petal','#ff86df','heal',1.19],
+  network:[[18.1,75.1],[84.5,14.2],[68.6,44.3],'Trigger the sentinel scan','scan','#ff3f42','rift',.84],
+  frozen:[[18.6,74],[86.8,16.6],[71.4,43.1],'Wake the frost dragon','shard','#9eeaff','shatter',.8],
+  celestial:[[14.8,69.1],[87.6,13.8],[69.9,42.1],'Spin the solar orrery','sun','#ffcb5d','charge',1.15],
+  drowned:[[11.6,63.3],[86,13.5],[69.4,42.8],'Stir the deep one','droplet','#46ffe3','vortex',.65],
+  singularity:[[13.4,73],[86.2,17.8],[69.8,45.2],'Collapse the singularity','vortex','#dc77ff','vortex',1.12],
+  hollow:[[18.2,58.3],[87.4,15.4],[70,42],'Rekindle the phoenix','ember','#ff9439','rush',.76]
  };
  const layer=document.getElementById('scenery'),art=document.getElementById('scenic-fx');
  const shrine=layer.querySelector('#shrine'),cache=layer.querySelector('#cache'),gun=layer.querySelector('#artillery');
@@ -18,9 +21,12 @@ const Scenery=(()=>{
  function select(id){
   if(current===id)return;
   current=id;theme=themes[id];pulses=0;
-  const [i,name,,color,x,y]=theme;
+  const [hero,lid,bore,name,,color]=theme;
   shrine.setAttribute('aria-label',name);shrine.title=name;
-  shrine.style.cssText='--pos:'+(i%3)*50+'% '+Math.floor(i/3)*50+'%;--glow:'+color+';--hotX:'+x+'%;--hotY:'+y+'%';
+  function anchor(button,[x,y],glow){
+   button.style.cssText='--x:'+x+'%;--y:'+y+'%;--glow:'+glow
+  }
+  anchor(shrine,hero,color);anchor(cache,lid,'#ffc451');anchor(gun,bore,color);
   art.replaceChildren()
  }
  function sprite(css,x,y,w,h,frames,duration,delay=0){
@@ -48,33 +54,47 @@ const Scenery=(()=>{
   }
  }
  function effect(button){
-  const rect=button.getBoundingClientRect(),w=rect.width,x=rect.left+w*.5,y=rect.top+w*.45;
-  const [, ,kind,color,hx,hy,sound,rate]=theme;
+  const focal=node=>{
+   const rect=node.firstElementChild.getBoundingClientRect();
+   return [rect.left+rect.width/2,rect.top+rect.height/2]
+  };
+  const [x,y]=focal(button),[u,v]=focal(shrine);
+  const w=Math.min(button.getBoundingClientRect().width,innerHeight*.25);
+  const [,,,,kind,color,sound,rate]=theme;
   const isShrine=button===shrine,isGun=button===gun;
-  const aim=shrine.getBoundingClientRect(),u=aim.left+aim.width*hx/100,v=aim.top+aim.height*hy/100;
   const pan=x/innerWidth*1.6-.8;
   audio.start();
   audio.play(isShrine?sound:isGun?'blast':'deploy',pan,isShrine?rate:isGun ? .84 : 1.21,.51);
   button.classList.add('flash');setTimeout(()=>button.classList.remove('flash'),350);
   if(!prefs.motion)return;
-  const piece=button.firstElementChild;
-  piece.getAnimations().forEach(a=>a.cancel());
-  piece.animate([{transform:'none'},{transform:isGun?'translate(-6%,4%) rotate(-6deg)':'translateY(-5%) scale(1.055)',offset:.18},{transform:'none'}],{duration:510,easing:'ease-out'});
+  // Light spreads from the carved features while the architecture stays fixed.
+  const flare=button.firstElementChild;
+  flare.getAnimations().forEach(a=>a.cancel());
+  flare.animate([{opacity:1,scale:'.42'},{opacity:1,scale:isGun?'2.3':'1.6',offset:.18},
+    {opacity:0,scale:'1'}],{duration:620,easing:'ease-out'});
   if(isGun){
-   const sx=rect.left+w*.11,sy=rect.top+w*.15;
+   const sx=x,sy=y,field=current;
    const len=Math.hypot(sx-u,sy-v),angle=Math.atan2(v-sy,u-sx),beam=Math.min(125,len*.4);
    const at=f=>'translate('+(u-sx)*f+'px,'+(v-sy)*f+'px) rotate('+angle+'rad)';
    sprite('arc',sx-beam/2,sy,beam,5,[{transform:at(0),opacity:0},{opacity:1,offset:.16},{transform:at(1),opacity:1}],290);
    ping(sx,sy,w*.86);
-   setTimeout(()=>{if(!Fields.browsing&&prefs.motion){VFX.burst([u,v],color,.85);ping(u,v,aim.width);audio.play('strike',-.52,1.24,.3)}},290);
+   setTimeout(()=>{if(current===field&&!Fields.browsing&&prefs.motion){VFX.burst([u,v],color,.85);ping(u,v,w*.72);audio.play('strike',-.52,1.24,.3)}},290);
    return
   }
   if(!isShrine){
+   sprite('gilt',x,y-w*.22,w,w*.55,[{opacity:0,scale:'.3'},{opacity:1,offset:.16},{opacity:0,scale:'1.3'}],860);
    ping(x,y,w);shower('coin',x,y,w,13);audio.play('heal',pan,1.44,.35);return
   }
   const crescendo=++pulses%3===0;
   ping(u,v,w,crescendo?2:1.14);
-  if(kind==='scan'){
+  if(kind==='shard'||kind==='ember'){
+   // The breath plume follows the direction of the creature's gaze.
+   for(let j=0;j<9;j++){
+    const h=w*(.17+rnd()*.14);
+    sprite('breath',u,v,h,h,[{opacity:.8,transform:'scale(.2)'},
+     {opacity:0,transform:'translate('+w*(.55+rnd()*.53)+'px,'+w*(rnd()*.42-.23)+'px) scale(1.9)'}],590,j*44)
+   }
+  }else if(kind==='scan'){
    sprite('scan',u,v-w*.67,w,1.34*w,[{opacity:0,transform:'rotate(18deg)'},{opacity:1,offset:.28},{opacity:0,transform:'rotate(130deg)'}],1080)
   }else if(kind==='vortex'){
    sprite('vortex',u,v,w*2,w*2,[{transform:'rotate(0) scale(1)'},{transform:'rotate(330deg) scale(.1)'}],1300)

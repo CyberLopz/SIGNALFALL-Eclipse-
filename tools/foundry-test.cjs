@@ -52,3 +52,33 @@ for(const set of P.coreSets){
  assert(pitches.includes(style.hz*.42));assert(pitches.every(hz=>Number.isFinite(hz)&&hz>0));stop()
 }
 console.log('Foundry unlocks, migration, invalid input, profile reset, independent components, animated fracture and 12 audio recipes passed.');
+// Delayed images must bring back just the selected housing. No other frame
+// should be painted, even while an atlas is loading or after a kit switch.
+const atlases=[],draws=[];
+class Atlas{
+ constructor(){atlases.push(this);this.complete=false}
+ load(){this.naturalWidth=this.naturalHeight=1254;this.complete=true;this.onload()}
+}
+const createCanvas=()=>{
+ const canvas={isConnected:true};
+ const context=new Proxy({canvas,createRadialGradient:grad,createLinearGradient:grad,
+  getImageData:()=>({data:[]}),drawImage:(source,...args)=>{if(source instanceof Atlas)draws.push([String(source.src),...args.slice(0,2)])}},
+  {get:(target,k)=>target[k]??noop});
+ canvas.getContext=()=>context;
+ return canvas
+};
+const library=vm.runInNewContext(read('foundation')+';Cores',{URL,Image:Atlas,
+ document:{currentScript:{src:'https://example.org/game/foundation.js'},createElement:createCanvas}});
+const target=createCanvas();
+library.preview(target,'relay');
+library.preview(target,'lotus');
+assert.equal(draws.length,0);
+atlases[0].load();assert.equal(draws.length,0);
+atlases[2].load();assert.equal(draws.length,1);
+assert(draws[0][0].endsWith('/atelier/wings.webp'));
+atlases[1].load();atlases[3].load();
+draws.length=0;
+for(const id of [...P.coreSets.map(set=>set.id),'void'])library.preview(target,id);
+assert.equal(draws.length,13);
+assert.equal(new Set(draws.map(d=>d.join('/'))).size,13);
+console.log('All 12 housing unlocks and the opponent use distinct sculpts. Delayed load and kit swap passed.');

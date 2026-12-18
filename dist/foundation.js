@@ -132,62 +132,6 @@ const Cores=(()=>{
   nova:['#200638','#542d99','#942fe7','#ba76ff','#efdfff','#fff8ff'],
   penumbra:['#190721','#631c45','#d44a19','#ffc349','#fff5b4','#feffff']
  };
- // Cut and polish each surround once, behind the crystal.
- function filigree(ctx,p,housing){
-  if(housing==='relay'||housing==='void')return;
-  ctx.save();ctx.translate(0,-5);
-  const index=Object.keys(finishes).indexOf(housing);
-  const count=[0,8,6,4,10,7,5,12,24,3,16,8][index];
-  for(let j=0;j<count;j++){
-   ctx.save();ctx.rotate(j*TAU/count);
-   const bevel=index===1||index===8?'#ffe19a':'#c3f5ff';
-   const inlay=grad(ctx.createLinearGradient(-9,-78,9,-67),p[0],p[3],p[5],p[2],p[0]);
-   if(index===11){
-    const metal=grad(ctx.createLinearGradient(-30,-84,32,-78),...gold);
-    poly(ctx,[[-25,-72],[-20,-86],[0,-99],[20,-86],[25,-72],[0,-80]],metal,p[4]);
-    poly(ctx,[[-12,-80],[0,-94],[12,-80],[0,-68]],inlay,p[5]);
-    poly(ctx,[[-6,-80],[0,-89],[6,-80],[0,-73]],p[0],p[4])
-   }else if(index===9){
-    const metal=grad(ctx.createLinearGradient(-45,-60,45,-75),...steel);
-    ctx.beginPath();ctx.arc(0,0,84,-2.48,-.66);ctx.strokeStyle=metal;ctx.lineWidth=9;ctx.stroke();
-    ctx.beginPath();ctx.arc(0,0,83,-2.42,-.72);ctx.strokeStyle=p[4];ctx.lineWidth=1.6;ctx.stroke();
-    poly(ctx,[[-13,-89],[0,-101],[13,-89],[0,-75]],metal,bevel);
-    poly(ctx,[[-6,-89],[0,-95],[6,-89],[0,-81]],inlay,p[4])
-   }else if(index===10){
-    poly(ctx,[[-13,-66],[-21,-87],[0,-86],[9,-67]],inlay,bevel);
-    poly(ctx,[[-9,-70],[-16,-83],[-4,-82],[1,-71]],p[0],p[2]);
-    poly(ctx,[[-5,-67],[5,-67],[13,-81]],'#97a7c3',p[5])
-   }else if(index===1){
-    poly(ctx,[[-13,-61],[-10,-77],[12,-93],[3,-72],[11,-63],[0,-54]],inlay,bevel,1);
-    poly(ctx,[[-10,-73],[9,-89],[-1,-69],[-6,-61]],p[1],p[3]);
-   }else if(index===2){
-    for(const side of [-1,1]){
-     ctx.save();ctx.scale(side,1);
-     poly(ctx,[[0,-59],[4,-78],[28,-90],[19,-72]],inlay,bevel,1.2);
-     poly(ctx,[[0,-59],[8,-75],[24,-87]],p[1]);ctx.restore()
-    }
-   }else if(index===3){
-    poly(ctx,[[-44,-61],[-31,-76],[31,-76],[44,-61],[25,-67],[-25,-67]],inlay,p[4],1.4);
-    poly(ctx,[[0,-98],[14,-74],[0,-57],[-14,-74]],p[0],bevel,1.6);
-    poly(ctx,[[0,-91],[8,-74],[0,-64],[-8,-74]],inlay,p[3])
-   }else if(index===4){
-    poly(ctx,[[0,-94],[13,-78],[11,-65],[0,-57],[-11,-65],[-13,-78]],inlay,bevel,1);
-    poly(ctx,[[0,-89],[0,-59],[-8,-72]],p[1],p[4])
-   }else if(index===5){
-    poly(ctx,[[-16,-58],[-24,-76],[-4,-68],[11,-102],[15,-75],[0,-55]],inlay,p[3],1.3);
-    poly(ctx,[[-13,-63],[6,-85],[0,-64]],p[0],p[4])
-   }else if(index===6){
-    for(const y of [-66,-81])poly(ctx,[[-29,y+9],[0,y-7],[29,y+9],[0,y]],inlay,p[4])
-   }else if(index===7){
-    poly(ctx,[[-9,-61],[-10,-81],[9,-92],[4,-77],[10,-62]],inlay,p[4])
-   }else{
-    poly(ctx,[[-7,-66],[0,j%3?-81:-100],[7,-66],[0,-58]],inlay,bevel,1);
-    if(!(j%3))poly(ctx,[[0,-90],[4,-68],[0,-62]],p[1])
-   }
-   ctx.restore()
-  }
-  ctx.restore()
- }
  function grad(g,...stops){
   stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s));return g
  }
@@ -203,108 +147,40 @@ const Cores=(()=>{
   ctx.globalAlpha*=a;ctx.fillStyle=grad(ctx.createRadialGradient(0,0,0,0,0,r),col,col+'59',col+'12',col+'00');
   ctx.fillRect(-r,-r,r*2,r*2);ctx.restore()
  }
- const steel=['#071126','#2a3550','#90abc2','#edf9ff','#374867','#0b1026','#50668a','#10162d','#92b1ce','#28364c','#050815'];
- const gold=['#442520','#d09656','#ffefba','#a56941','#51261e','#ffe7ab','#b17545','#fff1ce','#684125'];
- // Lathed stepped socket, metal knurling, inset light pipes and engraved
- // astrolabe. Its stationary surfaces are rasterized only on resize.
- function mount(ctx,p,front,housing){
-  const metal=(w,trim=false)=>grad(ctx.createLinearGradient(-w,-5,w,9),...(trim?gold:steel));
-  const ellipse=(r,y,h,fill,stroke,lw=1)=>{
-   ctx.beginPath();ctx.ellipse(0,y,r,h,0,0,TAU);
-   if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}
-  };
-  const arc=(r,y,q,a,b,color,w)=>{
-   ctx.beginPath();ctx.ellipse(0,y,r,q*r,0,a,b);ctx.lineWidth=w;ctx.strokeStyle=color;ctx.stroke()
-  };
-  if(!front){
-   ellipse(103,66,36,grad(ctx.createRadialGradient(0,65,25,0,65,97),'#01000cef','#01000aaa','#01000b00'));
-   light(ctx,0,63,103,p[2],.83,.34);light(ctx,0,4,106,p[2],.34);
-   for(let i=0;i<60;i++)arc(81,58,.335,i*TAU/60,(i+.52)*TAU/60,i%5?p[3]+'ad':p[4],i%5?1:2.8);
-   for(let i=0;i<8;i++)arc(87,58,.34,i*PI/4+.05,(i+1)*PI/4-.05,p[3]+'6f',.7);
-   for(const [r,y,h,c] of [[69,60,23,'#04071b'],[69,57,23,metal(69)],[68,54,23,'#070d22'],[66,52,23,p[3]],[67,50,23,'#07132a'],[66,48,22,metal(66)],[64,44,22,'#12172e'],[61,43,20,metal(61,true)],[58,43,19,'#050e24'],[49,43,16,metal(49)],[46,43,15,'#080a25'],[37,43,12,p[2]],[34,43,11,p[4]],[31,43,10,'#172868']])ellipse(r,y,h,c);
-   for(let i=0;i<32;i++){
-    const a=TAU*i/32;
-    arc(54,43,.33,a,a+.14,i%4===0?p[4]:'#43516a',i%4===0?2:1.2);
-    if(i<16)arc(66,49,.34,a,a+.15,'#00091aba',3.4)
-   }
-   for(let i=0;i<6;i++){
-    const a=i*PI/3+.06,b=(i+1)*PI/3-.06;
-    arc(63,-5,1,a,b,'#06091d',6);arc(63,-5,1,a,b,metal(65,true),3.6);
-    arc(59,-5,1,a+.03,b-.03,p[3],1.2);
-    arc(68,-5,1,a+.05,b-.05,'#becdec77',.65)
-   }
-   for(let i=0;i<84;i++){
-    const a=i*TAU/84;
-    arc(66,-5,1,a,a+.012,i%7===0?'#ffedc8':p[4]+'88',i%7===0?5:1.5)
-   }
-   filigree(ctx,p,housing);
-   light(ctx,0,44,59,p[3],.9,.35);
-   return
-  }
-  for(const s of [-1,1]){
-   ctx.save();ctx.scale(s,1);
-   if(['ion','rift','echo','abyss'].includes(housing)){
-    for(let j=0;j<3;j++){
-     ctx.save();ctx.translate(45-j*11,56+j*8);ctx.rotate(-.22+j*.29);
-     poly(ctx,[[1,-42],[15,-58],[20,-20],[9,3],[-6,4]],metal(25),'#91aacf');
-     poly(ctx,[[2,-38],[11,-47],[11,-20],[0,-4]],'#061027',p[4]);
-     poly(ctx,[[5,-29],[9,-37],[9,-20],[2,-10]],p[3],p[4]);
-     ctx.restore()
-    }
-    ctx.restore();continue
-   }
-   if(['nova','ruin','ember'].includes(housing)){
-    poly(ctx,[[20,73],[40,39],[57,18],[74,-24],[83,34],[52,70]],metal(84),'#8999b0');
-    poly(ctx,[[29,68],[63,32],[72,1],[72,40],[50,64]],grad(ctx.createLinearGradient(52,0,62,62),p[1],p[3],p[0],p[1]),p[4]);
-    poly(ctx,[[30,70],[64,44],[48,64]],p[3],p[5]);
-    ctx.restore();continue
-   }
-   // Gilt ridges, dark interior and a polished outer bevel on each claw.
-   for(const [x,y,f,t] of [[57,43,.88,.06],[34,70,.66,-.24]]){
-    ctx.save();ctx.translate(x,y);ctx.rotate(t);ctx.scale(f,f);
-    const a=[8,-86],b=[21,-43],c=[11,3],d=[-14,9],e=[0,-35],m=[10,-39];
-    poly(ctx,[a,b,c,d,e],'#040717','#060d21',4);
-    poly(ctx,[a,b,m],grad(ctx.createLinearGradient(8,-85,9,-40),'#fffbea','#9e865e','#342830','#d69b61'),'#ffe7b4');
-    poly(ctx,[a,m,d,e],grad(ctx.createLinearGradient(0,-85,2,6),'#ccdbee','#456083','#101b38','#040923','#516488'),'#788eae');
-    poly(ctx,[b,c,d,m],grad(ctx.createLinearGradient(6,-45,10,4),'#a3b7cf','#283550','#0a0c18','#6c4760','#f2d398'),'#aa8868');
-    poly(ctx,[[7,-65],[6,-37],[-10,1],[1,-36]],p[3],p[4],1);
-    poly(ctx,[[17,-37],[12,-14],[4,-6],[10,-29]],'#080c1e','#a1b2d0');
-    light(ctx,4,-34,14,p[3],.51);ctx.restore()
-   }
-   ctx.restore()
-  }
-  poly(ctx,[[-19,63],[0,67],[19,63],[12,78],[0,86],[-12,78]],metal(20,true),'#080a20',1.5);
-  poly(ctx,[[-13,65],[0,68],[13,65],[0,83]],'#090b21','#e2c59d');
-  poly(ctx,[[0,66],[5,72],[0,80],[-5,72]],p[3],p[5]);
-  light(ctx,0,73,17,p[3],.68)
- }
  // Only bake the housing when its finish, source or display resolution changes.
  // The moving glass and its damage geometry remain independent of the metal.
  const alloys={gold:[1,.82,.48],silver:[.86,.95,1],copper:[1,.51,.29],obsidian:[.41,.49,.66]};
- const frames={relay:0,void:2,ion:3,nova:1,ember:1,aurora:1,rift:3,lotus:0,ruin:2,echo:2,abyss:4,corona:3,penumbra:0};
+ // One sculpt for each kit. Keep save IDs independent of atlas layout.
+ const frames={
+  relay:[0],aurora:[1,0],void:[1,1],ion:[1,2],abyss:[1,3],
+  nova:[2,0],ember:[2,1],rift:[2,2],lotus:[2,3],
+  corona:[3,0],ruin:[3,1],echo:[3,2],penumbra:[3,3]
+ };
  const images=[],waiting=new Set();
+ const sourceFor=housing=>images[frames[housing][0]];
  if(typeof Image!=='undefined'){
   const base=new URL('atelier/',document.currentScript.src);
-  for(const name of ['cradle','frames']){
+  for(const name of ['cradle','frames','wings','crowns']){
    const img=new Image();images.push(img);
-   img.onload=()=>{
+   img.onload=img.onerror=()=>{
     for(const s of waiting){
-     if(s.canvas.isConnected&&s.canvas.width===s.back.width&&s.canvas._mount===s){
+     if(sourceFor(s.housing)!==img)continue;
+     waiting.delete(s);
+     if(img.naturalWidth&&s.canvas.isConnected&&s.canvas.width===s.back.width&&s.canvas._mount===s){
       buildMount(s,s.canvas.width);draw(s,s.paintedAt||0)
      }
     }
-    if(images.every(a=>a.complete))waiting.clear()
    };
    img.src=new URL(name+'.webp',base)
   }
  }
  function jewelMount(ctx,p,housing,alloy){
-  const frame=frames[housing]||0,source=images[+!!frame];
+  const [sheet,i]=frames[housing],source=images[sheet];
   const w=ctx.canvas.width;
   ctx.imageSmoothingQuality='high';
-  if(frame){
-   const i=frame-1;
-   ctx.drawImage(source,(i%2)*627,Math.floor(i/2)*627,627,596,-100,-94,200,190)
+  if(sheet){
+   const half=source.naturalWidth/2,high=source.naturalHeight/2;
+   ctx.drawImage(source,(i%2)*half,Math.floor(i/2)*high,half,sheet===1?596:high,-100,-94,200,190)
   }else ctx.drawImage(source,-94,-94,188,190);
   const pixels=ctx.getImageData(0,0,w,w),data=pixels.data;
   const tint=[1,3,5].map(i=>parseInt(p[3].slice(i,i+2),16)/255);
@@ -459,15 +335,12 @@ const Cores=(()=>{
  function layer(size,p,front,housing,alloy='gold'){
   const c=document.createElement('canvas');c.width=c.height=size;
   const ctx=c.getContext('2d');ctx.scale(size/240,size/240);ctx.translate(120,120);
-  const img=images[+!!frames[housing]];
-  if(img?.naturalWidth){
-   if(front)jewelMount(ctx,p,housing,alloy);
-   else{
-    light(ctx,0,1,104,p[2],.54);
-    if(housing!=='relay'&&housing!=='void')filigree(ctx,p,housing);
-    light(ctx,0,66,112,p[2],.72,.28)
-   }
-  }else mount(ctx,p,front,housing);
+  if(front){
+   if(sourceFor(housing)?.naturalWidth)jewelMount(ctx,p,housing,alloy)
+  }else{
+   light(ctx,0,1,104,p[2],.54);
+   light(ctx,0,66,112,p[2],.72,.28)
+  }
   return c
  }
  function design(look,side=0){
@@ -480,9 +353,10 @@ const Cores=(()=>{
  }
  function buildMount(s,size){
   s.back=layer(size,s.p,false,s.housing);s.front=layer(size,s.p,true,s.housing,s.alloy);
-  if(images.length&&!images[+!!frames[s.housing]].complete){
-   waiting.delete(s.canvas._mount);s.canvas._mount=s;waiting.add(s)
-  }
+  waiting.delete(s.canvas._mount);
+  s.canvas._mount=s;
+  const image=sourceFor(s.housing);
+  if(image&&!image.complete)waiting.add(s)
  }
  const damage=(hp,total=30)=>1-clamp(hp/(total||30));
  function flux(ctx,p,t,d){
@@ -501,7 +375,7 @@ const Cores=(()=>{
    const x=(j%2?1:-1)*(42+9*sin(j*11+t)),y=-17+33*cos(j*8+t*.72);
    ctx.beginPath();ctx.moveTo(x,y);
    for(let i=1;i<=12;i++){
-    const k=i/12,noise=sin(i*157+j*19+Math.floor(t*9));
+    const k=i/12,noise=sin(i*17.32+j*19+Math.floor(t*9))*cos(67*i+j);
     ctx.lineTo(mix(x,x*1.45,k)+noise*3,y+12*k+3*cos(i*91+k+t))
    }
    ctx.lineWidth=.46;ctx.strokeStyle=p[4]+'b9';ctx.stroke()
@@ -527,10 +401,7 @@ const Cores=(()=>{
    const critical=smooth((d-.62)*3);
    light(ctx,0,1,99,p[3],.18+.05*sin(2*t));
    if(critical)light(ctx,0,40,79,'#ff4623',critical*(.53+.3*cos(7*t)),.56);
-   // The luminous inner ring drains clockwise with HP. Damage exposes
-   // electrical filaments between the unstable center and the loose cells.
-   ctx.beginPath();ctx.arc(0,-5,56,-PI/2,-PI/2+(1-d)*TAU);
-   ctx.strokeStyle=p[4]+'b8';ctx.lineWidth=1.25;ctx.stroke();
+   // Keep the aperture clear. HP is visible in the fracture and the HUD.
    if(d>.24){
     ctx.save();ctx.globalCompositeOperation='lighter';
     for(let k=0;k<6;k++){
