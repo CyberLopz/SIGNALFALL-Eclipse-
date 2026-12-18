@@ -10,7 +10,7 @@ const Fields=(()=>{
   hollow:['#ffba65','Crown of Light']
  };
  const soundtrack=()=>current.id==="hollow"?"celestial":current.id;
- const all=SFProfile.FIELDS.map(f=>({...f,color:palette[f.id][0],score:palette[f.id][1],image:f.id==='hollow'?'fields/hollow.svg':f.id==='citadel'?'arena.webp':'fields/'+f.id+'.webp'}));
+ const all=SFProfile.FIELDS.map(f=>({...f,color:palette[f.id][0],score:palette[f.id][1],image:'atelier/'+f.id+'.webp'}));
  let current=all[0],browsing=false;
  function select(id){
   current=all.find(f=>f.id===id)||all[0];
@@ -100,13 +100,7 @@ const Fields=(()=>{
   function labelSound(){
    find('[data-do=sound]').innerHTML=(prefs.sound&&audio.playing()?icon('sound')+' Mute':icon('mute')+' Listen')
   }
-  const emblem=document.createElement('div');
-  emblem.className='fg-landmark';emblem.setAttribute('aria-hidden','true');
-  const replica=document.createElement('div');
-  replica.className='landmark';replica.append(document.createElement('i'));emblem.append(replica);
-  pane.prepend(emblem);
   function show(){
-   replica.style.cssText=document.getElementById('shrine').style.cssText;
    const f=current,entry=bridge?.fields?.find(c=>c.id===f.id),equipped=f.id===bridge?.field;
    find('small').textContent='Arena 0'+(all.indexOf(f)+1)+'   /   0'+all.length;
    find('h1').textContent=f.name;

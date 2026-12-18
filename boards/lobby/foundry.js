@@ -164,7 +164,7 @@ const Foundry=(()=>{
      <button class="fdExit" aria-label="Close Foundry">${svg(9)}</button>
     </div>
     <section class="fdStage" aria-label="Core preview">
-      <div class="fdHero"><div class="fdOrbit"></div><canvas class="fdCore" aria-label="Drag or use arrow keys to rotate the crystal" tabindex="0"></canvas></div>
+      <div class="fdHero"><canvas class="fdCore" aria-label="Drag or use arrow keys to rotate the crystal" tabindex="0"></canvas></div>
       <div class="fdAlloy" role="group" aria-label="Metal finish">${['Gold','Silver','Copper','Obsidian'].map(n=>'<button data-alloy="'+n.toLowerCase()+'" title="'+n+'" aria-label="'+n+' finish"><i></i></button>').join('')}</div>
       <div class="fdName"><i></i><strong class="fdSignature"></strong><i></i></div>
       <div class="fdTools">
