@@ -181,3 +181,5 @@ body:not(.in-battle) #fx{display:none}
 #pf-field{width:100%;display:flex;align-items:center;justify-content:space-between;background-size:cover;background-position:50% 21%;border:1px solid #71e1ff88;border-radius:9px;padding:18px;text-align:left;color:#94faff;text-transform:uppercase;font-size:12px;font-weight:800;letter-spacing:.08em;text-shadow:0 2px 5px #000;margin:10px 0}
 #pf-field strong{display:block;font-size:clamp(16px,3vw,24px);color:white;letter-spacing:0;margin-top:.3em}
 #pf-field:hover{border-color:#94faff}
+
+.duel-preview{display:block;width:fit-content;margin:12px auto 18px;color:#78f8ff;font-weight:700;text-decoration:underline;text-underline-offset:4px}

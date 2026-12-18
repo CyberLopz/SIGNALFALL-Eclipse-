@@ -18,12 +18,12 @@ $('#btn-home').onclick=()=>{home();playTab()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&currentScreen==='title'&&!document.querySelector('.modal:not(.hidden)'))playTab()});
 document.addEventListener('click',e=>{if(currentScreen==='title'&&e.target.closest('button')&&!window.eclipseView)sfx('tap')},true);
 $('#field-open').onclick=()=>{$('#settings').classList.add('hidden');openEclipse('fields')};
-function openEclipse(mode,practice){
+function openEclipse(mode,practice,friend){
  if(window.eclipseView)return;
  clearTimeout(pollTimer);stopVictory();$('#bgm').pause();activeSounds.forEach(a=>a.pause());
  const frame=document.createElement('iframe');frame.id='playfield';frame.title='Eclipse battle';frame.allow='autoplay; fullscreen';
  window.eclipseView={
-  field:equippedArena(),
+  friend,field:friend?.field||equippedArena(),
   fields:mode==='fields'?PROFILE.FIELDS.map(c=>({id:c.id,open:c.test(S),progress:c.cur(S)})):null,
   async equipField(id){
    if(mode!=='fields'||!PROFILE.FIELDS.some(c=>c.id===id&&c.test(S)))return false;
@@ -32,7 +32,7 @@ function openEclipse(mode,practice){
   },
   mode,core:PROFILE.CORES.find(c=>c.id===identityOf().core&&c.test(S))?.id||'relay',profileName:identityOf().name||'Relay',avatar:avatarDef(identityOf().avatar).n,
   prints:Object.fromEntries([...SF_CARDS,SF_SECRET].map(d=>[d.n,mode==='draft'?'std':Archive.finish(d.n)])),
-  academy:practice?SFAcademy:null,engine:practice|| (mode==='career'?engine:mode==='draft'?Archive.match():null),stage:Archive.stage(),deck:S.chosenDeck||'bulwark',
+  academy:practice?SFAcademy:null,engine:friend?.view||practice|| (mode==='career'?engine:mode==='draft'?Archive.match():null),stage:Archive.stage(),deck:S.chosenDeck||'bulwark',
   settings:{...S.settings,motion:!SFUI.prefs.motion},
   saveInitiative(){
    if(mode!=='career')return;
@@ -40,6 +40,7 @@ function openEclipse(mode,practice){
    persistBattle()
   },
   commit(actor,action,result,n){
+   if(friend)return;
    if(mode==='fields')return;
    if(practice){
     SFAcademy.after(this.engine,action,result.events);
@@ -57,9 +58,14 @@ function openEclipse(mode,practice){
    S.settings.music=p.music;S.settings.sfx=p.fx;S.settings.cine=p.movies;S.settings.summons=p.summons;S.settings.mute=!p.sound;S.settings.speed=p.speed;
    SFUI.set('motion',!p.motion);save();applyMusicVol()
   },
-  leave(result=false,homeOnly=false){
-   if(mode==='career')persistBattle();frame.remove();document.body.classList.remove('playing');$('#app').inert=false;
+  detach(){
+   frame.remove();document.body.classList.remove('playing');$('#app').inert=false;
    window.eclipseView=null;
+  },
+  leave(result=false,homeOnly=false){
+   if(mode==='career')persistBattle();
+   this.detach();
+   if(friend&&!result){home();playTab();return}
    if(mode==='fields'){$('#bgm').play().catch(()=>{});return}
    if(practice){
     const state=this.engine.snapshot();
@@ -68,13 +74,13 @@ function openEclipse(mode,practice){
     renderAcademy(state.academy.id);
     return
    }
-   if(result&&mode==='career'&&B?.over){show('battle');battleBusy=false;renderBattle();setMusic('menu')}
+   if(result&&(mode==='career'||friend)&&B?.over){show('battle');battleBusy=false;renderBattle();setMusic('menu')}
    else{show('title');playTab()}
    $('#bgm').play().catch(()=>{});
    if(mode==='draft'&&!homeOnly)Archive.draft();
   }
  };
- if(mode==='career')currentScreen='eclipse';
+ if(mode==='career'||friend)currentScreen='eclipse';
  $('#app').inert=true;document.body.classList.add('playing');frame.src=mode==='fields'?'../battle.html?fields':'../battle.html';document.body.append(frame);frame.focus()
 }
 (function atmosphere(){
@@ -141,3 +147,5 @@ function openEclipse(mode,practice){
 const learnView=new URLSearchParams(location.search).get('learn');
 if(learnView==='academy')renderAcademy();
 if(learnView==='guide')openGuide();
+
+if(new URLSearchParams(location.search).has('duel'))show('online');

@@ -11,7 +11,7 @@ const pulse=(()=>{
     audio.play('shatter',pos,dead?.72:1.22-Math.min(loss,.8)*.46,dead?.97:.52);
     audio.play('break',pos,.78,dead?.72:.38)
    }else audio.play('heal',pos,1.32,.36)
-  },finisherDemo?CoreBreak.selection():[bridge?.core,null])
+  },finisherDemo?CoreBreak.selection():bridge?.friend?.looks.map(x=>x.core)||[bridge?.core,null])
  }
  function sync(){
   const levels=Adaptive.levels(B.sides);
