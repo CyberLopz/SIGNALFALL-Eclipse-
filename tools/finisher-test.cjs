@@ -14,9 +14,13 @@ const env={devicePixelRatio:1,performance:{now:()=>100},window:{addEventListener
 const [core,fx]=vm.runInNewContext(read('foundation')+'\n'+read('finisher')+'\n;[Cores,CoreBreak]',env);
 assert.deepEqual(Object.keys(fx.styles),['void',...profile.coreSets.map(c=>c.id)]);
 assert.equal(fx.phase(0).zoom,0);
-assert.equal(fx.phase(1.25).spread,1);
-assert.equal(fx.phase(fx.hit).pull,1);
-assert.equal(fx.phase(fx.duration).zoom,0);
+assert.equal(fx.phase(fx.lead).flash,1);
+assert.equal(fx.phase(fx.hit).age,0);
+assert.equal(fx.phase(fx.hit).shock,1);
+assert.equal(fx.phase(fx.duration).fade,1);
+assert(fx.phase(fx.hit).camera<fx.phase(fx.lead).camera);
+assert(fx.phase(fx.hit+4).camera>fx.phase(fx.hit+10).camera);
+assert.equal(fx.duration-fx.lead,15.45);
 const audio=new Set();
 for(const [key,spec] of Object.entries(fx.styles)){
  audio.add(spec.hz);
@@ -26,7 +30,7 @@ for(const [key,spec] of Object.entries(fx.styles)){
   const lens=core.closeup(side,1000);
   assert.equal(lens.style,key);
   const before=strokes;
-  for(const t of [0,.36,.9,1.28,1.6,1.75,fx.hit,2.02,2.65])fx.paint(ctx,lens,t,312);
+  for(const t of [0,.36,.9,1.28,1.6,1.75,fx.hit,2.02,2.65,4.38,6.1,8.5,12.6,15.14,fx.duration])fx.paint(ctx,lens,t,312);
   assert(strokes>before+80)
  }
 }
@@ -55,3 +59,27 @@ for(const targetSide of [0,1]){
  assert(test[0]);assert.equal(test[1],1-targetSide);assert(test[2]<=0);assert.equal(writes.length,0)
 }
 console.log('Tested all thirteen finishes on both sides, lethal gating, reduced motion, and both preview outcomes without save writes.');
+// The stereo cue should seek to the same frame on late decode, and never
+// start after a user skips. No video file is needed to run CoreBreak.
+(async()=>{
+ const cue={duration:15.445},played=[],stopped=[];
+ const param={setValueAtTime:noop,linearRampToValueAtTime:noop,exponentialRampToValueAtTime:noop,setTargetAtTime:noop,cancelScheduledValues:noop};
+ const node=()=>({gain:param,frequency:param,connect(n){return n},start(...args){if(this.buffer===cue)played.push(args)},stop(time){if(this.buffer===cue)stopped.push(time)}});
+ const ctx={currentTime:1,sampleRate:8000,createGain:node,createBiquadFilter:node,createOscillator:node,
+  createBufferSource:node,createBuffer:()=>({getChannelData:()=>new Float32Array(8000)}),decodeAudioData:async()=>cue};
+ const synth=vm.runInNewContext(read('core-sound')+';coreSound',{fetch:async path=>{
+  assert.equal(path,'audio/core-break.mp3');return {ok:true,arrayBuffer:async()=>fs.readFileSync('dist/'+path)}
+ }});
+ const run=()=>synth(ctx,node(),node(),fx.styles.relay,fx.hit,fx.lead);
+ run()();
+ await new Promise(setImmediate);
+ assert.equal(played.length,0);
+ const late=run();ctx.currentTime=2;
+ await new Promise(setImmediate);
+ assert.deepEqual(played,[[2,2-(1+fx.lead)]]);
+ late();assert.equal(stopped.length,1);
+ const warm=run();await new Promise(setImmediate);
+ assert.deepEqual(played.at(-1),[2+fx.lead,0]);warm();
+ assert(!fixture.includes('.mp4'));
+ console.log('Stereo impact timing, late decode and skipped cue cleanup passed.')
+})().catch(e=>{console.error(e);process.exitCode=1});

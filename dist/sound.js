@@ -26,6 +26,7 @@ const audio=(()=>{
    analyser=ctx.createAnalyser();analyser.fftSize=512;limiter.connect(analyser)
   }
   volumes();
+  if(prefs.sound&&prefs.motion&&prefs.movies!==false)breakTrack(ctx);
   for(const n of names)tracks[n]=files[n].then(b=>b&&ctx.decodeAudioData(b)).catch(()=>null);
   adaptive=Adaptive.create(ctx,music,'audio/',status=>document.dispatchEvent(new CustomEvent('scorestate',{detail:status})));
   adaptive.change(level);adaptive.cue(arena);
@@ -87,8 +88,8 @@ const audio=(()=>{
  }
  // A pitched intake, individual crystal partials and a low transient share
  // the animation clock. Everything passes through the existing effects bus.
- function collapse(style,hit){
-  if(ctx&&prefs.sound)return coreSound(ctx,fx,duck,style,hit)
+ function collapse(style,hit,lead){
+  if(ctx&&prefs.sound)return coreSound(ctx,fx,duck,style,hit,lead)
  }
  return {shrineBell,scene,spectrum:bytes=>analyser?.getByteFrequencyData(bytes),playing:()=>ctx?.state==="running",play,prepare,releaseVoice,volumes,start,danger,result,resumeBattle,collapse}
 })();
