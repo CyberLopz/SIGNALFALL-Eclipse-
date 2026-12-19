@@ -113,3 +113,26 @@ body:has(#foundry[open]){overflow:hidden}
 .fdStage:after{background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--deep) 24%,transparent),#01061366 63%,#030813ec 96%)}
 .fdCore{height:min(100cqw,109cqh)}
 @media(max-width:760px){#foundry .fdAlloy button{width:31px;height:31px}.fdAlloy{gap:2px}}
+/* Give the twelve portraits the available height of the instrument panel. */
+#foundry.fdParticles .fdOptions{gap:clamp(3px,.48dvh,7px)}
+#foundry.fdParticles .fdOptions button{container-type:size;padding:0;border-radius:8px;background:radial-gradient(ellipse at 50% 0%,#0e1a31,#030814 74%);border-color:#364965}
+#foundry.fdParticles .fdOptions button:is(:hover,:focus-visible){border-color:#ffbd87}
+#foundry.fdParticles .fdOptions button[aria-pressed=true]{border-color:var(--ion);box-shadow:inset 0 0 0 1px var(--ion)}
+.fdParticles .fdOptions canvas{position:absolute;inset:0;width:100%;height:100%;max-height:100%;object-fit:contain;pointer-events:none}
+.fdParticles .fdOptions button span{position:absolute;bottom:0;width:100%;padding:15cqh 0 5cqh;background:linear-gradient(transparent,#030815d9 60%);text-shadow:0 1px 4px #000;font:clamp(13px,min(19cqw,12cqh),30px)/1 Bar,sans-serif;color:white}
+.fdParticles .fdOptions svg{filter:drop-shadow(0 1px 2px #000)}
+@media(min-width:761px),(orientation:landscape) and (min-width:600px){
+ .fdParticles .fdParts{display:grid;grid-template-columns:26% minmax(0,1fr);grid-template-rows:1fr;gap:3%;padding:3%}
+ .fdParticles .fdInfo{display:none}
+ .fdParticles .fdTabs{grid-template-columns:1fr;grid-template-rows:repeat(6,1fr)}
+ #foundry.fdParticles .fdTabs button{min-height:0;padding:3px 7%;column-gap:5px}
+ .fdParticles .fdTabs b{letter-spacing:0}
+}
+@media(orientation:landscape) and (max-height:560px) and (min-width:600px){
+ .fdParticles .fdParts{padding:5px 9px;grid-template-columns:22% minmax(0,1fr);gap:2%}
+ .fdParticles .fdOptions canvas{width:100%;object-fit:contain}
+ #foundry.fdParticles .fdOptions svg{width:10px;height:10px;top:3px;right:3px}
+}
+@media(min-width:761px) and (min-height:561px){
+ #foundry.fdParticles .fdTabs button{align-content:center;row-gap:3px}
+}

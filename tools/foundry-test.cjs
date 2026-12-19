@@ -82,3 +82,31 @@ for(const id of [...P.coreSets.map(set=>set.id),'void'])library.preview(target,i
 assert.equal(draws.length,13);
 assert.equal(new Set(draws.map(d=>d.join('/'))).size,13);
 console.log('All 12 housing unlocks and the opponent use distinct sculpts. Delayed load and kit swap passed.');
+
+// Verify every portrait produces a different moving field, without drawing on
+// the game RNG or depending on the previous frame's transformation.
+assert.deepEqual(P.coreSets.map(s=>s.names[3]),[
+ 'Sparks','Orbit','Stardust','Cinders','Fireflies','Rifts','Petals','Sun rays','Shrapnel','Glyphs','Bubbles','Orbitals'
+]);
+function geometry(id,t){
+ let depth=0,trace=[];
+ const op=name=>(...args)=>{
+  if(name==='save')depth++;
+  if(name==='restore')depth--;
+  const coords=args.filter(v=>typeof v==='number');
+  assert(coords.every(Number.isFinite),id+' invalid '+String(name));
+  if(coords.length)trace.push(name+coords.map(n=>n.toFixed(2)).join(','))
+ };
+ const g=new Proxy({createLinearGradient:grad,createRadialGradient:grad},{get:(o,k)=>o[k]??op(k)});
+ c.particleIcon(g,id,t,.5);
+ assert.equal(depth,0);assert(trace.length>50);
+ return require('node:crypto').createHash('sha256').update(trace.join('|')).digest('hex')
+}
+const signatures=new Set();
+for(const {id} of P.coreSets){
+ const first=geometry(id,.5);signatures.add(first);
+ assert.notEqual(first,geometry(id,1.38),id+' is static');
+ assert.equal(first,geometry(id,.5),id+' has an unstable still frame')
+}
+assert.equal(signatures.size,12);
+console.log('All twelve particle portraits are animated, finite, distinct and repeatable.');

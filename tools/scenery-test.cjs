@@ -18,7 +18,7 @@ class ResizeObserver{
  observe(el){assert.equal(el,world)}
 }
 const context=new Proxy({createLinearGradient:()=>({addColorStop:noop}),createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop});
-const prefs={motion:true},c=vm.runInNewContext(read('citadel.js')+'\n'+read('guardians.js')+'\n'+read('scenery.js')+';Scenery',{
+const prefs={motion:true},c=vm.runInNewContext(read('citadel.js')+'\n'+read('guardians.js')+'\n'+read('scenery.js').replace('return {select,paint}', 'return {select,paint,sandLevel}')+';Scenery',{
  Image:class{naturalWidth=1672},Path2D:class{},ResizeObserver,document:{querySelector:selector=>selector===".world"?world:null,addEventListener:noop,body:node("body"),getElementById:id=>nodes[id],createElement:()=>({...node('sprite'),getContext:()=>context})},prefs,
  performance:{now:()=>t},innerWidth:400,innerHeight:810,setTimeout:fn=>fn(),
  Fields:{browsing:false},audio:{shrineBell:()=>visuals.push("bell"),start:noop,play:name=>sounds.push(name)},
@@ -35,6 +35,24 @@ for(const f of P.FIELDS){
   if(f.id!=='network')assert(count>0);
  }
 }
+// The lower reservoir fills over 23 seconds. Reversals must continue from
+// the same level, including a second tap before the return stroke ends.
+c.select('singularity');t+=11000;
+const sand=()=>c.sandLevel(t/1000);
+assert.equal(sand().reverse,false);assert(sand().amount>.47&&sand().amount<.49);
+click('east-action');assert(sand().reverse);assert(Math.abs(sand().amount-.5)<.001);
+click('east-action');assert(sand().reverse);assert(Math.abs(sand().amount-.25)<.001);
+t+=500;assert.equal(sand().amount,0);assert(!sand().reverse);
+t+=23000;assert.equal(sand().amount,1);assert(sand().reverse);
+t+=2000;assert.equal(sand().amount,0);
+c.select('drowned');click('east-action');
+const scales=[];context.scale=(x,y)=>scales.push([x,y]);
+function shellAt(offset){
+ scales.length=0;c.paint(context,844,390,t/1000+offset,noop,false);
+ return scales.some(([x,y])=>x>.9&&x<1&&y<.3)
+}
+assert(shellAt(.14)&&shellAt(.6));assert(!shellAt(1.6));
+delete context.scale;
 // The animated eye and wheel must stay registered with the painted table
 // after gallery changes and resizes, even at the same window dimensions.
 c.select('network');

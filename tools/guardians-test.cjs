@@ -25,7 +25,7 @@ aim(0,0,false);
 assert(sample(1.04).x>.99);
 assert(sample(2.34).blink>.99&&sample(2.51).blink===0);
 assert.equal(sample(3).alert,false);
-for(const id of ['network','drowned']){
+for(const id of ['network','drowned','frozen']){
  g.select(id);
  assert.equal(sample(4).alert,false);
  g.notice([760,35],1);
