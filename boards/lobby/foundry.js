@@ -32,7 +32,7 @@ const Foundry=(()=>{
   clearTimeout(timer);stopSound?.();stopSound=null;
   if(hall.open)applyMusicVol()
  }
- function audition(){
+ function audition(full=false){
   silence();
   if(S.settings.mute||!S.settings.sfx||!window.AudioContext)return;
   if(!ctx||ctx.state==='closed'){
@@ -41,8 +41,8 @@ const Foundry=(()=>{
   }
   ctx.resume().catch(()=>{});fx.gain.value=S.settings.sfx*.009;
   $('#bgm').volume*=.25;
-  stopSound=coreSound(ctx,fx,duck,CoreBreak.styles[kit.sound],CoreBreak.hit);
-  timer=setTimeout(silence,3000)
+  stopSound=coreSound(ctx,fx,duck,CoreBreak.styles[kit.sound],CoreBreak.hit,full?CoreBreak.lead:null);
+  timer=setTimeout(silence,full?CoreBreak.duration*1000:3000)
  }
  function cancel(){
   breaking=null;silence();hall.classList.remove('shattering');
@@ -63,7 +63,7 @@ const Foundry=(()=>{
    if(t>=CoreBreak.duration){cancel();paint();return}
    const canvas=find('.fdCore'),c=canvas.getContext('2d'),w=canvas.width;
    c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,w);
-   c.save();c.translate(w/2,w/2);c.scale(w/253,w/253);
+   c.save();c.translate(w/2,w/2);const k=w/253*CoreBreak.phase(t).camera;c.scale(k,k);
    CoreBreak.paint(c,breaking.lens,t,195);c.restore();previous=now;return
   }
   if(!still()&&now-previous>32){
@@ -73,7 +73,7 @@ const Foundry=(()=>{
  function shatter(){
   drag=null;
   if(breaking){cancel();paint();return}
-  audition();
+  audition(!still());
   if(still()){
    // Reduced motion keeps a still, with a brief look at the empty mount.
    view.paint(clock,1,yaw);clearTimeout(timer);

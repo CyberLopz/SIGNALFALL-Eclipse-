@@ -1,10 +1,38 @@
 'use strict';
+// Only the stereo track is used. The animated scene has no video dependency.
+const breakTrack=(()=>{
+ const path=typeof document!=='undefined'&&document.currentScript?.src?
+  new URL('audio/core-break.mp3',document.currentScript.src):'audio/core-break.mp3';
+ let buffer;
+ return ctx=>{
+  if(!buffer)buffer=fetch(path).then(r=>{
+   if(!r.ok)throw Error('Missing impact audio');
+   return r.arrayBuffer()
+  }).then(bytes=>ctx.decodeAudioData(bytes)).catch(()=>{buffer=null;return null});
+  return buffer
+ }
+})();
 // One synthesizer for both battle impacts and the Foundry audition.
-function coreSound(ctx,fx,duck,{hz,harmonics,voice},hit){
+function coreSound(ctx,fx,duck,{hz,harmonics,voice},hit,lead){
   const start=ctx.currentTime,group=ctx.createGain(),filter=ctx.createBiquadFilter();
   filter.type='lowpass';filter.frequency.value=2600;group.connect(filter).connect(fx);
   duck.gain.cancelScheduledValues(start);duck.gain.setTargetAtTime(.13,start,.06);
   const sources=[];
+  let stopped=false;
+  const backing=ctx.createGain();
+  if(lead!=null){
+   // Keep the chosen harmonic signature, with the recorded impact in front.
+   backing.connect(fx);
+   breakTrack(ctx).then(buffer=>{
+    if(stopped||!buffer)return;
+    const cue=start+lead,now=ctx.currentTime,offset=Math.max(0,now-cue);
+    if(offset>=buffer.duration)return;
+    const source=ctx.createBufferSource();
+    source.buffer=buffer;source.connect(backing);
+    source.start(Math.max(now,cue),offset);sources.push(source);
+    group.gain.setTargetAtTime(.23,Math.max(now,cue),.05)
+   }).catch(()=>{})
+  }
   function note(at,type,from,to,len,peak,attack,pan=0){
    const t=start+at,o=ctx.createOscillator(),env=ctx.createGain();
    o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len);
@@ -40,7 +68,10 @@ function coreSound(ctx,fx,duck,{hz,harmonics,voice},hit){
    noise.start(t);noise.stop(t+length);sources.push(noise)
   }
   return ()=>{
+   stopped=true;
    const now=ctx.currentTime;
+   backing.gain.setTargetAtTime(0,now,.012);
+   group.gain.cancelScheduledValues(now);
    duck.gain.setTargetAtTime(1,now,.09);group.gain.setTargetAtTime(0,now,.01);
    sources.forEach(source=>source.stop(now+.055))
   }

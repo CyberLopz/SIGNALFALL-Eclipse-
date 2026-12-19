@@ -27,3 +27,15 @@
  .br-head a,.br-head button{font-size:12px}.br-skins{margin:3dvh auto}.br-side button{font-size:12px}
 }
 .br-opt{margin:0 0 14px;font:14px DM}.br-opt input{accent-color:var(--cyan)}
+@media(max-height:530px) and (orientation:landscape){
+ #break-preview{padding:1dvh 3vw}
+ .br-sheet{padding:0}
+ .br-sheet h1{font-size:8.5dvh;margin:-7.6dvh auto 1dvh}
+ .br-skins{margin:2dvh auto;gap:5px}
+ .br-skins canvas{max-width:15.4dvh}
+ .br-skins button{font-size:clamp(12px,3.7dvh,17px);padding-bottom:.3em}
+ .br-side{margin-bottom:1.5dvh}
+ .br-side button,.br-head button,.br-head a{padding:.48em .82em}
+ .br-go{min-height:36px;padding:.48em 1.5em}
+ .br-opt{margin-bottom:1dvh}
+}
