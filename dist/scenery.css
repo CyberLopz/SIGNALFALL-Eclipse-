@@ -115,19 +115,29 @@ body[data-field=singularity] #shrine i{background:radial-gradient(closest-side,t
  body:not(.drill) #enemyhand{width:min(8.5vw,5dvh);height:min(11.5vw,6.8dvh)}
  body:not(.drill) #hand{bottom:5.9%;height:min(24vw,13.4dvh)}
 }
-/* Narrow screens use the same painted walls at the table's crossbar and
-   upper rail. The masks feather into the play surface beyond the masonry. */
+/* Portrait keeps both edges of the landscape. The controls above and
+   below it have their own rails, leaving space for a full-width table.
+   The scenery input plane and canvas use this same rectangle. */
 @media(max-aspect-ratio:4/5){
-
- body[data-field]:not(.exploring) .world{background-size:285% 100%}
- .world:after{background:linear-gradient(#01031566,#0a082573 23%,transparent 46%,#01182755 67%,#030720ab)}
- body:not(.exploring) #west,body:not(.exploring) #east{top:45.8%;translate:-50% -50%}
- body:not(.exploring) #west{left:14%;width:103vw;height:31dvh;background:var(--landscape) center/100% 100%;
-   translate:calc(-1 * var(--x)) calc(-1 * var(--y));mask-image:radial-gradient(ellipse 28% 24% at var(--x) var(--y),black 44%,transparent)}
- body:not(.exploring) #east{inset:auto;left:87.5%;top:45.8%;width:32vw;height:32dvh;translate:calc(-1 * var(--feature-x)) calc(-1 * var(--feature-y));mask-image:radial-gradient(ellipse 49% 23% at var(--feature-x) var(--feature-y),black 44%,transparent)}
- #shrine{left:14%;top:45.8%;--ax:53%;--w:26vw;--h:10dvh}
- #east-action{left:87.5%;top:45.8%;--w:24vw;--h:9dvh}
- #cache{left:89.4%;top:var(--foe-rail);--w:min(18.4vw,13dvh);translate:-50% -50%}
+ #arena{background:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--tint) 16%,#090f21),#060918 80%)}
+ #arena:before{content:"";position:absolute;inset:0;background:var(--landscape) left center/100% 100% no-repeat;filter:blur(16px);opacity:.24}
+ body[data-field] .world{background-size:100% 100%}
+ body:not(.exploring) :is(.world,#scenery){inset:46% 0 auto;height:min(49dvh,90vw);translate:0 -50%}
+ body:not(.exploring) .world{box-shadow:0 0 18px #000b,0 -1px 0 #bbcaff63,0 1px 0 #bbcaff63}
+ .world:after{background:linear-gradient(#03041569,transparent 13% 87%,#0304157d)}
+ /* Preserve the skyline and the foreground. The central strip extends
+    the stone texture underneath the three card lanes. */
+ body:not(.exploring) #west{inset:0 60% 0 0;background:var(--landscape) left center/82vw 100% no-repeat;mask-image:linear-gradient(90deg,#000 76%,transparent)}
+ body:not(.exploring) .world:before{content:"";position:absolute;inset:0 23% 0 29%;background:var(--landscape) center/150vw 100% no-repeat}
+ body:not(.exploring) #east{left:73%}
+ #shrine{left:calc(var(--x) * .82);top:var(--y);--ax:50%;--w:18vw;--h:23%}
+ #east-action{left:calc(73% + var(--feature-x) * .27);top:var(--feature-y);--ax:60%;--w:18vw;--h:26%}
+ body:not(.drill) .line{gap:1.45vw}
+ body:not(.drill) .slot{width:min(18.9vw,13dvh);height:min(26vw,17.3dvh)}
+ body:not(.drill) .slot .stats{font-size:16cqw}
+ body:not(.drill) .foe{--t:calc(46% - min(14.1dvh,28vw))}
+ body:not(.drill) .ally{--t:calc(46% + min(14.1dvh,28vw))}
+ #cache{left:89.4%;top:calc(50% - 31.2dvh);--w:min(18.4vw,13dvh);translate:-50% -50%}
  #cache:before{content:"";position:absolute;inset:92% -5% -7%;background:linear-gradient(#e7d3a8,#625042 25%,#1b1820 45%,#060717);clip-path:polygon(0 0,100% 0,89% 100%,11% 100%)}
  #cache i{width:16vw}
  #east-action i{width:10vw}
@@ -179,4 +189,23 @@ body:has(#action button) .landmark,body:has(.held.marked) .landmark,.drill .land
 }
 @media(max-height:600px) and (orientation:landscape){
  body:not(.drill) .brand{font-size:min(1.9vw,16px)}
+}
+/* The gallery shows an unobstructed panorama above its controls. */
+@media(max-aspect-ratio:4/5){
+ body.exploring:not(:has(.mixing)) .world{
+  inset:10.5% 0 auto;height:min(56.25vw,30dvh);
+  box-shadow:0 0 0 1px #ffffff40,0 5px 24px #020310b3
+ }
+ body.exploring:not(:has(.mixing)) .world:after{background:none}
+ #field-gallery:not(.mixing) .fg-top{top:max(env(safe-area-inset-top),1.7dvh)}
+ #field-gallery:not(.mixing) .fg-main{top:55%;width:80%}
+ #field-gallery:not(.mixing) .fg-arrow{top:51%;font-size:clamp(28px,6vw,42px)}
+ #field-gallery:not(.mixing) .fg-arrow.prev{left:1%}
+ #field-gallery:not(.mixing) .fg-arrow.next{right:1%}
+ #field-gallery:not(.mixing) h1{font-size:min(8vw,4.4dvh);margin:.15em 0}
+ #field-gallery:not(.mixing) .fg-info small{font-size:min(2.8vw,1.6dvh)}
+ #field-gallery:not(.mixing) .fg-unlock{margin-top:1.25dvh;font-size:min(3.4vw,1.85dvh)}
+ #field-gallery:not(.mixing) .fg-actions{margin-top:1dvh}
+ #field-gallery:not(.mixing) .score-switch{margin-top:.3dvh}
+ #field-gallery:not(.mixing) .fg-strip button{height:min(11.3dvh,21vw)}
 }

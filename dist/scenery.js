@@ -31,7 +31,7 @@ const Scenery=(()=>{
   style.setProperty('--col',index%4*100/3+'%');
   style.setProperty('--row',Math.floor(index/4)*100+'%');
   style.setProperty('--feature-x',x+'%');style.setProperty('--feature-y',y+'%');
-  document.getElementById('west').style.cssText='--x:'+hero[0]+'%;--y:'+hero[1]+'%';
+
   function anchor(button,[x,y],glow,title){
    button.classList.remove('flash');
    button.setAttribute('aria-label',title);button.title=title;
@@ -143,6 +143,11 @@ const Scenery=(()=>{
  // Use the arena's single capped render loop. Coordinates stay in each
  // painting's original pixels so eyes, fire, strings and water stay registered.
  const {sin,cos,PI,pow}=Math,tau=2*PI;
+ // Read the scene once per resize or gallery transition, never per frame.
+ const world=document.querySelector('.world');
+ let bounds;
+ function invalidateBounds(){bounds=null}
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(invalidateBounds).observe(world);
  let haze;
  function mist(c,w,h,t,compact){
   if(!haze){
@@ -157,7 +162,7 @@ const Scenery=(()=>{
   }
   for(let j=0;j<7;j++){
    const edge=j%2,phase=(j*.32+t*(.022+.002*j))%1;
-   const x=(edge?1-phase*.4:phase*.4)*w,y=(compact?.459:(.32+.29*(j%3)))*h;
+   const x=(edge?1-phase*.4:phase*.4)*w,y=(.32+.29*(j%3))*h;
    c.globalAlpha=sin(PI*phase)*(compact?.2:.36);
    c.drawImage(haze,x-w*.21,y+h*(.025*cos(t*.5+j)-.057),w*.42,h*(compact?.06:.118))
   }
@@ -292,15 +297,21 @@ const Scenery=(()=>{
  }
  function paint(c,w,h,t,flare,browsing){
   if(!prefs.motion||!theme)return;
-  const compact=!browsing&&w/h<=.8,[[x,y],,[u,v]]=theme;
+  const portrait=w/h<=.8,compact=!browsing&&portrait,[[x,y],,[u,v]]=theme;
+  if(!bounds||bounds.w!==w||bounds.h!==h||bounds.gallery!==browsing){
+   const rect=world.getBoundingClientRect();
+   bounds={w,h,gallery:browsing,top:rect.top,height:rect.height}
+  }
+  const westWidth=compact?.82:1,eastWidth=compact?.27:.33;
+  c.save();c.translate(0,bounds.top);h=bounds.height;
+  c.beginPath();c.rect(0,0,w,h);c.clip();
   const heat=time=>Math.max(0,1-Math.max(0,t-time)/1.65);
-  c.save();
   mist(c,w,h,t,compact);
-  c.save();c.translate(w*(compact?.14:x/100),h*(compact?.458:y/100));
-  c.scale(w*(compact?1.03:1)/1672,h*(compact?.31:1)/941);
+  c.save();c.translate(w*westWidth*x/100,h*y/100);
+  c.scale(w*westWidth/1672,h/941);
   westLife(c,t,heat(westTime),flare);c.restore();
-  c.save();c.translate(w*(compact?.875:.67+.0033*u),h*(compact?.458:v/100));
-  c.scale(w*(compact?.32:.33)/313.5,h*(compact?.32:1)/627);
+  c.save();c.translate(w*(1-eastWidth+eastWidth*u/100),h*v/100);
+  c.scale(w*eastWidth/313.5,h/627);
   eastLife(c,t,heat(eastTime),flare);c.restore();
   c.restore()
  }

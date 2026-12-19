@@ -11,10 +11,15 @@ function node(id){
   append:el=>particles.push(el.className),replaceChildren:noop,animate:()=>({}),hidden:true}
 }
 const nodes=Object.fromEntries(['west','shrine','cache','east-action','scenery','scenic-fx','shade'].map(k=>[k,node(k)]));
-let t=0;
+let t=0,rect={top:0,height:810},resize;
+const world={getBoundingClientRect:()=>rect};
+class ResizeObserver{
+ constructor(callback){resize=callback}
+ observe(el){assert.equal(el,world)}
+}
 const context=new Proxy({createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop});
 const prefs={motion:true},c=vm.runInNewContext(read('scenery.js')+';Scenery',{
- document:{addEventListener:noop,body:node("body"),getElementById:id=>nodes[id],createElement:()=>({...node('sprite'),getContext:()=>context})},prefs,
+ ResizeObserver,document:{querySelector:selector=>selector===".world"?world:null,addEventListener:noop,body:node("body"),getElementById:id=>nodes[id],createElement:()=>({...node('sprite'),getContext:()=>context})},prefs,
  performance:{now:()=>t},innerWidth:400,innerHeight:810,setTimeout:fn=>fn(),
  Fields:{browsing:false},audio:{start:noop,play:name=>sounds.push(name)},
  VFX:{burst:()=>visuals.push('burst'),bolt:()=>visuals.push('bolt')}
@@ -30,6 +35,24 @@ for(const f of P.FIELDS){
   if(f.id!=='network')assert(count>0);
  }
 }
+// The animated eye and wheel must stay registered with the painted table
+// after gallery changes and resizes, even at the same window dimensions.
+c.select('network');
+const shifts=[];
+context.translate=(x,y)=>shifts.push([x,y]);
+function checkScene(w,h,top,height,gallery,west,east){
+ rect={top,height};shifts.length=0;
+ c.paint(context,w,h,t/1000,noop,gallery);
+ for(const [x,y] of [[0,top],[w*west*.183,height*.751],[w*(1-east+east*.72),height*.455]]){
+  assert(shifts.some(([a,b])=>Math.abs(a-x)<.01&&Math.abs(b-y)<.01),'missing landmark origin '+[x,y]);
+ }
+}
+checkScene(390,844,213,351,false,.82,.27);
+checkScene(390,844,89,219,true,1,.33);
+checkScene(390,844,213,351,false,.82,.27);
+resize();
+checkScene(390,844,200,377,false,.82,.27);
+checkScene(844,390,0,390,false,1,.33);
 for(const id of ['shrine','east-action','cache']){
  const titles=labels.filter(([key])=>key===id).map(([,v])=>v);
  assert.equal(new Set(titles).size,id==='cache'?3:7);
