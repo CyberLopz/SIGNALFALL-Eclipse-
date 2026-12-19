@@ -5,7 +5,7 @@ const P=require('../dist/lobby/profile');
 const read=file=>fs.readFileSync('dist/'+file,'utf8');
 const noop=()=>{}, callbacks={},labels=[],sounds=[],particles=[],visuals=[];
 function node(id){
- return {style:{setProperty:noop},classList:{add:noop,remove:noop},setAttribute(k,v){labels.push([id,v])},
+ return {style:{setProperty:noop},classList:{add:noop,remove:noop,contains:()=>false},setAttribute(k,v){labels.push([id,v])},
   getBoundingClientRect:()=>({left:12,top:100,width:100}),firstElementChild:{getBoundingClientRect:()=>({left:12,top:100,width:60,height:40}),getAnimations:()=>[],animate:noop},
   closest:()=>nodes[id],addEventListener(k,v){callbacks[k]=v},querySelector:s=>nodes[s.slice(1)],
   append:el=>particles.push(el.className),replaceChildren:noop,animate:()=>({}),hidden:true}
@@ -52,7 +52,9 @@ checkScene(390,844,89,219,true,1,.33);
 checkScene(390,844,213,351,false,.82,.27);
 resize();
 checkScene(390,844,200,377,false,.82,.27);
-checkScene(844,390,0,390,false,1,.33);
+checkScene(844,390,0,390,false,.82,.30);
+checkScene(844,390,0,390,true,1,.33);
+checkScene(1366,768,0,768,false,.82,.30);
 for(const id of ['shrine','east-action','cache']){
  const titles=labels.filter(([key])=>key===id).map(([,v])=>v);
  assert.equal(new Set(titles).size,id==='cache'?3:7);
@@ -62,7 +64,7 @@ assert(particles.includes('lantern')&&particles.includes('seal-card')&&particles
 for(const id of ['e1','ft','rw'])assert(fs.existsSync('dist/lobby/reliquary-'+id+'.webp'));
 assert.equal(visuals.filter(x=>x==='bolt').length,7);
 for(const name of new Set(sounds))assert(fs.existsSync('dist/audio/'+name+'.mp3'));
-for(const key of ['east','cradle','frames','wings','crowns',...P.FIELDS.map(f=>f.id)])assert.equal(fs.readFileSync('dist/atelier/'+key+'.webp').toString('ascii',8,12),'WEBP');
+for(const key of ['eclipse-table','east','cradle','frames','wings','crowns',...P.FIELDS.map(f=>f.id)])assert.equal(fs.readFileSync('dist/atelier/'+key+'.webp').toString('ascii',8,12),'WEBP');
 const before=particles.length;prefs.motion=false;click('shrine');click('cache');click('east-action');assert.equal(particles.length,before);
 c.paint(context,400,810,t/1000,()=>assert.fail('reduced motion'),false);
 const initial=sounds.length;nodes.shade.hidden=false;click('cache');assert.equal(sounds.length,initial);

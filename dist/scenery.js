@@ -302,7 +302,8 @@ const Scenery=(()=>{
    const rect=world.getBoundingClientRect();
    bounds={w,h,gallery:browsing,top:rect.top,height:rect.height}
   }
-  const westWidth=compact?.82:1,eastWidth=compact?.27:.33;
+  const table=!browsing&&w>=h&&!document.body.classList.contains('drill');
+  const westWidth=(compact||table) ? .82 : 1, eastWidth=compact ? .27 : table ? .30 : .33;
   c.save();c.translate(0,bounds.top);h=bounds.height;
   c.beginPath();c.rect(0,0,w,h);c.clip();
   const heat=time=>Math.max(0,1-Math.max(0,t-time)/1.65);

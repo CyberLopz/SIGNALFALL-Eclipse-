@@ -11,6 +11,7 @@ assert.equal(manifest.href,root+'manifest.webmanifest');
 const app=JSON.parse(fs.readFileSync('dist/manifest.webmanifest'));
 for(const field of ['start_url','scope','id'])assert.equal(new URL(app[field],manifest).href,root);
 assert.equal(app.display,'standalone');
+assert.equal(app.orientation,'landscape');
 for(const icon of [...app.icons,{src:link('apple-touch-icon').href,sizes:'180x180'}]){
  const url=new URL(icon.src,manifest);
  assert(url.href.startsWith(root));

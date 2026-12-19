@@ -1,0 +1,23 @@
+/* The landscape game runs in its own viewport, including when a mobile
+   browser keeps the page in portrait. Rotate the frame, never its contents,
+   so pointer coordinates, hit testing and canvas drawing still agree. */
+body.playing #playfield{
+ position:fixed;border:0;
+ --l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);
+ --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);
+ inset:var(--t) auto auto var(--l);
+ width:calc(100dvw - var(--l) - var(--r));height:calc(100dvh - var(--t) - var(--b))
+}
+@media (orientation:portrait) and (max-width:700px), (orientation:portrait) and (any-pointer:coarse){
+ body.playing #playfield{
+  left:calc(100dvw - var(--r));transform-origin:0 0;transform:rotate(90deg);
+  width:calc(100dvh - var(--t) - var(--b));height:calc(100dvw - var(--l) - var(--r))
+ }
+ body.playing:after{
+  content:"Turn your device sideways";position:fixed;z-index:135;top:50%;left:50%;translate:-50% -50%;
+  background:#0c0a15f5;color:#fff3d5;border:1px solid #d59c52;box-shadow:0 4px 25px #000b;
+  padding:1em 1.45em;border-radius:8px;font:600 15px system-ui;white-space:nowrap;pointer-events:none;
+  animation:orientation-cue 2.4s forwards
+ }
+}
+@keyframes orientation-cue{0%,75%{opacity:1}100%{opacity:0;visibility:hidden}}
