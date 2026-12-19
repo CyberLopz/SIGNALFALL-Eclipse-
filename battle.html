@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SIGNALFALL • Eclipse</title>
+<script>
+// Direct mobile battle links get the same landscape viewport as lobby games.
+if(self===top && matchMedia('(any-pointer:coarse), (max-width:700px), (max-height:500px)').matches){
+ location.replace('landscape.html'+location.search+location.hash)
+}
+</script>
 <meta name="theme-color" content="#090d1e"><link rel="stylesheet" href="arena.css"><link rel="stylesheet" href="resonance.css">
 <link rel="stylesheet" href="fields.css">
 <link rel="stylesheet" href="summons.css"><link rel="stylesheet" href="finisher.css"><link rel="stylesheet" href="pulse.css"><link rel="stylesheet" href="dice.css"><link rel="stylesheet" href="lobby/learn.css"><link rel="stylesheet" href="verdict.css">

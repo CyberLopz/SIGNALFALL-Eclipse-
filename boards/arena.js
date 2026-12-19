@@ -40,7 +40,7 @@ if(bridge){
 }
 if(!['full','quick','off'].includes(prefs.summons))prefs.summons=prefs.movies===false?'off':'full';
 if(matchMedia('(prefers-reduced-motion:reduce)').matches)prefs.motion=false;
-const leave=()=>bridge?bridge.leave(false):location.assign('./');
+const leave=()=>bridge?bridge.leave(false):self.frameElement?.hasAttribute('data-standalone')?parent.location.assign('./'):location.assign('./');
 Fields.select((fieldDemo&&new URLSearchParams(location.search).get('fields'))||bridge?.field);
 const attackVideos=vids.filter(n=>![38,62,63,86,133].includes(n));
 const circuit=['deep','choir','bulwark','requiem'];

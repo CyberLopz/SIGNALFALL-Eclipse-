@@ -1,5 +1,5 @@
 /* The right relief covers the old edge up to the play surface. */
-.world{background-color:#050815}
+.world{background-color:#050815;isolation:isolate}
 #east,#west{position:absolute;pointer-events:none}
 #east{inset:0 0 0 67%;background:#090c19 url(atelier/east.webp) var(--col) var(--row)/400% 200% no-repeat;
  mask-image:linear-gradient(90deg,transparent,#000 3.5%);filter:brightness(.87)}
@@ -35,11 +35,6 @@ body[data-field=singularity] #shrine i{background:radial-gradient(closest-side,t
 @media(aspect-ratio > 4/5){
  /* Use the same scale as the relighting pass, including square tablets. */
  body[data-field]:not(.exploring) .world{background-size:100% 100%}
- /* Keep the top shelf clear. */
- body:not(.drill) header{right:1.25%}
- body:not(.drill) nav{gap:.55em;font-size:min(1.52dvh,1.04vw)}
- body[data-field=hollow]:not(.drill) .ally .pilot{top:47.6%}
- body[data-field=hollow]:not(.drill) :is(.history,#fracture){top:35.5%}
  /* Relight a feathered region of the same painting at the exact original
     pixel coordinates, so reflections follow the relief in the stone and metal. */
  #shrine:is(:hover,:focus-visible,.flash):before{
@@ -50,66 +45,30 @@ body[data-field=singularity] #shrine i{background:radial-gradient(closest-side,t
    mix-blend-mode:screen;opacity:.48
  }
  #shrine.flash:before{opacity:.92}
+ }
+@media(4/5 < aspect-ratio < 1/1){
+ /* Keep the top shelf clear. */
+ body:not(.drill) header{right:1.25%}
+ body:not(.drill) nav{gap:.55em;font-size:min(1.52dvh,1.04vw)}
+ body[data-field=hollow]:not(.drill) .ally .pilot{top:47.6%}
+ body[data-field=hollow]:not(.drill) :is(.history,#fracture){top:35.5%}
  body:not(.drill) .ally .pilot{top:50.5%}
  body:not(.drill) .foe .pilot{top:24%}
  body:not(.drill) .history{top:37.5%}
  body:not(.drill) #fracture{top:37.5%;left:14%;translate:0 -50%}
  body:not(.drill) .turn{top:61%;right:2%;font-size:min(2.4dvh,1.88vw)}
- body:not(.drill) .stack{right:23%;width:calc(9 * var(--u));height:calc(12 * var(--u))}
+ body:not(.drill) .stack{right:18%;width:calc(9 * var(--u));height:calc(12 * var(--u))}
  body:not(.drill) .foe .stack{top:30%}
- body:not(.drill) .ally .stack{top:64%}
- body:not(.drill) .pilot{font-size:calc(1.68 * var(--u));left:1.5%}
-}
-@media(aspect-ratio > 4/5) and (max-aspect-ratio:6/5){
- body:not(.drill) .stack{right:18%}
- body:not(.drill) .pilot{font-size:1.22vw}
+ body:not(.drill) .ally .stack{top:68%}
+ body:not(.drill) #reactor1{left:25.2%;top:11.4%;--diam:9.4vw}
+ body:not(.drill) #reactor0{left:86.5%;top:78.9%;--diam:10.1vw}
+
+ body:not(.drill) .pilot{font-size:1.22vw;left:1.5%}
  body:not(.drill) .history{font-size:1.33vw;left:1.6%}
  body:not(.drill) .brand{font-size:1.89vw}
  body:not(.drill) nav{font-size:1.04vw;gap:.7em}
  body:not(.drill) #hand{left:49%;width:12.1vw;height:16.1vw;bottom:4.7%}
  body:not(.drill) #fracture{left:15%;font-size:1.58vw}
-}
-@media(max-height:600px) and (orientation:landscape){
- body:not(.drill) .stack{right:5%;width:8.8dvh;height:11.6dvh}
- body:not(.drill) .foe .stack{top:30%;right:23%}
- body:not(.drill) .ally .stack{top:76%}
- /* Keep the full Core silhouette clear of the turn button at 4:3. */
- body:not(.drill) .turn{top:60%;right:1.2%;font-size:min(3.1dvh,1.9vw)}
- body:not(.drill) #end{width:min(8.8em,14vw);padding-inline:.8em}
- body:not(.drill) .turn small{max-width:14.5vw;padding-inline:.9em;text-align:center}
- body:not(.drill) #fracture{left:16%;font-size:min(2.1dvh,1.5vw)}
- body:not(.drill) .history{left:1.65%;font-size:min(11px,1.47vw)}
- body:not(.drill) nav{font-size:min(11px,1.02vw);gap:.5em}
- body:not(.drill) nav button{font-size:1.22em}
-}
-/* The inlay follows the two table rails. The pilot controls stay on top
-   and the decorations never participate in targeting or card placement. */
-@media(aspect-ratio > 4/5){
- body:not(.drill) #reactor1{left:26.6%;top:11.4%;--diam:min(14.6dvh,9.4vw)}
- body:not(.drill) #reactor0{left:86.5%;top:78.9%;--diam:min(16.6dvh,10.1vw)}
- body:not(.drill) .reactor:before{
-  background:linear-gradient(90deg,transparent 20%,#000b 30%,#d9be8a 31%,#32231d 33%,#080912 35%,var(--tint) 36%,#0a0710 37% 63%,var(--tint) 64%,#080912 65%,#32231d 67%,#d9be8a 69%,#000b 70%,transparent 80%);
-  inset:-20dvh 7% 40%;
- }
- body:not(.drill) #reactor0:before{inset:99% 7% -30dvh}
- body:not(.drill) #reactor0 .berth{filter:drop-shadow(0 3px 1px #000) drop-shadow(0 4px 8px #0009)}
-}
-@media(4/5 < aspect-ratio <= 6/5){
- body:not(.drill) #reactor1{left:25.2%}
- body:not(.drill) .ally .stack{top:68%}
-}
-@media(max-height:600px) and (orientation:landscape){
- body:not(.drill) #reactor0{left:76.7%;top:63%;--diam:min(8.35vw,15.8dvh)}
- body:not(.drill) #reactor0:before{inset:99% 7% -50dvh}
- body:not(.drill) #reactor1{left:26.6%;top:10.5%;--diam:min(8.2vw,14dvh)}
- body:not(.drill) .foe .stack{width:min(8.8dvh,6vw);height:min(11.6dvh,8vw)}
-}
-@media(max-height:600px) and (1/1 < aspect-ratio <= 6/5){
- body:not(.drill) .foe .stack{right:18%}
-}
-@media(6/5 < aspect-ratio <= 8/5){
- body:not(.drill) #reactor1{left:25.1%;--diam:min(13dvh,8.5vw)}
- body:not(.drill) .brand{font-size:1.89vw}
 }
 @media(max-aspect-ratio:3/5){
  body:not(.drill) #enemyhand{width:min(8.5vw,5dvh);height:min(11.5vw,6.8dvh)}
@@ -208,4 +167,123 @@ body:has(#action button) .landmark,body:has(.held.marked) .landmark,.drill .land
  #field-gallery:not(.mixing) .fg-actions{margin-top:1dvh}
  #field-gallery:not(.mixing) .score-switch{margin-top:.3dvh}
  #field-gallery:not(.mixing) .fg-strip button{height:min(11.3dvh,21vw)}
+}
+/* The painted table runs between the two living landscapes. The circular
+   wells in the painting are centered at (50%,9.3%) and (50%,90%). */
+@media (min-aspect-ratio:1/1){
+ body[data-field]:not(.drill,.exploring) .world{
+  background-position:left center;background-size:82% 100%;background-repeat:no-repeat
+ }
+ body:not(.drill,.exploring) #east{left:70%;filter:brightness(.96)}
+ body[data-field=frozen]{--patina:#90d6fc}
+ body[data-field=drowned]{--patina:#34aa97}
+ body[data-field=singularity]{--patina:#bc6def}
+ body[data-field=network]{--patina:#ae4d56}
+ body[data-field=celestial]{--patina:#ffe89d}
+ body[data-field=hollow]{--patina:#e87d36}
+ body:not(.drill,.exploring) .world:before{
+  content:"";position:absolute;z-index:1;inset:0 23%;pointer-events:none;
+  background:linear-gradient(color-mix(in srgb,var(--patina,var(--tint)) 36%,transparent),color-mix(in srgb,var(--patina,var(--tint)) 12%,transparent)),
+   radial-gradient(ellipse at center,transparent 18%,#05020b36 78%,transparent),
+   url(atelier/eclipse-table.webp) center/100% 100% no-repeat;
+  background-blend-mode:soft-light,normal,normal;
+  box-shadow:0 0 1px 1px #1b0d05,0 0 2vw #010208,0 0 4vw #01020899;
+ }
+ body:not(.drill,.exploring) .world:after{
+  z-index:2;background:linear-gradient(90deg,#0004,transparent 21% 79%,#0004),
+   radial-gradient(ellipse 28% 39% at center,color-mix(in srgb,var(--tint) 17%,transparent),transparent)
+ }
+ body:not(.drill) #shrine{left:calc(var(--x) * .82);--w:18vw;--ax:57%}
+ body:not(.drill) #shrine:is(:hover,:focus-visible,.flash):before{width:82vw;clip-path:inset(0 72% 0 0)}
+ body:not(.drill) #east-action{left:calc(70% + var(--feature-x) * .3);--w:16vw;--ax:45%}
+ body:not(.drill) #cache{left:12%;top:34%;--w:min(15vw,28dvh)}
+ body:not(.drill) #cache:before{
+  content:"";position:absolute;inset:88% -5% -12%;clip-path:polygon(0 0,100% 0,96% 65%,80% 85%,50% 100%,20% 85%,4% 65%);
+  background:linear-gradient(#f3c784,#593925 22%,#140f15 38%,#80654c 55%,#241d20 65%,#110b11)
+ }
+ body:not(.drill) #arena .reactor{left:50%;--diam:min(13.6dvh,8.2vw)}
+ body:not(.drill) #arena #reactor1{top:9.3%}
+ body:not(.drill) #arena #reactor0{top:90%}
+ body:not(.drill) #arena .reactor:before{content:none}
+ body:not(.drill) .reactor .berth{display:none}
+ body:not(.drill) .foe{--t:34.5%;--rail:9%}
+ body:not(.drill) .ally{--t:65.5%;--rail:90.3%}
+ body:not(.drill) .line{gap:min(2.5vw,5.3dvh)}
+ body:not(.drill) .slot{width:min(11vw,18.65dvh);height:min(14.7vw,24dvh)}
+ body:not(.drill) .slot.empty:not(.valid){
+  background:linear-gradient(130deg,#14152344,#03060f44);border:1px solid #211e2180;
+  box-shadow:inset 0 2px 6px #15131f80,0 1px 1px #fff3;color:#efdfb08a
+ }
+ body:not(.drill) .slot.empty:after{border-style:solid;opacity:.33;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 80%,100% 80%,100% 20%,0 20%)}
+ body:not(.drill) .slot .stats{font-size:16cqw}
+ body:not(.drill) .live:not(.marked,.valid,.exhaust){filter:drop-shadow(0 1dvh .45dvh #09070bd1) drop-shadow(0 0 .2dvh #000)}
+ body:not(.drill) .card .trim{box-shadow:inset 0 0 0 1.8cqw #110e13ab,inset 0 0 1.7cqw 2.1cqw #ffdfae61,inset 0 0 13cqw #000a}
+ body:not(.drill) #arena .half .pilot{left:auto;right:56%;top:var(--rail);font-size:min(2.04dvh,1.12vw)}
+ body:not(.drill) .bust{width:6.3em;height:6.9em;background:linear-gradient(130deg,#764835,#ffe6a8 25%,#80502d 40%,#f9dda2 74%,#4a322c)}
+ body:not(.drill) .pilot .meta{
+  display:grid;grid-template-columns:1fr auto;column-gap:.65em;align-items:center;
+  background:linear-gradient(110deg,#04050d,#201d29 55%,#0b0813);
+  border-block:1px solid #d9af6e;padding:.4em 1.05em .5em 2.3em;font-size:1.07em;
+  box-shadow:inset 0 0 0 .21em #0008
+ }
+ body:not(.drill) :is(.hp,.funds){grid-column:1/-1}
+ body:not(.drill) .life{font-size:1.66em}
+ body:not(.drill) .life small{font-size:.65em}
+ body:not(.drill) .pilotname{font-size:1.48em}
+ body:not(.drill) .slot .cardname{scale:1 1.12;transform-origin:bottom}
+ body:not(.drill) .hp{height:.41em}
+ body:not(.drill) .pilot[data-alert]:after{left:30%;top:auto;bottom:97%;font-size:.9em}
+ body:not(.drill) .foe .pilot[data-alert]:after{top:97%;bottom:auto}
+ body:not(.drill) #enemyhand{left:66.5%;width:min(5.1vw,10dvh);height:min(6.8vw,13.5dvh);top:2%;transform:translateX(-50%)}
+ body:not(.drill) #arena #hand{left:76%;width:min(7.65vw,15.6dvh);height:min(10.3vw,18.8dvh);bottom:3.25%}
+ /* Leave the first five cards readable and fan larger hands within the rail. */
+ body:not(.drill) #hand:has(.held:nth-child(6)) .held{translate:calc(var(--x) * -.13) 0}
+ body:not(.drill) #hand:has(.held:nth-child(8)) .held{translate:calc(var(--x) * -.21) 0}
+ body:not(.drill) #arena .stack{
+  top:64.7%;right:24.6%;width:min(5.6vw,10dvh);height:min(7.2vw,12.6dvh);
+  transform:translate(50%,-50%) perspective(500px) rotateX(16deg) rotateZ(5deg);
+  outline:1px solid #eac185;box-shadow:0 0 0 .55dvh #201825,0 0 0 .78dvh #957451
+ }
+ body:not(.drill) #arena .foe .stack{top:31.2%;transform:translate(50%,-50%) perspective(500px) rotateX(16deg) rotateZ(-5deg)}
+ body:not(.drill) .stack b{font-size:min(1.88vw,3.05dvh);border-color:#cc9d62;background:#1b1420}
+ body:not(.drill) .turn{
+  left:75.4%;right:auto;top:50%;transform:translate(-50%,-50%);
+  font-size:min(2vw,3.38dvh);filter:drop-shadow(0 .8dvh .5dvh #04030cbb)
+ }
+ body:not(.drill) .turn small{
+  position:absolute;bottom:96%;white-space:nowrap;letter-spacing:.04em;font: .63em Bar;
+  background:#261e23;border-color:#d49a54;color:#ffe7b6;padding:.1em 1em .22em
+ }
+ body:not(.drill) #end{
+  width:min(12.4vw,21dvh);height:9.6dvh;padding:0;clip-path:none;border-radius:19%/41%;
+  background:linear-gradient(#fffbde,#a46b35 26%,#281810 48%,#835333 79%,#f5cc89) border-box;
+  border:1px solid #36200f;box-shadow:inset 0 0 0 1px #ffdb9e80,0 0 0 .42dvh #201419;
+  isolation:isolate;color:#391f0c;text-shadow:0 1px #fff8;letter-spacing:.035em
+ }
+ body:not(.drill) #end:before{content:'';display:block;position:absolute;inset:9% 4%;width:auto;height:auto;transform:none;
+  border-radius:inherit;z-index:-1;background:linear-gradient(#fff0ae,#fbc04a 43%,#ed961f 56%,#ffce6f);
+  border:1px solid #482006;box-shadow:inset 0 .4dvh .3dvh #fff9,inset 0 -.7dvh .8dvh #bd5d11b0,0 0 1dvh #ffc4528c}
+ body:not(.drill) #end:after{display:none}
+ body:not(.drill) #end:disabled{filter:saturate(.18) brightness(.8)}
+ body:not(.drill) #end:active{scale:.96}
+ body:not(.drill) #arena :is(.history,#fracture){
+  width:min(12vw,20dvh);left:23.6%;top:50%;translate:-50% -50%;transform:none;
+  padding:.58em .2em;font:min(1.65vw,2.76dvh) Bar;letter-spacing:.05em;text-transform:uppercase;
+ }
+ body:not(.drill):has(#fracture:not([hidden])) #arena .history{top:44.8%}
+ body:not(.drill) #arena #fracture{top:55.2%;border-radius:7px}
+ body:not(.drill) #action{top:50%}
+ body:not(.drill) header{top:2%;left:2%;right:1.5%}
+ body:not(.drill) .brand{font-size:min(2.04vw,3.6dvh)}
+ body:not(.drill) #tools{font-size:min(1.4vw,2.78dvh);gap:.47em}
+ body:not(.drill) #tools button{font-size:1.18em;width:2.55em;height:2.55em}
+ body:not(.drill) #foot{left:1.2%;right:auto;bottom:2%;gap:.65vw}
+ body:not(.drill) #foot button{font:min(1.52vw,2.7dvh) Bar;letter-spacing:.035em;text-transform:uppercase;padding:.65em .35em;width:8.5vw;white-space:nowrap}
+ body:not(.drill) #arena #foot button svg{display:none}
+ body:not(.drill) #arena :is(#foot button,.history,#tools button){
+  border:1px solid #daae70;background:linear-gradient(#44383a,#201a22 53%,#0b0b14 55%,#211c28);
+  box-shadow:inset 0 0 0 1px #0c0814,inset 0 2px 2px #fff7,0 3px 6px #0009;color:#ffebca;
+ }
+ body:not(.drill) #arena :is(#foot button,.history,#tools button) svg{color:#f7d7a1}
+ body:not(.drill) #arena :is(#foot button,.history,#tools button):hover{filter:brightness(1.25)}
 }
