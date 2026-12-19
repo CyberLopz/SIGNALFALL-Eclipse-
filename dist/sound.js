@@ -67,10 +67,28 @@ const audio=(()=>{
   try{Verdict.chord(ctx,fx,winner)}catch{}
  }
  function resumeBattle(){generation++;adaptive?.silence();ended=false;volumes()}
+ // Inharmonic bronze modes, with a slightly detuned pair for the slow
+ // beating of the rim. First contact is 127 ms into the bell's swing.
+ function shrineBell(pan){
+  if(!ctx||!prefs.sound||!prefs.fx)return;
+  const out=ctx.createStereoPanner();out.pan.value=pan;out.connect(fx);
+  const start=ctx.currentTime+.127;
+  const modes=[[196,.135,4.6],[197.3,.068,3.8],[391,.065,3.4],[466,.047,2.8],
+   [587,.038,2.3],[797,.045,1.83],[1047,.026,1.33],[1394,.018,.67],[2258,.012,.21],[3288,.013,.084]];
+  for(const [hz,level,duration] of modes){
+   const osc=ctx.createOscillator(),envelope=ctx.createGain();
+   osc.frequency.value=hz;
+   const gain=envelope.gain;
+   gain.setValueAtTime(0,start);gain.linearRampToValueAtTime(level,start+.005);
+   gain.exponentialRampToValueAtTime(.0001,start+duration);
+   osc.connect(envelope).connect(out);
+   osc.start(start);osc.stop(start+duration+.01)
+  }
+ }
  // A pitched intake, individual crystal partials and a low transient share
  // the animation clock. Everything passes through the existing effects bus.
  function collapse(style,hit){
   if(ctx&&prefs.sound)return coreSound(ctx,fx,duck,style,hit)
  }
- return {scene,spectrum:bytes=>analyser?.getByteFrequencyData(bytes),playing:()=>ctx?.state==="running",play,prepare,releaseVoice,volumes,start,danger,result,resumeBattle,collapse}
+ return {shrineBell,scene,spectrum:bytes=>analyser?.getByteFrequencyData(bytes),playing:()=>ctx?.state==="running",play,prepare,releaseVoice,volumes,start,danger,result,resumeBattle,collapse}
 })();

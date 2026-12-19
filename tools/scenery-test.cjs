@@ -18,13 +18,13 @@ class ResizeObserver{
  observe(el){assert.equal(el,world)}
 }
 const context=new Proxy({createLinearGradient:()=>({addColorStop:noop}),createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop});
-const prefs={motion:true},c=vm.runInNewContext(read('guardians.js')+'\n'+read('scenery.js')+';Scenery',{
+const prefs={motion:true},c=vm.runInNewContext(read('citadel.js')+'\n'+read('guardians.js')+'\n'+read('scenery.js')+';Scenery',{
  Image:class{naturalWidth=1672},Path2D:class{},ResizeObserver,document:{querySelector:selector=>selector===".world"?world:null,addEventListener:noop,body:node("body"),getElementById:id=>nodes[id],createElement:()=>({...node('sprite'),getContext:()=>context})},prefs,
  performance:{now:()=>t},innerWidth:400,innerHeight:810,setTimeout:fn=>fn(),
- Fields:{browsing:false},audio:{start:noop,play:name=>sounds.push(name)},
+ Fields:{browsing:false},audio:{shrineBell:()=>visuals.push("bell"),start:noop,play:name=>sounds.push(name)},
  VFX:{burst:()=>visuals.push('burst'),bolt:()=>visuals.push('bolt')}
 });
-function click(id){t+=500;callbacks.click({target:nodes[id],stopPropagation:noop})}
+function click(id){t+=500;callbacks.click({type:'click',detail:0,target:nodes[id],stopPropagation:noop})}
 for(const f of P.FIELDS){
  c.select(f.id);const before=particles.length;
  click('shrine');click('shrine');click('shrine');click('cache');click('east-action');
@@ -62,9 +62,10 @@ for(const id of ['shrine','east-action','cache']){
 }
 assert(particles.includes('lantern')&&particles.includes('seal-card')&&particles.includes('note'));
 for(const id of ['e1','ft','rw'])assert(fs.existsSync('dist/lobby/reliquary-'+id+'.webp'));
-assert.equal(visuals.filter(x=>x==='bolt').length,7);
+assert.equal(visuals.filter(x=>x==='bolt').length,6);
+assert.equal(visuals.filter(x=>x==='bell').length,3);
 for(const name of new Set(sounds))assert(fs.existsSync('dist/audio/'+name+'.mp3'));
-for(const key of ['caldera','eclipse-table','east','cradle','frames','wings','crowns',...P.FIELDS.map(f=>f.id)])assert.equal(fs.readFileSync('dist/atelier/'+key+'.webp').toString('ascii',8,12),'WEBP');
+for(const key of ['shrine','caldera','eclipse-table','east','cradle','frames','wings','crowns',...P.FIELDS.map(f=>f.id)])assert.equal(fs.readFileSync('dist/atelier/'+key+'.webp').toString('ascii',8,12),'WEBP');
 const before=particles.length;prefs.motion=false;click('shrine');click('cache');click('east-action');assert.equal(particles.length,before);
 c.paint(context,400,810,t/1000,()=>assert.fail('reduced motion'),false);
 const initial=sounds.length;nodes.shade.hidden=false;click('cache');assert.equal(sounds.length,initial);
