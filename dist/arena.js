@@ -417,6 +417,7 @@ async function execute(a,preferred,packet){
    const strong=leg||a.overclock||B.over, power=strong?1.43:1, duration=closeup?610:strong?465:330;
    const p=center(victim)||[innerWidth/2,innerHeight*.46],v=impacts.length>1&&a.targetUid==null&&!impacts.some(imp=>imp.side!==i&&imp.uid==null)?[innerWidth/2,innerHeight*(i?.63:.29)]:p;
    const color=a.overclock?'#ffc14b':({FIREWALL:'#24daff',GLITCH:'#fd387f',DEEP:'#3b7cff',CHOIR:'#ffb947',REWRITTEN:'#b675ff'}[d.f]||col);
+   Guardians.notice(source,.25);
    audio.play('slice',pan(source),strong?.82:1.11,.94);
    if(move&&src){
     const [dx,dy]=[v[0]-source[0],v[1]-source[1]];
@@ -434,6 +435,7 @@ async function execute(a,preferred,packet){
     await wait(duration)
    }
    const impactSound=strong?'nova':({FIREWALL:'rift',GLITCH:'vortex',DEEP:'nova',CHOIR:'pierce',REWRITTEN:'vortex'}[d.f]||'rift');
+   Guardians.notice(v,strong?1.35:.95);
    if(!closeup)pulse.impact();
    audio.play(impactSound,pan(v),a.overclock?.88:1);
    if(strong)audio.play('strike',pan(v),.82,.55);
@@ -454,6 +456,7 @@ async function execute(a,preferred,packet){
   }else if(isPlay){
    let field=d.t==='C';let t=field?$('#row'+i+' [data-slot="'+getUnit(deploy?.uid)?.seat+'"]'):a.targetUid?victim:$('#reactor'+(impacts.find(imp=>imp.uid==null)?.side??i)),pt=center(t)||[innerWidth/2,innerHeight*.46];
    const origin=center(i?$('#enemyhand'):$('[data-idx="'+a.handIndex+'"]'))||pt;
+   Guardians.notice(origin,.18);
    const entrance=d.r==='L'&&await Summons.play(n,i,origin,t,prefs.summons);
    if(move&&!entrance){
     if(field)VFX.cast(pt,col);
@@ -462,6 +465,7 @@ async function execute(a,preferred,packet){
     splash.animate([key(origin,.72,i?95:8),key([innerWidth/2,innerHeight*.46],1.24,0),key(pt,field?1:.25,0)],{duration:i?660:355,easing:'ease-in-out',fill:'forwards'});
     audio.play('draw',pan(origin));await wait(i?650:350);splash.remove()
    }
+   Guardians.notice(pt,field ? .66 : .48);
    if(!field)say(s.name+'  ·  '+d.name,1020);
    audio.play(field?'deploy':'magic',pan(pt),d.r==='L'?.74:1);VFX.burst(entrance&&t?center(t):pt,entrance?Summons.byId[n].light:col,entrance?1.9:field?1.2:.85)
   }else if(a.type==='end'){
@@ -471,6 +475,7 @@ async function execute(a,preferred,packet){
     const from=$('#u'+counter.uid),to=counter.targetUid?$('#u'+counter.targetUid):$('#reactor0');
     const begin=center(from),end=center(to);
     if(begin&&end&&move){
+     Guardians.notice(end,.8);
      from.animate([{transform:'translateY(0)'},{transform:'translateY(-10%)'},{transform:'translateY(36%)'},{transform:'translateY(0)'}],{duration:440});
      await wait(175);VFX.bolt(begin,end,paint(1))
     }
