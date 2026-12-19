@@ -16,6 +16,9 @@ body:has(#pack-cine[open]){overflow:hidden}
 .v-tools button{width:clamp(40px,5vh,62px);aspect-ratio:1;background:#071328ab;display:grid;place-items:center;border-radius:6px;border:1px solid #93c2ed55}
 .v-tools svg{width:54%;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .v-tools button:hover,.v-prev:hover{color:var(--tone);border-color:var(--tone)}
+.v-tools .v-skip{display:flex;align-items:center;justify-content:center;gap:.25em;width:auto;aspect-ratio:auto;height:clamp(36px,5dvh,62px);padding:0 .85em;font:clamp(17px,2.5dvh,28px)/1 Bar;letter-spacing:.05em;text-transform:uppercase;color:var(--tone);border-color:var(--tone);background:linear-gradient(155deg,#193353,#070e20)}
+.v-skip svg{width:1em;height:1em}
+.v-skip:active{filter:brightness(1.4)}
 .v-title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;gap:1vh;text-align:center;justify-items:center}
 .v-title b{font:clamp(18px,2.8dvh,42px)/1 Bar;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;text-shadow:0 4px 8px #000}
 .v-count{display:flex;align-items:center;gap:6px;color:#b9c7df;text-transform:uppercase;letter-spacing:.2em;font:clamp(12px,1.46dvh,20px) Space}
@@ -113,4 +116,21 @@ body:has(#pack-cine[open]){overflow:hidden}
  .v-grid button .sfcard,#pack-reveal button .sfcard{width:min(100%,140px);margin:auto}
  .v-recap{overscroll-behavior:contain;padding-bottom:28px;touch-action:pan-y}
  .vault .v-main{font-size:17px;letter-spacing:.035em}
+}
+/* Keep all six faces together on short landscape screens. */
+@media(orientation:landscape) and (max-height:555px){
+ .v-recap{padding:1dvh 3vw;inset:13% 0 24%}
+ .v-recap h2{margin-bottom:1.5dvh;font-size:clamp(17px,5dvh,25px)}
+ .v-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:1vw;width:min(93vw,174dvh)}
+ .v-grid button .sfcard{width:min(100%,19dvh);margin:auto}
+ .v-grid button .v-meta:empty{display:none}
+ .v-grid .v-caption{gap:1px;padding:3px 0}
+ .v-grid .v-caption b{font-size:14px}
+ .v-grid .v-caption small,.v-grid .v-caption strong{font-size:10px}
+ .v-grid button span.v-meta{margin-top:0}
+}
+@media(orientation:portrait) and (max-width:400px){
+ .v-tools .v-skip{padding:0 .5em}
+ .v-tools .v-skip svg{display:none}
+ .v-title b{font-size:4.6vw}
 }
