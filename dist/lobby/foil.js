@@ -199,9 +199,11 @@ const EclipsePack = (()=>{
   const get=sel=>dlg.querySelector(sel),stage=get('.vault'),pack=get('.v-pack'),canvas=get('.v-pack canvas'),
    copy=get('.v-copy'),main=get('.v-main'),turn=get('.v-turn'),stack=get('.v-stack'),count=get('.v-count'),recap=get('.v-recap'),grid=get('.v-grid'),
    seam=get('.v-seam'),legend=get('.v-legend'),back=get('.v-prev'),again=get('.r-again'),exit=get('.v-exit'),sound=get('.v-sound');
+  const skip=get('.v-skip');
   const calm=SFUI.prefs.motion||matchMedia('(prefers-reduced-motion:reduce)').matches;
   const abort=new AbortController(),on=(el,type,fn)=>el.addEventListener(type,fn,{signal:abort.signal});
   const audio=mixer(),seen=new Set();
+  let sequence=0,skipRequested=false,legendSound;
   let phase='box',chosen,drag=null,dir=1,p=0,flight=0,tilt=0,active=true,last=0,anim,fx,mesh,
       burst=-Infinity,shine=-Infinity,charge=null,idx=-1,results,ordered,fromRecap=false,crinkle,crank=0;
   const wait=ms=>new Promise(done=>setTimeout(done,calm?0:ms));
@@ -215,6 +217,7 @@ const EclipsePack = (()=>{
    count.textContent='6 cards';count.removeAttribute('aria-label');
    stage.dataset.case=id||'e1';
    exit.hidden=false;pack.hidden=seam.hidden=main.hidden=true;
+   skip.hidden=true;skip.disabled=false;
    get('.r-heading small').textContent=get('.v-title b').textContent;
    get('.relic').hidden=false;
    turn.hidden=recap.hidden=legend.hidden=again.hidden=back.hidden=canvas.hidden=true;
@@ -278,9 +281,9 @@ const EclipsePack = (()=>{
   function tween(ms,step){
    if(calm){step(1);return Promise.resolve()}
    return new Promise(done=>{
-    const start=performance.now();
+    const start=performance.now(),run=sequence;
     function frame(t){
-     if(!active)return done();
+     if(!active||run!==sequence)return done();
      const f=clamp((t-start)/ms);step(f);if(f<1)requestAnimationFrame(frame);else done()
     }
     requestAnimationFrame(frame)
@@ -289,15 +292,18 @@ const EclipsePack = (()=>{
   async function tear(){
    if(phase!=='sealed')return;
    phase='opening';stage.classList.remove('sealed');drag=null;audio.resume();crinkle?.stop();
-   pack.disabled=main.disabled=true;exit.hidden=seam.hidden=true;
+   pack.disabled=main.disabled=exit.disabled=seam.hidden=true;
    pack.style.transform='';copy.textContent='';main.textContent='Opening…';
    const start=p,remaining=1-start;
    // Lock input before the only inventory transaction for this opening.
    const draw=claim(chosen.random);
+   skip.hidden=false;
    if(!p){audio.play('grip',1,dir*-.3);await wait(140)}
-   audio.play('rip',1+start*.85,dir*.18);
-   if(!calm)haptic(16);
-   await tween(530/(1+start*.85),f=>p=start+remaining*(.15*f+.85*f**1.4));
+   if(!skipRequested){
+    audio.play('rip',1+start*.85,dir*.18);
+    if(!calm)haptic(16);
+    await tween(530/(1+start*.85),f=>p=start+remaining*(.15*f+.85*f**1.4))
+   }
    results=await draw;
    if(!results?.length){phase='failed';close();return}
    ordered=results.slice().sort((a,b)=>rank(a)-rank(b));
@@ -306,6 +312,8 @@ const EclipsePack = (()=>{
     pic.src=pull.v==='fa'&&SF_ART[d.art+'-fa']||SF_ART[d.art]
    }
    checkUnlocks(true);gallery(ordered);
+   if(skipRequested)return summary();
+   const run=sequence;
    burst=performance.now();audio.play('release');if(!calm)haptic([24,35,17]);
    pile(ordered.length);
    await tween(690,v=>{
@@ -315,21 +323,24 @@ const EclipsePack = (()=>{
     pack.style.transform='translateY('+(v**2*102)+'%) rotate('+dir*v*9+'deg)';
     pack.style.opacity=String(1-clamp((v-.47)*2))
    });
+   if(run!==sequence)return;
    pack.hidden=true;pack.style.opacity='';stack.style.transform='';
-   exit.hidden=false;exit.setAttribute('aria-label','View pack summary');
-   await wait(155);await reveal(0)
+   await wait(155);if(run===sequence)await reveal(0)
   }
   function progress(n){
    count.innerHTML=ordered.map((_,j)=>'<i class="'+(j===n?'current':j<n?'lit':'')+'"></i>').join('');
    count.setAttribute('aria-label','Card '+(n+1)+' of '+ordered.length)
   }
   async function reveal(next){
+   const run=sequence;
    phase='turning';again.hidden=true;main.disabled=true;back.hidden=true;exit.disabled=true;
+   exit.setAttribute('aria-label','View pack summary');
    main.textContent='Revealing…';copy.textContent='';legend.hidden=true;audio.duck(false);
    stage.classList.remove('gold');charge=null;
    if(idx>=0&&!turn.hidden&&!calm){
     const sign=next>idx?-1:1;
     await turn.animate([{transform:'none'},{transform:'translate3d('+sign*135+'%,-8%,100px) rotateZ('+sign*18+'deg) rotateY('+sign*36+'deg)',opacity:0}],{duration:280,easing:'cubic-bezier(.44,0,.86,.52)'}).finished.catch(()=>{})
+     if(run!==sequence)return;
    }
    idx=next;
    const pull=ordered[idx],def=cardOf(pull),special=isLegend(pull),debut=special&&!seen.has(idx);
@@ -338,12 +349,14 @@ const EclipsePack = (()=>{
    turn.querySelectorAll('img').forEach(el=>el.loading='eager');
    turn.hidden=false;turn.style.cssText='transform:rotateY(-180deg)';
    if(debut){
-    seen.add(idx);charge=performance.now();audio.duck(true);audio.play('legend');
+    seen.add(idx);charge=performance.now();audio.duck(true);legendSound=audio.play('legend');
     if(!calm)await tween(485,f=>{turn.style.transform='rotateY(-180deg) translateZ('+(-135*f)+'px) rotateZ('+Math.sin(f*42)*f*2+'deg)'})
+    if(run!==sequence)return;
    }
    if(!calm)await tween(235,f=>{
     turn.style.transform='translateZ('+((debut?-135:0)*(1-f)+110*f)+'px) rotateY('+(-180+90*f*f)+'deg) rotateZ('+(-7*f)+'deg)'
    });
+   if(run!==sequence)return;
    progress(next);
    // Swap labels at the same midpoint as the face, even during the longer Legendary animation.
    const tags=[rarity(pull),variant(pull),pull.shards?'Duplicate · +'+pull.shards+' shards':''].filter(Boolean);
@@ -358,13 +371,20 @@ const EclipsePack = (()=>{
    await tween(debut?533:325,f=>{
     turn.style.transform='translateZ('+(110*(1-f)+(debut?95:24)*Math.sin(f*PI*1.4))+'px) rotateY('+(-90*(1-f)**3+7*Math.sin(f*PI))+'deg) rotateZ('+(-7*(1-f)**2)+'deg)'
    });
+   if(run!==sequence)return;
    turn.style.transform='';
    phase='card';main.disabled=exit.disabled=false;back.hidden=idx===0||fromRecap;
    if(!dlg.contains(document.activeElement)||document.activeElement===dlg)main.focus({preventScroll:true})
   }
   function summary(){
+   // Retire pending flips before another card can be inspected from the grid.
+   sequence++;skip.hidden=pack.hidden=true;exit.hidden=exit.disabled=false;
+   turn.getAnimations().forEach(animation=>animation.cancel());
+   stack.style.transform='';turn.style.cssText='';charge=null;burst=-Infinity;
+   legendSound?.then(source=>source?.stop());legendSound=null;
    phase='summary';audio.duck(false);turn.hidden=legend.hidden=back.hidden=true;turn.innerHTML=stack.innerHTML='';
    stage.classList.remove('gold');recap.hidden=false;exit.setAttribute('aria-label','Return to packs');
+   if(!fromRecap)recap.scrollTop=0;
    count.removeAttribute('aria-label');count.textContent=chosen.name+' seal · '+ordered.length+' cards';
    get('.v-recap h2').textContent=results.god?'God pack':'Pack opened';
    grid.innerHTML=ordered.map((p,j)=>'<button class="'+(isLegend(p)?'v-hit':'')+'" aria-label="View '+esc(cardOf(p).name)+'" data-card="'+j+'">'+cardFace(cardOf(p),{variant:p.v,still:true})+caption(p)+'<span class="v-meta">'+(p.shards?'+'+p.shards+' shards':variant(p))+'</span></button>').join('');
@@ -386,6 +406,12 @@ const EclipsePack = (()=>{
    if(phase==='card')summary();else if(['box','choosing','sealed','summary'].includes(phase))close()
   }
   setup();
+  on(skip,'click',()=>{
+   if(skip.hidden||skipRequested)return;
+   // A slow save must finish before we display its actual pulls.
+   if(!ordered){skipRequested=true;skip.disabled=true;sequence++;return}
+   summary()
+  });
   on(sound,'click',()=>{audio.resume();audio.toggle();speaker()});
   on(main,'click',advance);on(turn,'click',advance);on(exit,'click',escape);
   on(again,'click',()=>{
