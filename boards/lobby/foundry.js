@@ -54,6 +54,7 @@ const Foundry=(()=>{
   const hp=Number(find('#fdHp').value);
   view.paint(clock,Cores.damage(hp),yaw)
  }
+ let portraits=[],paintedAt=0,parity=0;
  function tick(now){
   if(!hall.open)return;
   frame=requestAnimationFrame(tick);
@@ -66,8 +67,18 @@ const Foundry=(()=>{
    c.save();c.translate(w/2,w/2);const k=w/253*CoreBreak.phase(t).camera;c.scale(k,k);
    CoreBreak.paint(c,breaking.lens,t,195);c.restore();previous=now;return
   }
-  if(!still()&&now-previous>32){
+  if(still())return;
+  if(now-previous>32){
    clock+=Math.min(70,now-previous);previous=now;paint()
+  }
+  // Interleave the two halves of the picker to avoid twelve simultaneous
+  // canvas uploads on phones. The selected core keeps its own frame rate.
+  if(portraits.length&&now-paintedAt>15){
+   const phase=(clock+now-previous)*.001;
+   for(let i=parity;i<portraits.length;i+=2){
+    const [g,id,scale]=portraits[i];Cores.particleIcon(g,id,phase,scale)
+   }
+   paintedAt=now;parity=1-parity
   }
  }
  function shatter(){
@@ -114,6 +125,7 @@ const Foundry=(()=>{
  }
  function options(){
   const box=find('.fdOptions');
+  portraits=[];hall.classList.toggle('fdParticles',tab===3);
   box.innerHTML=sets.map(c=>{
    const name=c.names[tab],open=ready(c);
    return '<button data-part="'+c.id+'" aria-label="'+name+(open?'':', locked. '+c.unlock.rule)+'" title="'+(open?name:c.unlock.rule)+'">'+
@@ -126,6 +138,11 @@ const Foundry=(()=>{
    // and harmonic ratios as the actual battle finisher.
    const tone=CoreBreak.styles[id],p=Cores.design(id).p;
    if(tab===2){Cores.preview(c,example);return}
+   if(tab===3){
+    const scale=innerHeight<560?.5:.8;
+    c.width=300*scale;c.height=500*scale;
+    const g=c.getContext('2d');portraits.push([g,id,scale]);Cores.particleIcon(g,id,clock*.001,scale);return
+   }
    c.width=220;c.height=168;
    const g=c.getContext('2d');g.translate(110,84);
    const swatch=tab===1?p:Cores.design(kit).p;
@@ -137,7 +154,6 @@ const Foundry=(()=>{
     const fill=g.createRadialGradient(-19,-25,3,0,0,54);[p[5],p[4],p[3],p[2],p[1],p[3]].forEach((v,i)=>fill.addColorStop(i/5,v));
     g.beginPath();g.arc(0,0,54,0,Math.PI*2);g.fillStyle=fill;g.fill();g.stroke()
    }
-   if(tab===3)Cores.particleIcon(g,id,swatch);
    if(tab===4){
     g.scale(1.14,1.14);g.shadowBlur=7;g.shadowColor=swatch[3];
     for(let i=0;i<3;i++)CoreBreak.signature(g,id,swatch,1,48+i*.9,1);
@@ -226,7 +242,7 @@ const Foundry=(()=>{
  }
  hall.onclose=()=>{
   cancelAnimationFrame(frame);silence();applyMusicVol();ctx?.close().catch(()=>{});ctx=null;
-  breaking=null;view=null;hall.classList.remove('shattering');hall.replaceChildren()
+  portraits=[];breaking=null;view=null;hall.classList.remove('shattering');hall.replaceChildren()
  };
  document.addEventListener('visibilitychange',()=>{
   if(hall.open&&document.hidden){cancel();paint()}
@@ -234,4 +250,7 @@ const Foundry=(()=>{
  return {open}
 })();
 $('#m-foundry').onclick=()=>Foundry.open();
-if(new URLSearchParams(location.search).has('foundry'))Foundry.open();
+if(new URLSearchParams(location.search).has('foundry')){
+ Foundry.open();
+ if(new URLSearchParams(location.search).get('foundry')==='particles')document.querySelector('#foundry [data-slot="3"]').click()
+}

@@ -37,7 +37,7 @@ body[data-field=singularity] #shrine i{background:radial-gradient(closest-side,t
  body[data-field]:not(.exploring) .world{background-size:100% 100%}
  /* Relight a feathered region of the same painting at the exact original
     pixel coordinates, so reflections follow the relief in the stone and metal. */
- body:where(:not([data-field=hollow],[data-field=network],[data-field=drowned],[data-field=citadel])) #shrine:is(:hover,:focus-visible,.flash):before{
+ body:where(:not([data-field=hollow],[data-field=network],[data-field=drowned],[data-field=frozen],[data-field=singularity],[data-field=citadel])) #shrine:is(:hover,:focus-visible,.flash):before{
    content:"";position:absolute;pointer-events:none;left:var(--ax);top:50%;
    width:100vw;height:100dvh;translate:calc(-1 * var(--x)) calc(-1 * var(--y));
    background:var(--landscape) center/100% 100%;
@@ -294,7 +294,7 @@ body:has(#action button) .landmark,body:has(.held.marked) .landmark,.drill .land
 }
 
 /* Avoid projecting the painted face over the moving eyes and bill. */
-body:is([data-field=hollow],[data-field=network],[data-field=drowned],[data-field=citadel]) #shrine i{background:none}
+body:is([data-field=hollow],[data-field=network],[data-field=drowned],[data-field=frozen],[data-field=singularity],[data-field=citadel]) #shrine i{background:none}
 /* Include the high lanterns and the lower tassels in the touch area. */
 body[data-field=citadel] #shrine{top:64.5%;--h:28%;border-radius:34%}
 body[data-field=citadel] #east-action{--h:37%;border-radius:14%;touch-action:none}
@@ -302,4 +302,11 @@ body[data-field=citadel] #east-action i{background:none}
 body[data-field=citadel].calm #east-action:is(:active,.flash,:focus-visible) i{
  left:var(--lit-x,50%);top:var(--lit-y,50%);opacity:1;
  background:radial-gradient(closest-side,#fff6ce,#ffbb4d99 43%,transparent)
+}
+body[data-field=drowned] #east-action{--h:30%;top:42%;touch-action:manipulation}
+body[data-field=drowned]:not(.calm) #east-action i{background:none}
+@media(min-aspect-ratio:1/1){
+ /* Free the hanging flags and the narrow waterfall below the moon. */
+ body:is([data-field=frozen],[data-field=celestial]):not(.drill) #cache{left:15%;top:24%;--w:min(12vw,22dvh)}
+ body[data-field=citadel]:not(.drill) #cache{left:6.8%;top:37%;--w:min(12vw,22dvh)}
 }

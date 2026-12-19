@@ -8,7 +8,7 @@ const Guardians=(()=>{
  const clock=()=>performance.now()/1000;
  let field,attention,last,stimulus=-Infinity,impact=0,bird;
  function select(id){
-  field=['network','hollow','drowned'].includes(id)?id:null;
+  field=['network','hollow','drowned','frozen'].includes(id)?id:null;
   attention=null;last=null;stimulus=-Infinity;impact=0
  }
  function notice(point,strength=0,hold=1.9){
@@ -258,10 +258,61 @@ const Guardians=(()=>{
   }
   c.restore()
  }
+ // Rig the dragon around the neck and mandible in Frozen Protocol's
+ // original coordinates. A soft margin of mist travels with the outline.
+ let frost;
+ function makeFrost(art){
+  function cut(path,w,h,x,y,blur){
+   const tile=document.createElement('canvas');tile.width=w;tile.height=h;
+   const g=tile.getContext('2d');g.translate(-x,-y);
+   g.drawImage(art,0,0);g.globalCompositeOperation='destination-in';
+   g.filter='blur('+blur+'px)';g.fill(new Path2D(path));
+   return c=>c.drawImage(tile,x,y)
+  }
+  return {
+   head:cut('M-20 436L103 475L106 360L237 437L365 557L405 602L405 707L373 830L313 856L191 789L119 756L-20 717Z',427,534,0,340,11),
+   jaw:cut('M220 690L268 681L294 687L309 709L337 735L360 728L356 790L329 838L285 783L212 760L163 718Z',212,172,155,673,3)
+  }
+ }
+ function dragon(c,t,p,power,flare){
+  if(!frost){
+   const art=new Image();art.src='atelier/frozen.webp';frost={art}
+  }
+  if(!frost.art.naturalWidth)return;
+  const parts=frost.parts||(frost.parts=makeFrost(frost.art));
+  const exhale=Math.max(0,-sin(p.beat))**2,roar=power+.28*p.startle;
+  const pitch=.116*p.nod-.029*p.turn-.04*roar+.022*cos(p.beat);
+  const lift=p.breath*9+roar*7;
+  c.save();c.globalCompositeOperation='source-over';c.translate(-.186*1672,-.74*941);
+  // Flex towards the cursor from the base. The neck is fixed at the left edge.
+  c.translate(0,-lift);c.transform(1+.027*p.turn,pitch,0,1,0,-150*pitch);
+  parts.head(c);
+  c.save();pivot(c,234,689,-.105+.096*exhale+.15*roar+.018*sin(t*2.1));
+  parts.jaw(c);c.restore();
+  c.save();c.translate(282,611);c.rotate(.31);
+  c.beginPath();c.moveTo(-21,-2);c.quadraticCurveTo(0,-14,19,0);c.quadraticCurveTo(-1,18,-21,-2);
+  c.fillStyle='#14304e';c.fill();c.clip();
+  c.scale(1,Math.max(.02,1-p.blink));
+  c.fillStyle='#09bffc';c.beginPath();c.ellipse(0,1,22,11,0,0,tau);c.fill();
+  const x=p.x*9+3,y=p.y*4;
+  flare(c,x,y,15,'#ffffff');c.fillStyle='#0d4269';
+  c.beginPath();c.ellipse(x,y,2.6,8,-.36,0,tau);c.fill();
+  flare(c,x-2,y-3,3.7,'#ffffff');c.restore();
+  c.globalCompositeOperation='lighter';c.globalAlpha=1-p.blink;
+  flare(c,282,611,28+4*p.breath,'#50e6ff8c');
+  c.globalAlpha=.32+.42*exhale+.25*power;flare(c,323,693,55,'#82eeffe8');
+  for(let j=0;j<23;j++){
+   const u=(t*1.29+.618*j)%1,dist=u*(126+103*power);
+   c.globalAlpha=(.14+.59*exhale+.24*power)*sin(PI*u);
+   flare(c,332+dist,695+u*(19+sin(j*43+t)*32)-u*u*32,9+38*u,'#82dfff45')
+  }
+  c.restore()
+ }
  function paint(c,t,cx,cy,power,flare){
   if(!field)return;
   const p=pose(t,cx,cy);
-  if(field==='hollow')phoenix(c,t,p,power,flare);
+  if(field==='frozen')dragon(c,t,p,power,flare);
+  else if(field==='hollow')phoenix(c,t,p,power,flare);
   else eye(c,t,p,field==='drowned',power)
  }
  return {select,notice,paint}
