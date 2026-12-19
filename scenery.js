@@ -5,7 +5,7 @@ const Scenery=(()=>{
  // West landmarks use board coordinates. East landmarks use local coordinates
  // within a 4 x 2 relief atlas, shared by the gallery and the battle.
  const themes={
-  citadel:[[17,71],0,[70,43],'Ring the shrine bells','petal','#ff86df','heal',1.19,'Release the sky lanterns','ft','magic'],
+  citadel:[[17,71],0,[70,43],'Ring the temple bell','petal','#ff86df','heal',1.19,'Brighten the sky lanterns','ft','magic'],
   network:[[18.3,75.1],1,[72,45.5],'Trigger the sentinel scan','scan','#ff3f42','rift',.84,'Overdrive the flywheel','ft','charge'],
   frozen:[[18.6,74],2,[66,45],'Wake the frost dragon','shard','#9eeaff','shatter',.8,'Split the ice spires','rw','shatter'],
   celestial:[[14.8,69.1],3,[69,43],'Spin the solar orrery','sun','#ffcb5d','charge',1.15,'Play the sky harp','e1','heal'],
@@ -20,7 +20,7 @@ const Scenery=(()=>{
  const rnd=()=>Math.random();
  function select(id){
   if(current===id)return;
-  current=id;Guardians.select(id);theme=themes[id];pulses=0;
+  current=id;Guardians.select(id);Citadel.reset();finger=null;theme=themes[id];pulses=0;
   const [hero,index,[x,y],name,,color,,,action,box]=theme;
   westTime=eastTime=last=-Infinity;
   const [label,glow]=relics[box];
@@ -52,10 +52,10 @@ const Scenery=(()=>{
  function shower(kind,x,y,w,n){
   for(let i=0;i<n;i++){
    const a=Math.PI*2*(i+rnd())/n,far=w*(.38+.52*rnd()),dx=Math.cos(a)*far,dy=Math.sin(a)*far;
-   const size=Math.max(3,w*(.027+rnd()*.055))*(kind==='lantern'?1.6:1);
+   const size=Math.max(3,w*(.027+rnd()*.055));
    const fall=kind==='petal'||kind==='shard';
-   const end=fall?dy*.35+w*.43:['ember','droplet','lantern','note'].includes(kind)?-Math.abs(dy)-w*.3:dy;
-   const spin=kind==='lantern'?' rotate(15deg)':' rotate(310deg)';
+   const end=fall?dy*.35+w*.43:['ember','droplet','note'].includes(kind)?-Math.abs(dy)-w*.3:dy;
+   const spin=' rotate(310deg)';
    const start=kind==='vortex'?'translate('+dx+'px,'+dy+'px)':'scale(.25)';
    sprite(kind==='vortex'?'droplet':kind,x,y,size,kind==='shard'?size*1.85:size,[
     {transform:start,opacity:0},{opacity:1,offset:.1},
@@ -64,7 +64,34 @@ const Scenery=(()=>{
    ],740+rnd()*600,i*7)
   }
  }
- function effect(button){
+ function available(){
+  return !document.hidden&&document.getElementById('shade').hidden&&!Fields.browsing
+ }
+ function illuminate(e,hold){
+  if(current!=='citadel'||!available())return;
+  const rect=layer.getBoundingClientRect();
+  const span=rect.width/innerHeight<=.8 ? .27 : rect.width>=innerHeight ? .30 : .33;
+  const x=e.clientX-rect.left,y=e.clientY-rect.top;
+  const keyboard=e.type==='click'&&!e.detail;
+  const u=keyboard?185:313.5*(x/rect.width-1+span)/span,v=keyboard?268:627*y/rect.height;
+  const box=east.getBoundingClientRect();
+  east.style.setProperty('--lit-x',keyboard?'50%':(e.clientX-box.left)+'px');
+  east.style.setProperty('--lit-y',keyboard?'50%':(e.clientY-box.top)+'px');
+  Citadel.light(u,v,hold)
+ }
+ let finger=null;
+ east.addEventListener('pointerdown',e=>{
+  if(e.button!==0||e.isPrimary===false||current!=='citadel'||!available())return;
+  finger=e.pointerId;east.setPointerCapture?.(finger);illuminate(e,true)
+ });
+ east.addEventListener('pointermove',e=>{
+  if(e.pointerId===finger&&e.buttons)illuminate(e,true)
+ });
+ function release(e){
+  if(e.pointerId===finger){Citadel.release();finger=null}
+ }
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(event,release,true);
+ function effect(button,event){
   const focal=node=>{
    const rect=node.firstElementChild.getBoundingClientRect();
    return [rect.left+rect.width/2,rect.top+rect.height/2]
@@ -75,6 +102,24 @@ const Scenery=(()=>{
   const isShrine=button===shrine,isEast=button===east;
   const pan=x/innerWidth*1.6-.8;
   audio.start();
+  if(current==='citadel'&&isShrine){
+   audio.shrineBell(pan);
+   if(prefs.motion)Citadel.strike(event.clientX>x?1:-1);
+   return
+  }
+  if(current==='citadel'&&isEast){
+   illuminate(event,false);
+   audio.play('magic',pan,1.17,.24);
+   button.classList.add('flash');setTimeout(()=>button.classList.remove('flash'),350);
+   if(prefs.motion)for(let j=0;j<3;j++){
+    const size=w*(.085+j*.013);
+    sprite('lantern',event.detail?event.clientX:x,event.detail?event.clientY:y,size,size*1.22,[
+     {opacity:0,transform:'scale(.2)'},{opacity:.97,offset:.18},
+     {opacity:0,transform:'translate('+(j-1)*w*.31+'px,'+(-w*.85)+'px) rotate(12deg) scale(.66)'}
+    ],1470,j*130)
+   }
+   return
+  }
   audio.play(isShrine?sound:isEast?theme[10]:'foil-unlock',pan,isShrine?rate:1,.51);
   button.classList.add('flash');setTimeout(()=>button.classList.remove('flash'),350);
   if(!prefs.motion)return;
@@ -86,8 +131,8 @@ const Scenery=(()=>{
   if(isEast){
    eastTime=performance.now()/1000;
    ping(x,y,w);
-   const particle={citadel:'lantern',network:'ember',frozen:'shard',celestial:'note',drowned:'droplet',singularity:'vortex',hollow:'ember'}[current];
-   shower(particle,x,y,w,particle==='lantern'?7:19);
+   const particle={network:'ember',frozen:'shard',celestial:'note',drowned:'droplet',singularity:'vortex',hollow:'ember'}[current];
+   shower(particle,x,y,w,19);
    if(current==='hollow'||current==='network'||current==='frozen')VFX.burst([x,y],color,.75);
    if(current==='celestial'){
     const field=current;
@@ -134,8 +179,10 @@ const Scenery=(()=>{
   if(!target)return;
   e.stopPropagation();
   const now=performance.now();
-  if(now-last<380||document.hidden||!document.getElementById('shade').hidden||Fields.browsing)return;
-  last=now;effect(target)
+  if(!available())return;
+  if(current==='citadel'&&target===east){effect(target,e);return}
+  if(now-last<380)return;
+  last=now;effect(target,e)
  });
  // Use the arena's single capped render loop. Coordinates stay in each
  // painting's original pixels so eyes, fire, strings and water stay registered.
@@ -181,13 +228,7 @@ const Scenery=(()=>{
      const u=(t*.74+j/9)%1;
      flare(c,3+u*(137+110*boost),-3+u*29+sin(7*u+t*2)*14,12+u*47,'#7ed9fa28')
     }break;
-   case 'citadel':
-    for(let j=0;j<18;j++){
-     const f=(j*.612+t*.1)%1;
-     c.save();c.translate(-250+j*19+46*sin(f*5+j),-480+f*681);c.rotate(j+f*9);
-     c.fillStyle='#ff94c7b3';c.beginPath();c.ellipse(0,0,5,2.7,0,0,tau);c.fill();c.restore()
-    }
-    flare(c,0,12,76+14*sin(t*2.5),'#ff77986c');break;
+   case 'citadel':Citadel.paint(c,t,false,flare);break;
    case 'celestial':case 'singularity':{
     const solar=current==='celestial';
     c.rotate(t*(solar?.28:-.74));
@@ -202,11 +243,7 @@ const Scenery=(()=>{
  }
  function eastLife(c,t,boost,flare){
   switch(current){
-   case 'citadel':
-    for(const x of [-34,44]){
-     flare(c,x,5,43+8*sin(2*t+x),'#ff712992');
-     flare(c,x,7,18+7*cos(4*t+x),'#ffd13b9a')
-    }break;
+   case 'citadel':Citadel.paint(c,t,true,flare);break;
    case 'network':
     c.scale(.86,1);c.rotate(t*.42-boost*3.4);
     for(let i=0;i<12;i++){

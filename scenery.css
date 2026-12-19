@@ -37,7 +37,7 @@ body[data-field=singularity] #shrine i{background:radial-gradient(closest-side,t
  body[data-field]:not(.exploring) .world{background-size:100% 100%}
  /* Relight a feathered region of the same painting at the exact original
     pixel coordinates, so reflections follow the relief in the stone and metal. */
- body:where(:not([data-field=hollow],[data-field=network],[data-field=drowned])) #shrine:is(:hover,:focus-visible,.flash):before{
+ body:where(:not([data-field=hollow],[data-field=network],[data-field=drowned],[data-field=citadel])) #shrine:is(:hover,:focus-visible,.flash):before{
    content:"";position:absolute;pointer-events:none;left:var(--ax);top:50%;
    width:100vw;height:100dvh;translate:calc(-1 * var(--x)) calc(-1 * var(--y));
    background:var(--landscape) center/100% 100%;
@@ -135,7 +135,7 @@ body[data-field=singularity] #shrine i{background:radial-gradient(closest-side,t
 #scenic-fx .petal{background:linear-gradient(115deg,white,#ff7dcd 60%,#c92286);border-radius:90% 0 90% 0;box-shadow:0 0 6px #ff4fcc}
 #scenic-fx .shard{background:linear-gradient(45deg,#181e36,var(--tint),#fff);clip-path:polygon(0 42%,53% 0,100% 45%,50% 100%);border-radius:0}
 #scenic-fx .seal-card{border:1px solid var(--tint);border-radius:9%;background:radial-gradient(ellipse,#fff 8%,var(--tint) 13%,#22153a 28%,#0a0a19);box-shadow:0 0 10px var(--tint)}
-#scenic-fx .lantern{background:radial-gradient(#fff8a3,#ff6a22 46%,#bb092e);border-block:2px solid #6d1901;box-shadow:0 0 10px #ffaf52}
+#scenic-fx .lantern{background:radial-gradient(#fff8a3,#ff6a22 46%,#bb092e);border-block:1px solid #8a3417;box-shadow:0 0 8px #ffaf52}
 #scenic-fx .note{background:#fff5bc;box-shadow:0 0 10px #ffc247;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
 #scenic-fx .ember{background:#fff9c7;box-shadow:0 0 3px 2px #ffb531,0 0 12px 4px #fc5218}
 #scenic-fx .scan{border-radius:0;background:linear-gradient(0deg,transparent,#ff1c1c4d 90%,#ff9b9b);clip-path:polygon(49% 100%,0 0,100% 0);transform-origin:50% 100%}
@@ -289,4 +289,12 @@ body:has(#action button) .landmark,body:has(.held.marked) .landmark,.drill .land
 }
 
 /* Avoid projecting the painted face over the moving eyes and bill. */
-body:is([data-field=hollow],[data-field=network],[data-field=drowned]) #shrine i{background:none}
+body:is([data-field=hollow],[data-field=network],[data-field=drowned],[data-field=citadel]) #shrine i{background:none}
+/* Include the high lanterns and the lower tassels in the touch area. */
+body[data-field=citadel] #shrine{top:64.5%;--h:28%;border-radius:34%}
+body[data-field=citadel] #east-action{--h:37%;border-radius:14%;touch-action:none}
+body[data-field=citadel] #east-action i{background:none}
+body[data-field=citadel].calm #east-action:is(:active,.flash,:focus-visible) i{
+ left:var(--lit-x,50%);top:var(--lit-y,50%);opacity:1;
+ background:radial-gradient(closest-side,#fff6ce,#ffbb4d99 43%,transparent)
+}
