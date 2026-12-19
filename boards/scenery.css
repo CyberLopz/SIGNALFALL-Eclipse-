@@ -37,7 +37,7 @@ body[data-field=singularity] #shrine i{background:radial-gradient(closest-side,t
  body[data-field]:not(.exploring) .world{background-size:100% 100%}
  /* Relight a feathered region of the same painting at the exact original
     pixel coordinates, so reflections follow the relief in the stone and metal. */
- #shrine:is(:hover,:focus-visible,.flash):before{
+ body:where(:not([data-field=hollow],[data-field=network],[data-field=drowned])) #shrine:is(:hover,:focus-visible,.flash):before{
    content:"";position:absolute;pointer-events:none;left:var(--ax);top:50%;
    width:100vw;height:100dvh;translate:calc(-1 * var(--x)) calc(-1 * var(--y));
    background:var(--landscape) center/100% 100%;
@@ -287,3 +287,6 @@ body:has(#action button) .landmark,body:has(.held.marked) .landmark,.drill .land
  body:not(.drill) #arena :is(#foot button,.history,#tools button) svg{color:#f7d7a1}
  body:not(.drill) #arena :is(#foot button,.history,#tools button):hover{filter:brightness(1.25)}
 }
+
+/* Avoid projecting the painted face over the moving eyes and bill. */
+body:is([data-field=hollow],[data-field=network],[data-field=drowned]) #shrine i{background:none}

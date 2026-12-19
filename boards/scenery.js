@@ -17,13 +17,10 @@ const Scenery=(()=>{
  const layer=document.getElementById('scenery'),art=document.getElementById('scenic-fx');
  const shrine=layer.querySelector('#shrine'),cache=layer.querySelector('#cache'),east=layer.querySelector('#east-action');
  let current,theme,pulses=0,last=-Infinity,westTime=-Infinity,eastTime=-Infinity;
- let gaze=.5;
- document.addEventListener('pointermove',e=>{gaze=Math.min(1,Math.max(0,e.clientX/innerWidth))});
-
  const rnd=()=>Math.random();
  function select(id){
   if(current===id)return;
-  current=id;theme=themes[id];pulses=0;
+  current=id;Guardians.select(id);theme=themes[id];pulses=0;
   const [hero,index,[x,y],name,,color,,,action,box]=theme;
   westTime=eastTime=last=-Infinity;
   const [label,glow]=relics[box];
@@ -111,7 +108,7 @@ const Scenery=(()=>{
   westTime=performance.now()/1000;
   const crescendo=++pulses%3===0;
   ping(u,v,w,crescendo?2:1.14);
-  if(kind==='shard'||kind==='ember'){
+  if(kind==='shard'){
    // The breath plume follows the direction of the creature's gaze.
    for(let j=0;j<9;j++){
     const h=w*(.17+rnd()*.14);
@@ -142,7 +139,7 @@ const Scenery=(()=>{
  });
  // Use the arena's single capped render loop. Coordinates stay in each
  // painting's original pixels so eyes, fire, strings and water stay registered.
- const {sin,cos,PI,pow}=Math,tau=2*PI;
+ const {sin,cos,PI}=Math,tau=2*PI;
  // Read the scene once per resize or gallery transition, never per frame.
  const world=document.querySelector('.world');
  let bounds;
@@ -168,66 +165,16 @@ const Scenery=(()=>{
   }
   c.globalAlpha=1
  }
- function watch(c,t,green,power){
-  // An iris with radial fibres and independently moving eyelids.
-  c.save();c.globalCompositeOperation='source-over';
-  if(green){c.rotate(.47);c.scale(.31,.29)}else c.rotate(-.14);
-  const blink=pow(Math.max(0,cos(t*1.09+.5)),135);
-  const open=1-.985*blink;
-  c.beginPath();c.moveTo(-105,0);
-  c.bezierCurveTo(-59,-82,58,-76,77,-32);
-  c.bezierCurveTo(91,45,-3,102,-105,0);c.clip();
-  c.fillStyle=green?'#031813':'#230502';c.fillRect(-120,-88,230,176);
-  c.scale(1,open);
-  const x=14*sin(t*.94)+8*sin(t*.47)+(gaze-.5)*23,y=6*cos(t*1.33);
-  c.translate(x,y);
-  const iris=c.createRadialGradient(0,0,6,0,0,104);
-  [green?'#eaff74':'#ffed83',green?'#6bff1b':'#ff6422',green?'#11a836':'#d80e04',green?'#033c1d':'#640104','#07020a'].forEach((v,i)=>iris.addColorStop(i/4,v));
-  c.fillStyle=iris;c.fillRect(-150,-85,280,170);
-  for(let i=0;i<88;i++){
-   const a=i*tau/88,r=18+12*(sin(i*43)+1);
-   c.strokeStyle=i%3?'#20021469':'#ffff8766';c.lineWidth=1+(i%2);
-   c.beginPath();c.moveTo(r*cos(a),r*sin(a));c.lineTo(84*cos(a+.03),84*sin(a+.03));c.stroke()
-  }
-  c.strokeStyle='#fff19885';c.lineWidth=1.3;
-  for(const r of [29,43,60]){c.beginPath();c.arc(0,0,r,0,tau);c.stroke()}
-  const width=20+4*sin(2*t)+power*12;
-  c.fillStyle='#080212';c.beginPath();c.moveTo(0,-52);c.quadraticCurveTo(width,0,0,49);c.quadraticCurveTo(-width,0,0,-52);c.fill();
-  c.fillStyle='#fff9';c.beginPath();c.ellipse(15,-21,11,5,-.4,0,tau);c.fill();
-  c.restore()
- }
- function firebird(c,t,power,flare){
-  // Each bank of feathers emits its own curling stream of hot gas.
-  const beat=sin(t*2.4),wind=sin(t*.7);
-  for(const side of [-1,1])for(let j=0;j<20;j++){
-   const f=j/19,x=-50+side*(26+f*(side>0?118:166)),y=160-157*f*f-23*f;
-   const phase=t*4+j*1.5+side,reach=(18+f*34)*(1+.22*sin(phase)+power*.84);
-   const dx=side*(10+f*18)+5*wind,dy=-reach+beat*f*12;
-   const bend=10*sin(phase);
-   c.fillStyle=j%3?'#fa541244':'#ffac313d';
-   c.beginPath();c.moveTo(x-5,y+5);
-   c.bezierCurveTo(x+dx*.4+bend,y+dy*.55,x+dx-bend,y+dy*.7,x+dx+5*cos(phase),y+dy);
-   c.bezierCurveTo(x+dx-bend+5,y+dy*.7,x+dx*.4+bend+9,y+dy*.55,x+4,y+4);c.fill();
-   flare(c,x,y,19+6*cos(phase),'#ff65094c')
-  }
-  flare(c,-27,97,56+10*beat,'#ff831d99');flare(c,-21,38,54+7*beat,'#ff890454');
-  for(let i=0;i<29;i++){
-   const f=(t*.33+i*.618)%1;
-   c.fillStyle=i%3?'#ffaf4477':'#ffe392bb';
-   c.fillRect(-230+i*12+9*sin(t*2+i*4),146-f*310,2,3+4*f)
-  }
- }
- function westLife(c,t,boost,flare){
+ function westLife(c,t,boost,flare,cx,cy){
   switch(current){
-   case 'network':case 'drowned':
-    watch(c,t,current==='drowned',boost);
+   case 'network':case 'drowned':case 'hollow':
+    Guardians.paint(c,t,cx,cy,boost,flare);
     if(current==='drowned')for(let i=0;i<12;i++){
      const f=(i*.57+t*.13)%1;
      c.strokeStyle='#a5fffb88';c.lineWidth=1.6;c.beginPath();
      c.arc(63+98*sin(i*17)+9*cos(t*2+i),167-340*f,2+5*f,0,tau);c.stroke()
     }
     break;
-   case 'hollow':firebird(c,t,boost,flare);break;
    case 'frozen':
     flare(c,-26,-83,16+5*sin(t*2),'#4dcaffbc');
     for(let j=0;j<9;j++){
@@ -310,7 +257,7 @@ const Scenery=(()=>{
   mist(c,w,h,t,compact);
   c.save();c.translate(w*westWidth*x/100,h*y/100);
   c.scale(w*westWidth/1672,h/941);
-  westLife(c,t,heat(westTime),flare);c.restore();
+  westLife(c,t,heat(westTime),flare,westWidth*x/100,(bounds.top+h*y/100)/bounds.h);c.restore();
   c.save();c.translate(w*(1-eastWidth+eastWidth*u/100),h*v/100);
   c.scale(w*eastWidth/313.5,h/627);
   eastLife(c,t,heat(eastTime),flare);c.restore();
