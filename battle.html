@@ -17,7 +17,7 @@ if(self===top && matchMedia('(any-pointer:coarse), (max-width:700px), (max-heigh
 </head>
 <body>
 <main id="arena" aria-label="SIGNALFALL battle arena">
-<div class="world" aria-hidden="true"><div id="west"></div><div id="east"></div></div><canvas id="sky"></canvas>
+<div class="world" aria-hidden="true"><div id="west"></div><div id="east"></div><div class="cast-table"><i></i><i></i><i></i></div></div><canvas id="sky"></canvas>
 <header><div class="brand"><svg viewBox="0 0 48 50"><path d="M4 37 21 5h24l-5 9H26l-4 7h14L20 47l3-17H17l-4 7Z"/></svg><div>SIGNAL<span>FALL</span><small>ECLIPSE</small></div></div><nav id="tools"></nav></header>
 <div id="enemyhand" class="foe"></div>
 <div id="scenery">
@@ -27,30 +27,8 @@ if(self===top && matchMedia('(any-pointer:coarse), (max-width:700px), (max-heigh
 </div>
 <div id="scenic-fx" aria-hidden="true"></div>
 <section id="board"></section>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
- <defs>
-  <linearGradient id="basalt" x2="0" y2="1">
-   <stop stop-color="#303949"/><stop offset=".12" stop-color="#06080e"/><stop offset=".51" stop-color="#11141e"/><stop offset=".87" stop-color="#02030a"/><stop offset="1" stop-color="#394359"/>
-  </linearGradient>
-  <linearGradient id="milled" x2="0" y2="1">
-   <stop stop-color="#fff3ca"/><stop offset=".15" stop-color="#84634b"/><stop offset=".36" stop-color="#302621"/><stop offset=".55" stop-color="#c0a176"/><stop offset=".73" stop-color="#453229"/><stop offset="1" stop-color="#19151b"/>
-  </linearGradient>
-  <radialGradient id="well"><stop stop-color="#02040d"/><stop offset=".8" stop-color="#05060f"/><stop offset="1" stop-color="#23232e"/></radialGradient>
-  <g id="berth">
-   <path d="M6 106V49L25 18 75 5 125 18 144 49V106L122 129 75 138 28 129Z" fill="url(#well)" stroke="#080912" stroke-width="7"/>
-   <path d="M9 100V49L27 21 75 8 123 21 141 49V100M15 65V51L30 26 58 18M135 65V51L120 26 92 18" stroke="url(#milled)" fill="none" stroke-width="2"/>
-   <path d="M9 93V68M141 93V68M53 14 75 8 97 14" stroke="currentColor" stroke-width="1.8" fill="none"/>
-   <path d="M0 108 15 99H135L150 108 145 124 126 138 92 141 75 149 58 141 24 138 5 124Z" fill="url(#basalt)" stroke="#090911" stroke-width="3"/>
-   <path d="M0 108 15 99 135 99 150 108 134 124H16Z" fill="url(#milled)"/>
-   <ellipse cx="75" cy="110" rx="68" ry="12" fill="#080911" stroke="#ebd2a1"/>
-   <path d="M3 114 17 127 61 131 75 139 89 131 133 127 147 114 140 126 126 136 90 139 75 146 60 139 24 136 10 126Z" fill="url(#milled)"/>
-   <path d="M16 125 60 129M90 129 134 125" stroke="currentColor" stroke-width="2"/>
-   <path d="M65 132 75 127 85 132 75 139Z" fill="currentColor" stroke="#e6ca92"/>
-  </g>
- </defs>
-</svg>
-<button id="reactor1" class="reactor" data-op="pilot:1"><svg class="berth" viewBox="0 0 150 150" aria-hidden="true"><use href="#berth"/></svg><canvas aria-hidden="true"></canvas></button>
-<button id="reactor0" class="reactor" data-op="pilot:0"><svg class="berth" viewBox="0 0 150 150" aria-hidden="true"><use href="#berth"/></svg><canvas aria-hidden="true"></canvas></button>
+<button id="reactor1" class="reactor" data-op="pilot:1"><canvas aria-hidden="true"></canvas></button>
+<button id="reactor0" class="reactor" data-op="pilot:0"><canvas aria-hidden="true"></canvas></button>
 <div id="hand"></div>
 <div class="turn"><small id="round"></small><button id="end" data-op="end">End turn</button></div>
 <button id="fracture" data-op="fracture" hidden>Fracture</button><div id="foot"></div><div id="action"></div><div id="tooltip"></div>

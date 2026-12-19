@@ -5,9 +5,9 @@
  mask-image:linear-gradient(90deg,transparent,#000 3.5%);filter:brightness(.87)}
 #east:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#04041224,transparent 38%,#02071860 67%,#020514ad)}
 body[data-field].exploring .world{background-size:100% 100%}
-.reactor .berth{pointer-events:none;position:absolute;width:140%;height:141%;left:-20%;top:-14%;color:var(--tint);filter:drop-shadow(0 5px 4px #000b)}
-.reactor:before{content:"";position:absolute;inset:-15% -34% -27%;background:radial-gradient(ellipse closest-side,#030410 64%,transparent);pointer-events:none}
-.reactor canvas{inset:-28%}
+.cast-table{display:none}
+/* 208 of the canvas's 240 units belong to the housing. */
+.reactor canvas{inset:-7.69231%;width:115.38462%;height:115.38462%}
 .world:after{background:linear-gradient(#02061bbc,transparent 13%,#03051922 46%,transparent 68%,#02051aad),linear-gradient(90deg,#05071a2b,transparent 33% 67%,#05071a36)}
 #board{pointer-events:none}
 #board button{pointer-events:auto}
@@ -100,7 +100,6 @@ body[data-field=singularity] #shrine i{background:radial-gradient(closest-side,t
  #cache:before{content:"";position:absolute;inset:92% -5% -7%;background:linear-gradient(#e7d3a8,#625042 25%,#1b1820 45%,#060717);clip-path:polygon(0 0,100% 0,89% 100%,11% 100%)}
  #cache i{width:16vw}
  #east-action i{width:10vw}
- .reactor .berth{width:133%;left:-16.5%}
  #arena .pilot .meta{max-width:37vw}
  #arena .pilot .pilotname{overflow:hidden;text-overflow:ellipsis}
  #arena .pilot .funds{font-size:min(2.85vw,1.55dvh)}
@@ -115,7 +114,6 @@ body[data-field=singularity] #shrine i{background:radial-gradient(closest-side,t
  body:not(.drill) #end:before,body:not(.drill) #end:after{display:none}
  body:not(.drill) .turn small{max-width:21vw;font-size:.72em;letter-spacing:.02em;text-align:center}
  .drill #cache{display:none}
- body:not(.drill) .reactor:before{inset:77% -7vw -16%;background:linear-gradient(transparent 17%,#0d111c 20%,#ae9674 26%,#19182a 31%,#080817 53%,var(--tint) 58%,#0c0f15 63%,#504236 80%,transparent 85%);mask-image:linear-gradient(90deg,transparent,#000 23% 76%,transparent)}
 
 }
 @media(3/5 <= aspect-ratio <= 4/5){
@@ -169,7 +167,7 @@ body:has(#action button) .landmark,body:has(.held.marked) .landmark,.drill .land
  #field-gallery:not(.mixing) .fg-strip button{height:min(11.3dvh,21vw)}
 }
 /* The painted table runs between the two living landscapes. The circular
-   wells in the painting are centered at (50%,9.3%) and (50%,90%). */
+   wells in the painting are centered at (50%,9.36%) and (50%,89.95%). */
 @media (min-aspect-ratio:1/1){
  body[data-field]:not(.drill,.exploring) .world{
   background-position:left center;background-size:82% 100%;background-repeat:no-repeat
@@ -181,13 +179,22 @@ body:has(#action button) .landmark,body:has(.held.marked) .landmark,.drill .land
  body[data-field=network]{--patina:#ae4d56}
  body[data-field=celestial]{--patina:#ffe89d}
  body[data-field=hollow]{--patina:#e87d36}
- body:not(.drill,.exploring) .world:before{
-  content:"";position:absolute;z-index:1;inset:0 23%;pointer-events:none;
-  background:linear-gradient(color-mix(in srgb,var(--patina,var(--tint)) 36%,transparent),color-mix(in srgb,var(--patina,var(--tint)) 12%,transparent)),
-   radial-gradient(ellipse at center,transparent 18%,#05020b36 78%,transparent),
-   url(atelier/eclipse-table.webp) center/100% 100% no-repeat;
-  background-blend-mode:soft-light,normal,normal;
+ /* Only stretch the outer 38% on each side. The center is cut from a
+    square table at native aspect, keeping both cast sockets circular. */
+ body:not(.drill,.exploring) .cast-table{
+  display:grid;grid-template-columns:1fr 24dvh 1fr;
+  position:absolute;z-index:1;inset:0 23%;pointer-events:none;
   box-shadow:0 0 1px 1px #1b0d05,0 0 2vw #010208,0 0 4vw #01020899;
+ }
+ body:not(.drill,.exploring) .cast-table i{
+  background:url(atelier/eclipse-table.webp) left center/263.157895% 100% no-repeat
+ }
+ body:not(.drill,.exploring) .cast-table i:nth-child(2){background-position:center;background-size:100dvh 100dvh}
+ body:not(.drill,.exploring) .cast-table i:last-child{background-position:right}
+ body:not(.drill,.exploring) .cast-table:after{
+  content:"";position:absolute;inset:0;mix-blend-mode:soft-light;
+  background:linear-gradient(color-mix(in srgb,var(--patina,var(--tint)) 36%,transparent),color-mix(in srgb,var(--patina,var(--tint)) 12%,transparent)),
+   radial-gradient(ellipse at center,transparent 18%,#05020b36 78%,#0b0818);
  }
  body:not(.drill,.exploring) .world:after{
   z-index:2;background:linear-gradient(90deg,#0004,transparent 21% 79%,#0004),
@@ -201,11 +208,9 @@ body:has(#action button) .landmark,body:has(.held.marked) .landmark,.drill .land
   content:"";position:absolute;inset:88% -5% -12%;clip-path:polygon(0 0,100% 0,96% 65%,80% 85%,50% 100%,20% 85%,4% 65%);
   background:linear-gradient(#f3c784,#593925 22%,#140f15 38%,#80654c 55%,#241d20 65%,#110b11)
  }
- body:not(.drill) #arena .reactor{left:50%;--diam:min(13.6dvh,8.2vw)}
- body:not(.drill) #arena #reactor1{top:9.3%}
- body:not(.drill) #arena #reactor0{top:90%}
- body:not(.drill) #arena .reactor:before{content:none}
- body:not(.drill) .reactor .berth{display:none}
+ body:not(.drill) #arena .reactor{left:50%;--diam:15.52dvh}
+ body:not(.drill) #arena #reactor1{top:9.36%}
+ body:not(.drill) #arena #reactor0{top:89.95%}
  body:not(.drill) .foe{--t:34.5%;--rail:9%}
  body:not(.drill) .ally{--t:65.5%;--rail:90.3%}
  body:not(.drill) .line{gap:min(2.5vw,5.3dvh)}
@@ -218,7 +223,7 @@ body:has(#action button) .landmark,body:has(.held.marked) .landmark,.drill .land
  body:not(.drill) .slot .stats{font-size:16cqw}
  body:not(.drill) .live:not(.marked,.valid,.exhaust){filter:drop-shadow(0 1dvh .45dvh #09070bd1) drop-shadow(0 0 .2dvh #000)}
  body:not(.drill) .card .trim{box-shadow:inset 0 0 0 1.8cqw #110e13ab,inset 0 0 1.7cqw 2.1cqw #ffdfae61,inset 0 0 13cqw #000a}
- body:not(.drill) #arena .half .pilot{left:auto;right:56%;top:var(--rail);font-size:min(2.04dvh,1.12vw)}
+ body:not(.drill) #arena .half .pilot{left:auto;right:max(56%,50% + 8.55dvh);top:var(--rail);font-size:min(2.04dvh,1.12vw)}
  body:not(.drill) .bust{width:6.3em;height:6.9em;background:linear-gradient(130deg,#764835,#ffe6a8 25%,#80502d 40%,#f9dda2 74%,#4a322c)}
  body:not(.drill) .pilot .meta{
   display:grid;grid-template-columns:1fr auto;column-gap:.65em;align-items:center;
@@ -234,8 +239,8 @@ body:has(#action button) .landmark,body:has(.held.marked) .landmark,.drill .land
  body:not(.drill) .hp{height:.41em}
  body:not(.drill) .pilot[data-alert]:after{left:30%;top:auto;bottom:97%;font-size:.9em}
  body:not(.drill) .foe .pilot[data-alert]:after{top:97%;bottom:auto}
- body:not(.drill) #enemyhand{left:66.5%;width:min(5.1vw,10dvh);height:min(6.8vw,13.5dvh);top:2%;transform:translateX(-50%)}
- body:not(.drill) #arena #hand{left:76%;width:min(7.65vw,15.6dvh);height:min(10.3vw,18.8dvh);bottom:3.25%}
+ body:not(.drill) #enemyhand{left:max(66.5%,59% + 8.4dvh);width:min(5.1vw,10dvh);height:min(6.8vw,13.5dvh);top:2%;transform:translateX(-50%)}
+ body:not(.drill) #arena #hand{left:max(76%,69.8% + 8.6dvh);width:min(7.65vw,15.6dvh);height:min(10.3vw,18.8dvh);bottom:3.25%}
  /* Leave the first five cards readable and fan larger hands within the rail. */
  body:not(.drill) #hand:has(.held:nth-child(6)) .held{translate:calc(var(--x) * -.13) 0}
  body:not(.drill) #hand:has(.held:nth-child(8)) .held{translate:calc(var(--x) * -.21) 0}

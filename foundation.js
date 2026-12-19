@@ -45,7 +45,7 @@ const Cores=(()=>{
   };
   const pt=(j,r,y)=>[r*cos(j*TAU/8),y,r*sin(j*TAU/8)];
   for(let j=0;j<8;j++){
-   const a=pt(j,26,-18),b=pt(j+1,26,-18),c=pt(j+.5,32,7),d=pt(j-.5,32,7);
+   const a=pt(j,31,-9.5),b=pt(j+1,31,-9.5),c=pt(j+.5,31,.5),d=pt(j-.5,31,.5);
    facet(j,[0,-61,0],a,b);facet(8+j,a,b,c);facet(16+j,a,c,d);facet(24+j,d,c,[0,52,0])
   }
   return faces
@@ -54,8 +54,8 @@ const Cores=(()=>{
  // Layout: sides, width, depth, and [height, radius] steps between the two tips.
  const cuts={
   penumbra:[12,1,1,[[-54,0],[-24,37],[18,37],[52,0]]],
-  ion:[6,1,1,[[-58,0],[-38,31],[33,31],[54,0]]],
-  nova:[5,1,1,[[-46,0],[-17,45],[8,44],[51,0]]],
+  ion:[6,1,1,[[-58,0],[-38,18],[33,18],[54,0]]],
+  nova:[8,1,1,[[-61,0],[-21,31],[0,45],[21,31],[61,0]]],
   ember:[4,1,.82,[[-63,0],[15,41],[55,0]]],
   aurora:[7,1,1,[[-55,0],[-31,24],[0,35],[29,27],[53,0]]],
   rift:[4,1,1,[[-53,0],[-26,34],[42,34],[49,0]]],
@@ -150,35 +150,32 @@ const Cores=(()=>{
  // Only bake the housing when its finish, source or display resolution changes.
  // The moving glass and its damage geometry remain independent of the metal.
  const alloys={gold:[1,.82,.48],silver:[.86,.95,1],copper:[1,.51,.29],obsidian:[.41,.49,.66]};
- // One sculpt for each kit. Keep save IDs independent of atlas layout.
+ // The stage is 240 units square. All rims fit one concentric 208-unit
+ // seat. The free radius varies with the prongs on each housing.
+ const rim=104;
  const frames={
-  relay:[0],aurora:[1,0],void:[1,1],ion:[1,2],abyss:[1,3],
-  nova:[2,0],ember:[2,1],rift:[2,2],lotus:[2,3],
-  corona:[3,0],ruin:[3,1],echo:[3,2],penumbra:[3,3]
+  relay:[0,0,55],ion:[0,1,51],nova:[0,2,55],void:[0,3,57],
+  aurora:[1,0,46],abyss:[1,1,46],corona:[1,2,46],
+  ember:[1,3,46],rift:[1,4,48],lotus:[1,5,48],
+  ruin:[1,6,46],echo:[1,7,46],penumbra:[1,8,46]
  };
- // Top of the socket and foot of each sculpt in the 240 unit stage.
- // All feet meet the same ground plane, regardless of the atlas padding.
- const seats=[[57,95],[56,91],[48,85],[34,86]];
- function seat(housing){
-  const [top,foot]=seats[frames[housing][0]];
-  return {rise:92-foot,deck:top+92-foot}
- }
  function suspension(housing,crystal,t){
-  const {deck}=seat(housing);
+  const radius=frames[housing][2];
   const top=model(crystal).tip,bottom=cuts[crystal]?.[3].at(-1)[0]??52;
-  const k=min(1.09,(deck+65)/(bottom-top));
-  const y=deck-13+2.3*sin(t*2)-bottom*k;
-  return {k,y,deck}
+  const k=(radius-3)/((bottom-top)/2);
+  return {radius,k,center:(top+bottom)/2,y:1.55*sin(2*t)}
  }
  function suspend(ctx,housing,crystal,t){
-  const {k,y}=suspension(housing,crystal,t);
-  ctx.translate(0,y);ctx.scale(k,k)
+  const {k,y,center}=suspension(housing,crystal,t);
+  ctx.translate(0,y);
+  if(crystal==='relay')ctx.rotate(PI/2);
+  ctx.scale(k,k);ctx.translate(0,-center)
  }
  const images=[],waiting=new Set();
  const sourceFor=housing=>images[frames[housing][0]];
  if(typeof Image!=='undefined'){
   const base=new URL('atelier/',document.currentScript.src);
-  for(const name of ['cradle','frames','wings','crowns']){
+  for(const name of ['armatures','regalia']){
    const img=new Image();images.push(img);
    img.onload=img.onerror=()=>{
     for(const s of waiting){
@@ -194,13 +191,13 @@ const Cores=(()=>{
  }
  function jewelMount(ctx,p,housing,alloy){
   const [sheet,i]=frames[housing],source=images[sheet];
-  const w=ctx.canvas.width;
+  const w=ctx.canvas.width,cols=sheet?3:2,cell=source.naturalWidth/cols;
+  const inset=sheet?cell*.036:0;
   ctx.imageSmoothingQuality='high';
-  ctx.save();ctx.translate(0,seat(housing).rise);
-  if(sheet){
-   const half=source.naturalWidth/2,high=source.naturalHeight/2;
-   ctx.drawImage(source,(i%2)*half,Math.floor(i/2)*high,half,sheet===1?596:high,-100,-94,200,190)
-  }else ctx.drawImage(source,-94,-94,188,190);
+  ctx.save();ctx.beginPath();ctx.arc(0,0,rim,0,TAU);ctx.clip();
+  if(housing==='nova')ctx.rotate(PI/4);
+  ctx.drawImage(source,(i%cols)*cell+inset,Math.floor(i/cols)*cell+inset,
+    cell-2*inset,cell-2*inset,-rim,-rim,2*rim,2*rim);
   ctx.restore();
   const pixels=ctx.getImageData(0,0,w,w),data=pixels.data;
   const tint=[1,3,5].map(i=>parseInt(p[3].slice(i,i+2),16)/255);
@@ -218,10 +215,21 @@ const Cores=(()=>{
    }
   }
   ctx.putImageData(pixels,0,0);
-  const {deck}=seat(housing);
-  light(ctx,0,deck+4,45,p[3],.78,.19);light(ctx,0,deck+4,21,'#ffffff',.67,.1);
-  for(const side of [-1,1]){
-   light(ctx,side*64,-15,15,p[3],.48,1.6);light(ctx,side*60,68,9,p[4],.8,.34)
+  // A circular bevel and contact shadow lock the metal against the board.
+  ctx.beginPath();ctx.arc(0,0,rim-.9,0,TAU);
+  ctx.strokeStyle=grad(ctx.createLinearGradient(0,-104,0,104),'#fff3cf','#977448','#493520','#ffe2ae','#4b3017');
+  ctx.lineWidth=1.65;ctx.stroke();
+  const r=frames[housing][2];
+  light(ctx,0,0,r+13,p[1],.67);
+  // Reflected light and dust in the recess stay behind the cut.
+  for(let j=0;j<113;j++){
+   const a=j*2.39996,d=r*sqrt((j+.5)/113);
+   ctx.fillStyle=p[4]+(j%4?'58':'ad');
+   ctx.fillRect(d*cos(a),d*sin(a),j%4 ? .45 : .73,.68)
+  }
+  for(let j=0;j<8;j++){
+   const angle=j*PI/4;
+   light(ctx,77*cos(angle),77*sin(angle),10,p[3],.48)
   }
  }
  // Fine veins, foils and etched circuits refract beneath the three-dimensional
@@ -265,7 +273,12 @@ const Cores=(()=>{
  function glass(ctx,p,d,t,burst,death,breakup,shape='relay',yaw=0){
   const {solid,chunks,tip:top}=model(shape);
   const angle=t*.36+.35+yaw,tilt=.14+.045*sin(t),roll=.054*sin(t*1.31);
+  // The Star's pointed waist is sculpted after the convex fracture pass.
   const rotate=v=>turn(v,angle,tilt,roll);
+  const point=shape==='nova'?([x,y,z])=>{
+   const waist=1-.5*Math.min(1,abs(y)/21);
+   return rotate([x*waist,y,z*waist])
+  }:rotate;
   const view=[0,0,490],hot=d>.64?'#ff802d':p[3];
   const visible=[];
   function face(f,n,v,strength){
@@ -273,13 +286,13 @@ const Cores=(()=>{
    visible.push({v:v.map(project),n,id:f.id,cut:f.cut,depth:mean(v)[2],strength})
   }
   if(!d&&!burst&&!death&&!breakup){
-   for(const f of solid)face(f,rotate(f.n),f.v.map(rotate),0)
+   for(const f of solid)face(f,rotate(f.n),f.v.map(point),0)
   }else for(const chunk of chunks){
    const m=breakup?breakup(chunk):pose(chunk,d,t,burst,death);
    if(m.size<.01)continue;
    for(const f of chunk.faces){
     if(f.cut&&d<.015&&!burst&&!breakup)continue;
-    face(f,rotate(m.rotate(f.n)),f.v.map(v=>rotate(m.point(v))),m.loose)
+    face(f,rotate(m.rotate(f.n)),f.v.map(v=>point(m.point(v))),m.loose)
    }
   }
   // Paint back to front. All fragments are convex, with flat optical normals.
@@ -315,7 +328,7 @@ const Cores=(()=>{
   if(d>0&&d<.74){
    const seam=clamp(1-d*1.35);
    for(const f of solid){
-    const q=f.v.map(rotate),n=rotate(f.n);
+    const q=f.v.map(point),n=rotate(f.n);
     if(dot(n,sub(view,q[0]))>0){
      ctx.globalAlpha=seam;poly(ctx,q.map(project),null,p[4],.65);ctx.globalAlpha=1
     }
@@ -359,8 +372,10 @@ const Cores=(()=>{
   if(front){
    if(sourceFor(housing)?.naturalWidth)jewelMount(ctx,p,housing,alloy)
   }else{
-   light(ctx,0,1,104,p[2],.54);
-   light(ctx,0,66,112,p[2],.72,.28)
+   ctx.beginPath();ctx.arc(0,0,rim,0,TAU);
+   ctx.fillStyle=grad(ctx.createRadialGradient(0,0,0,0,0,rim),p[0],'#030711','#010109');ctx.fill();
+   ctx.strokeStyle='#060408';ctx.lineWidth=2;ctx.stroke();
+   light(ctx,0,0,118,p[2],.36)
   }
   return c
  }
@@ -383,23 +398,17 @@ const Cores=(()=>{
  function flux(ctx,p,t,d){
   ctx.save();ctx.globalCompositeOperation='lighter';
   for(let j=0;j<3;j++){
-   const a=t*(.7+j*.14)+j*2.15;
-   ctx.beginPath();ctx.ellipse(0,45,88+j*6,17+j*2,0,a,a+2.1);
-   ctx.strokeStyle=p[3]+'a1';ctx.lineWidth=.45+j*.13;ctx.stroke();
-   light(ctx,(88+j*6)*cos(a),45+(17+j*2)*sin(a),5,p[4],1);
-   for(let i=0;i<7;i++){
-    const u=a+i*.26;
-    ctx.fillStyle=p[4];ctx.fillRect((88+j*6)*cos(u),45+(17+j*2)*sin(u),.66,.66)
-   }
+   const a=t*(.46+j*.12)+j*TAU/3,r=77+j*5;
+   ctx.beginPath();ctx.arc(0,0,r,a-.77,a);
+   ctx.strokeStyle=p[3]+'86';ctx.lineWidth=.68;ctx.stroke();
+   light(ctx,r*cos(a),r*sin(a),6,p[4],.89);
+   light(ctx,r*cos(a),r*sin(a),2,p[5],.95)
   }
-  if(d<.75)for(let j=0;j<4;j++){
-   const x=(j%2?1:-1)*(42+9*sin(j*11+t)),y=-17+33*cos(j*8+t*.72);
-   ctx.beginPath();ctx.moveTo(x,y);
-   for(let i=1;i<=12;i++){
-    const k=i/12,noise=sin(i*17.32+j*19+Math.floor(t*9))*cos(67*i+j);
-    ctx.lineTo(mix(x,x*1.45,k)+noise*3,y+12*k+3*cos(i*91+k+t))
-   }
-   ctx.lineWidth=.46;ctx.strokeStyle=p[4]+'b9';ctx.stroke()
+  for(let j=0;j<8;j++){
+   const a=j*TAU/8,r=75+1.2*sin(t+j);
+   const strength=.56+.4*sin(t*2-j*.78);
+   light(ctx,r*cos(a),r*sin(a),8,d>.75?'#ff4512':p[3],strength);
+   light(ctx,r*cos(a),r*sin(a),2.5,p[5],strength)
   }
   ctx.restore()
  }
@@ -416,14 +425,12 @@ const Cores=(()=>{
   const size=canvas.width;
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,size,size);
   ctx.save();ctx.translate(size/2,size/2);ctx.scale(size/240,size/240);
-  ctx.translate(sin(h*39)*burst*6,cos(h*47)*burst*4);
+
   ctx.globalAlpha=dim;ctx.drawImage(s.back,-120,-120,240,240);ctx.globalAlpha=1;
-  // The entire cradle is behind the levitating glass, including its lower tip.
+  // Keep the ring seated even when a hit throws the crystal sideways.
   ctx.globalAlpha=.56+.44*dim;ctx.drawImage(s.front,-120,-120,240,240);ctx.globalAlpha=1;
   if(alive){
-   const {deck}=seat(s.housing);
-   light(ctx,0,deck+4,24-3*sin(t*2),p[3],.5+.2*sin(t*2),.15);
-   light(ctx,0,deck-5,6,p[4],.34,2.3);
+   ctx.translate(sin(h*39)*burst*5,cos(h*47)*burst*4);
    const critical=smooth((d-.62)*3);
    light(ctx,0,1,99,p[3],.18+.05*sin(2*t));
    if(critical)light(ctx,0,40,79,'#ff4623',critical*(.53+.3*cos(7*t)),.56);
@@ -576,7 +583,7 @@ const Cores=(()=>{
  }
  function cutIcon(ctx,look){
   const {crystal,p}=design(look);
-  ctx.save();ctx.scale(1.17,1.17);glass(ctx,p,0,0,0,0,null,crystal);ctx.restore()
+  ctx.save();if(crystal==='relay')ctx.rotate(PI/2);ctx.scale(1.17,1.17);glass(ctx,p,0,0,0,0,null,crystal);ctx.restore()
  }
  function particleIcon(ctx,id,p){
   ctx.save();ctx.scale(.95,.95);ctx.shadowBlur=5;ctx.shadowColor=p[3];
