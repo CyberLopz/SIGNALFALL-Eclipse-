@@ -65,7 +65,7 @@ for(const id of ['e1','ft','rw'])assert(fs.existsSync('dist/lobby/reliquary-'+id
 assert.equal(visuals.filter(x=>x==='bolt').length,6);
 assert.equal(visuals.filter(x=>x==='bell').length,3);
 for(const name of new Set(sounds))assert(fs.existsSync('dist/audio/'+name+'.mp3'));
-for(const key of ['shrine','caldera','eclipse-table','east','cradle','frames','wings','crowns',...P.FIELDS.map(f=>f.id)])assert.equal(fs.readFileSync('dist/atelier/'+key+'.webp').toString('ascii',8,12),'WEBP');
+for(const key of ['shrine','caldera','eclipse-table','east','armatures','regalia',...P.FIELDS.map(f=>f.id)])assert.equal(fs.readFileSync('dist/atelier/'+key+'.webp').toString('ascii',8,12),'WEBP');
 const before=particles.length;prefs.motion=false;click('shrine');click('cache');click('east-action');assert.equal(particles.length,before);
 c.paint(context,400,810,t/1000,()=>assert.fail('reduced motion'),false);
 const initial=sounds.length;nodes.shade.hidden=false;click('cache');assert.equal(sounds.length,initial);

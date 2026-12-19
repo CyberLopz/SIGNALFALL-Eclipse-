@@ -74,9 +74,9 @@ library.preview(target,'relay');
 library.preview(target,'lotus');
 assert.equal(draws.length,0);
 atlases[0].load();assert.equal(draws.length,0);
-atlases[2].load();assert.equal(draws.length,1);
-assert(draws[0][0].endsWith('/atelier/wings.webp'));
-atlases[1].load();atlases[3].load();
+atlases[1].load();assert.equal(draws.length,1);
+assert(draws[0][0].endsWith('/atelier/regalia.webp'));
+
 draws.length=0;
 for(const id of [...P.coreSets.map(set=>set.id),'void'])library.preview(target,id);
 assert.equal(draws.length,13);
