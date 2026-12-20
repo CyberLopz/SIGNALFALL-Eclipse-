@@ -154,13 +154,32 @@ const VFX=(()=>{
   }
   g.restore()
  }
+ // Only background work is throttled. Measure actual frame delivery
+ // over sustained windows and ignore pauses when the app is hidden.
+ function cadence(){
+  let prev=-1,count=0,cost=0,slow=0,good=0,budget=32;
+  return now=>{
+   const dt=now-prev;prev=now;
+   if(dt>150||dt<=0){cost=count=0;return budget}
+   cost+=dt;
+   if(++count>=42){
+    slow=cost/count>24?slow+1:0;good=cost/count<19?good+1:0;
+    if(slow>=2)budget=48;
+    if(good>=3)budget=32;
+    cost=count=0
+   }
+   return budget
+  }
+ }
+ const background=cadence();
  function loop(now){
   requestAnimationFrame(loop);if(document.hidden)return;
   if(!sky&&!events.length&&!dirty)return;
   if(sky&&(document.body?.classList.contains('showing-verdict')||document.body?.classList.contains('core-breaking')||document.body?.classList.contains('core-browsing')||document.body?.classList.contains('summoning')||!document.getElementById('movie').hidden))return;
   let motion=typeof prefs==='undefined'||prefs.motion;
+  const budget=sky&&motion?background(now):32;
   if(sky&&Fields.current==='network')Transmission.frame(now,flare,motion,w,h,r,Fields.browsing);
-  if(sky&&(stamp<0||motion&&now-stamp>32)){idle(now/1000);stamp=now}
+  if(sky&&(stamp<0||motion&&now-stamp>budget)){idle(now/1000);stamp=now}
   if(!events.length&&!aim&&!dirty)return;
   g.clearRect(0,0,w,h);dirty=!!(aim||events.length);g.globalCompositeOperation='lighter';
   if(aim){line(g,[aim.p,aim.q],'#74faffaa',3);flare(g,...aim.q,26,'#8bfaff')}

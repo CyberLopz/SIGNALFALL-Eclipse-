@@ -101,7 +101,7 @@ function openEclipse(mode,practice,friend,board){
   }
  };
  if(mode==='career'||friend||raid)currentScreen='eclipse';
- $('#app').inert=true;document.body.classList.add('playing');frame.src=mode==='fields'?'../battle.html?v=9c1ef245&fields'+(board!=null?'='+encodeURIComponent(board)+'&play':''):'../battle.html?v=9c1ef245';document.body.append(frame);frame.focus()
+ $('#app').inert=true;document.body.classList.add('playing');frame.src=mode==='fields'?'../battle.html?v=078833e4&fields'+(board!=null?'='+encodeURIComponent(board)+'&play':''):'../battle.html?v=078833e4';document.body.append(frame);frame.focus()
 }
 (function atmosphere(){
  let cv=$('#flecks'),c=cv.getContext('2d'),p=Array.from({length:110},()=>[Math.random(),Math.random(),Math.random(),Math.random()]),last=-50;
