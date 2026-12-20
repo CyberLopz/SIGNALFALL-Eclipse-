@@ -480,7 +480,7 @@ async function execute(a,preferred,packet){
     src.closest('.half').style.zIndex=3;
     src.style.zIndex=10;
     src.animate(strikePath(source,v,src.offsetHeight,power),{duration:duration/.58});
-    sweep($('#board'),'filter',duration*1.57,t=>'brightness('+between(t,[[0,1],[.4,.67],[.66,1.32],[1,1]])+') saturate('+between(t,[[0,1],[.4,1.35],[.66,1],[1,1]])+')');
+    if(!matchMedia('(pointer:coarse)').matches)sweep($('#board'),'filter',duration*1.57,t=>'brightness('+between(t,[[0,1],[.4,.67],[.66,1.32],[1,1]])+') saturate('+between(t,[[0,1],[.4,1.35],[.66,1],[1,1]])+')');
     await wait(duration)
    }
    const impactSound=strong?'nova':({FIREWALL:'rift',GLITCH:'vortex',DEEP:'nova',CHOIR:'pierce',REWRITTEN:'vortex'}[d.f]||'rift');
@@ -878,23 +878,51 @@ document.addEventListener('pointerdown',e=>{
 });
 document.addEventListener('pointermove',e=>{
  let el=e.target.closest('[data-n]');
- if(el&&!drag&&prefs.motion){let b=el.getBoundingClientRect();el.style.setProperty('--tilt',((e.clientX-b.left)/b.width-.5)*18+'deg')}
+ if(e.pointerType!=='touch'&&el&&!drag&&prefs.motion){let b=el.getBoundingClientRect();el.style.setProperty('--tilt',((e.clientX-b.left)/b.width-.5)*18+'deg')}
  if(!drag||drag.id!==e.pointerId)return;
  let q=[e.clientX,e.clientY],a=drag;
  if(!a.active){
   if(Math.hypot(q[0]-a.p[0],q[1]-a.p[1])<8)return;
   if(sel?.el!==a.el)selectCard(a.el);
   if(!sel||!$('#shade').hidden){drag=null;return}
-  a.active=true;audio.play('draw');a.el.setPointerCapture(e.pointerId);
+  a.active=true;audio.play('draw');
+  if(a.el.isConnected&&a.el.hasPointerCapture(e.pointerId)===false){
+   try{a.el.setPointerCapture(e.pointerId)}catch{cancelDrag(e);return}
+  }
   if(a.hand){a.ghost=document.createElement('div');a.ghost.className='arrival ghost';a.ghost.innerHTML=card(sel.n,null,true);document.body.append(a.ghost)}
  }
  if(a.ghost)a.ghost.style.transform='translate(-50%,-50%) translate('+q[0]+'px,'+q[1]+'px) rotateZ(5deg)';
  else VFX.aim(a.start,q);
 });
+// Prefer an exact hit. Only help a fingertip in the empty gap beside a
+// highlighted target, and leave an ambiguous gap unclaimed.
+function nearbyTarget(x,y,targets){
+ let choice,nearest=Math.min(14,innerHeight*.029),second=Infinity;
+ for(const candidate of targets){
+  const b=candidate.getBoundingClientRect();
+  if(!b.width||!b.height)continue;
+  const d=Math.hypot(Math.max(b.left-x,0,x-b.right),Math.max(b.top-y,0,y-b.bottom));
+  if(d<nearest){second=choice?nearest:Infinity;nearest=d;choice=candidate}
+  else second=Math.min(second,d)
+ }
+ return second-nearest>2?choice:null
+}
+function cancelDrag(e){
+ if(!drag||e?.pointerId!=null&&drag.id!==e.pointerId)return;
+ const a=drag;drag=null;
+ if(!a.active)return;
+ a.ghost?.remove();suppress=true;reset()
+}
+window.addEventListener('blur',cancelDrag);
+window.addEventListener('orientationchange',cancelDrag);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelDrag()});
+document.addEventListener('lostpointercapture',e=>{if(e.target===drag?.el)cancelDrag(e)});
 function drop(e){
  if(!drag||e.pointerId!==drag.id)return;let a=drag;drag=null;if(!a.active)return;
  suppress=true;a.ghost?.remove();VFX.aim(null);
- const dest=document.elementFromPoint(e.clientX,e.clientY)?.closest('button');
+ let dest=document.elementFromPoint(e.clientX,e.clientY)?.closest('button');
+ if(!dest&&e.pointerType==='touch'&&e.type==='pointerup')
+  dest=nearbyTarget(e.clientX,e.clientY,$('.slot.valid,.reactor.valid'));
  if(e.type!=='pointercancel'&&(dest?.id==='reactor1'&&!a.hand||e.clientY>innerHeight*.095&&e.clientY<innerHeight*.78)&&(!a.hand||!dest?.matches('.held'))&&chooseTarget(dest,a.hand))return;
  reset()
 }
