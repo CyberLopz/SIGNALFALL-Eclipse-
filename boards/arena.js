@@ -485,6 +485,7 @@ async function execute(a,preferred,packet){
    }
    const impactSound=strong?'nova':({FIREWALL:'rift',GLITCH:'vortex',DEEP:'nova',CHOIR:'pierce',REWRITTEN:'vortex'}[d.f]||'rift');
    Guardians.notice(v,strong?1.35:.95);
+   if(!closeup)Scenery.react(v,strong||impacts.some(hit=>hit.destroyed));
    if(!closeup)pulse.impact();
    audio.play(impactSound,pan(v),a.overclock?.88:1);
    if(strong)audio.play('strike',pan(v),.82,.55);

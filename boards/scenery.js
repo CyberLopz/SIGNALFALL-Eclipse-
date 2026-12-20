@@ -28,7 +28,7 @@ const Scenery=(()=>{
   if(current==='network')Transmission.reset();
   current=id;resetArt();Guardians.select(id);Citadel.reset();finger=null;theme=themes[id];pulses=0;
   const [hero,index,[x,y],name,,color,,,action,box]=theme;
-  westTime=eastTime=last=-Infinity;
+  westTime=eastTime=last=-Infinity;echo=null;
   const [label,glow]=relics[box];
   const style=document.body.style;
   style.setProperty('--col',index%4*100/3+'%');
@@ -750,6 +750,62 @@ const Scenery=(()=>{
    candles.forEach(([x,y],i)=>glow(x+2*sin(t*8+i),y,31+5*sin(t*9+i*5)+4*cos(t*13+i),'#ffad47b6'))
   }
  }
+ // A pressure wave reaches the nearer edge first. Nothing here consumes a
+ // landmark tap, advances the hourglass or affects a player's next action.
+ let echo=null;
+ function react(point,heavy){
+  if(!prefs.motion||!point||Fields.browsing||!theme)return;
+  const x=Math.max(0,Math.min(1,point[0]/innerWidth)),y=point[1]/innerHeight;
+  echo={x,y,at:performance.now()/1000,k:heavy?1:.56};
+  if(heavy&&current==='network')Transmission.engage(echo.at);
+  if(current==='citadel')Citadel.strike((x>.5?1:-1)*echo.k*.58)
+ }
+ function response(t,right){
+  if(!echo)return 0;
+  const age=t-echo.at-.33*(right?1-echo.x:echo.x);
+  return age>0&&age<1.8?echo.k*sin(PI*age/1.8)*Math.exp(-age*1.28)*2.55:0
+ }
+ // Natural motion in the two margins, behind cards and touch targets.
+ function wake(c,w,h,t,right,flare){
+  const strength=response(t,right);
+  if(!strength)return;
+  const age=t-echo.at-.33*(right?1-echo.x:echo.x),col=theme[5],side=right?1:-1;
+  c.save();c.translate(right?w:0,0);
+  const origin=h*(.24+echo.y*.52),span=Math.min(w*.2,h*.41);
+  c.globalCompositeOperation='lighter';
+  c.globalAlpha=strength*.52;
+  flare(c,-side*span*.45,origin,span*.8,col+'68');
+  for(let j=0;j<23;j++){
+   const seed=j*2.39996,f=(j*.618)%1,r=span*(.008+.014*f);
+   const u=1-Math.exp(-age*(.65+f)),x=-side*span*(.88-u*(.39+.58*f));
+   const y=origin+span*(sin(seed)*(.38+u*.46)-age*.26);
+   c.save();c.translate(x,y);c.globalAlpha=strength*(.38+.52*f);
+   c.strokeStyle=col;c.fillStyle=col;c.lineWidth=Math.max(.75,r*.33);
+   c.beginPath();
+   switch(current){
+    case 'harbor': case 'drowned':
+     if(current==='harbor'){
+      c.ellipse(0,(h*.8-origin)*.73,r*(2+age*3),r*.68,0,0,PI)
+     }else{
+      c.arc(0,-age*span*.35,r*1.63,0,tau);
+      flare(c,-r,-age*span*.35-r,r,'#deffff')
+     }break;
+    case 'grove': case 'citadel':
+     c.rotate(seed+age*3);c.ellipse(0,0,r*2,r*(.55+.4*cos(age*7+seed)),0,0,tau);c.fill();break;
+    case 'celestial': case 'athenaeum':
+     c.rotate(seed+age*.6);c.moveTo(0,-3*r);c.lineTo(0,3*r);c.moveTo(-2*r,0);c.lineTo(2*r,0);
+     flare(c,0,0,r*3,'#fffaa8');break;
+    case 'singularity':
+     c.rotate(seed+age*4);c.ellipse(0,0,r*4,r*2,0,0,PI*1.4);break;
+    case 'frozen':
+     c.moveTo(-span*.13,3*r);c.quadraticCurveTo(0,0,span*.12,-2*r);break;
+    default:
+     c.moveTo(0,0);c.lineTo(side*r*1.55,-r*4);flare(c,side*r*1.55,-4*r,3*r,'#ffac54')
+   }
+   c.stroke();c.restore()
+  }
+  c.restore()
+ }
  function paint(c,w,h,t,flare,browsing){
   if(!theme||typeof prefs==="undefined")return;
   if(!prefs.motion){
@@ -765,14 +821,18 @@ const Scenery=(()=>{
   const westWidth=(compact||table) ? .82 : 1, eastWidth=compact ? .27 : table ? .30 : .33;
   c.save();c.translate(0,bounds.top);h=bounds.height;
   c.beginPath();c.rect(0,0,w,h);c.clip();
-  const heat=time=>Math.max(0,1-Math.max(0,t-time)/1.65);
+  const heat=(time,right=false)=>Math.max(response(t,right),1-Math.max(0,t-time)/1.65);
+  if(echo&&!browsing){
+   if(t-echo.at>2.2)echo=null;
+   else for(const right of [false,true])wake(c,w,h,t,right,flare)
+  }
   mist(c,w,h,t,compact);
   if(theme[1]===-1){
    const width=w*(table?.23:.26);
    for(const right of [false,true]){
     c.save();c.translate(right?w-width:0,0);
     c.beginPath();c.rect(0,0,width,h);c.clip();
-    const boost=heat(right?eastTime:westTime);
+    const boost=heat(right?eastTime:westTime,right);
     c.save();c.scale(width/418,h/941);
     panel(c,t,right,boost,flare);c.restore();
     if(right&&current==='harbor')airship(c,width,h,t,boost,flare);
@@ -791,9 +851,9 @@ const Scenery=(()=>{
   c.save();c.translate(w*(1-eastWidth+eastWidth*u/100),h*v/100);
   c.scale(w*eastWidth/313.5,h/627);
   c.save();c.translate(-313.5*u/100,-627*v/100);
-  terrain(c,t,true,heat(eastTime),flare);c.restore();
-  eastLife(c,t,heat(eastTime),flare);c.restore();
+  terrain(c,t,true,heat(eastTime,true),flare);c.restore();
+  eastLife(c,t,heat(eastTime,true),flare);c.restore();
   c.restore()
  }
- return {select,paint}
+ return {select,paint,react}
 })();
