@@ -285,6 +285,14 @@ input,select{font-family:inherit}
 .ann-title{margin:0 0 8px;font-size:26px;letter-spacing:.06em;color:#eae7db}
 .ann-body{margin:0 0 16px;font-size:14px;line-height:1.55;color:#c9cdd8;text-align:left}
 .ann-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+/* Landscape phones: art beside the text, buttons always in view. */
+@media (max-height:500px){
+.ann-card{width:min(660px,94vw);display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:18px;align-content:start;text-align:left;padding:14px 16px 0}
+.ann-art{grid-row:1/span 4;width:auto;height:min(260px,calc(92vh - 40px));margin:0}
+.ann-kicker,.ann-title,.ann-body,.ann-actions{grid-column:2}
+.ann-title{font-size:22px}.ann-body{font-size:13px;margin-bottom:10px}
+.ann-actions{justify-content:flex-start;position:sticky;bottom:0;background:#07080f;padding:8px 0 14px}
+}
 .modal-shade{position:absolute;inset:0;background:rgba(3,2,10,.78);backdrop-filter:blur(3px)}
 .inspect-box{position:relative;display:flex;gap:14px;align-items:flex-start;max-width:94vw}
 .inspect-box #inspect-card{width:min(272px,56vw)}

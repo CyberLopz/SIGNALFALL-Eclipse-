@@ -2912,6 +2912,8 @@ function renderAccount() {
       ". Server collections sync across devices. Guest progress stays separate."
     : "Guest play saves on this device. Accounts require the optional SIGNALFALL server; guest collections cannot be imported into competitive accounts.";
   $("#auth-form").hidden = !!onlineUser || !onlineAvailable;
+  // The password note only applies next to the sign-in form.
+  $("#screen-account .fineprint").hidden = $("#auth-form").hidden;
   if (!onlineUser && !onlineAvailable)
     $("#account-status").textContent =
       "Your Eclipse profile saves on this device. Cloud sync and trading require the SIGNALFALL account server. Use a backup to transfer your collection and campaign.";

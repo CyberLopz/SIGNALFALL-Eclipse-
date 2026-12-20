@@ -3,6 +3,13 @@
 // layout and hit testing without interrupting a pack, a duel or a text field.
 (()=>{
  const view=document.getElementById('viewport'),frame=view.querySelector('iframe');
+ // A link inside the game can load this page into a game frame. The outer page already
+ // rotates and fits, so load the framed page directly instead of nesting a second copy.
+ if(window.top&&window.top!==window){
+  const page=new URL(frame.dataset.page,location.href);
+  page.search=location.search;page.hash=location.hash;
+  location.replace(page.href);return
+ }
  const visual=window.visualViewport;
  const touch=navigator.maxTouchPoints>0 || matchMedia('(any-pointer:coarse)').matches;
  const mobile=matchMedia('(max-width:1024px), (max-height:500px)');

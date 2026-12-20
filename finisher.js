@@ -455,7 +455,7 @@ const CoreBreak=(()=>{
   document.body.classList.add('core-browsing');
   $$('#board video').forEach(v=>v.pause());
   const box=document.createElement('section');box.id='break-preview';
-  box.innerHTML='<div class="br-sheet"><div class="br-head"><a href="./">‹ Home</a><span>SIGNALFALL &nbsp; / &nbsp; ECLIPSE</span><button class="br-audio"></button></div>'+
+  box.innerHTML='<div class="br-sheet"><div class="br-head"><a href="./" target="_top">‹ Home</a><span>SIGNALFALL &nbsp; / &nbsp; ECLIPSE</span><button class="br-audio"></button></div>'+
    '<h1>Core finishers</h1><p>Choose a Core to destroy. Preview battles don’t affect your progress.</p>'+
    '<div class="br-skins">'+Object.entries(styles).map(([id,s])=>'<button data-skin="'+id+'"><canvas aria-hidden="true"></canvas>'+s.name+'</button>').join('')+'</div>'+
    '<div class="br-side"><button>Victory</button><button>Defeat</button></div>'+
