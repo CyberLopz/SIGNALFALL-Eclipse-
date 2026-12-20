@@ -25,7 +25,8 @@ const prefs={motion:true},c=vm.runInNewContext(read('citadel.js')+'\n'+read('gua
  VFX:{burst:()=>visuals.push('burst'),bolt:()=>visuals.push('bolt')}
 });
 function click(id){t+=500;callbacks.click({type:'click',detail:0,target:nodes[id],stopPropagation:noop})}
-for(const f of P.FIELDS){
+const stages=[...P.FIELDS,...P.MODE_FIELDS];
+for(const f of stages){
  c.select(f.id);const before=particles.length;
  click('shrine');click('shrine');click('shrine');click('cache');click('east-action');
  assert(particles.length>before);
@@ -75,16 +76,16 @@ checkScene(844,390,0,390,true,1,.33);
 checkScene(1366,768,0,768,false,.82,.30);
 for(const id of ['shrine','east-action','cache']){
  const titles=labels.filter(([key])=>key===id).map(([,v])=>v);
- assert.equal(new Set(titles).size,id==='cache'?3:7);
+ assert.equal(new Set(titles).size,id==='cache'?3:stages.length);
  assert(titles.every(v=>!/cannon|treasure/i.test(v)));
 }
 assert(particles.includes('lantern')&&particles.includes('seal-card')&&particles.includes('note'));
 for(const id of ['e1','ft','rw'])assert(fs.existsSync('dist/lobby/reliquary-'+id+'.webp'));
-assert.equal(visuals.filter(x=>x==='bolt').length,6);
+assert.equal(visuals.filter(x=>x==='bolt').length,stages.length-1);
 assert.equal(visuals.filter(x=>x==='bell').length,3);
 for(const name of new Set(sounds))assert(fs.existsSync('dist/audio/'+name+'.mp3'));
-for(const key of ['shrine','caldera','eclipse-table','east','armatures','regalia',...P.FIELDS.map(f=>f.id)])assert.equal(fs.readFileSync('dist/atelier/'+key+'.webp').toString('ascii',8,12),'WEBP');
+for(const key of ['shrine','caldera','eclipse-table','east','armatures','regalia',...stages.map(f=>f.id)])assert.equal(fs.readFileSync('dist/atelier/'+key+'.webp').toString('ascii',8,12),'WEBP');
 const before=particles.length;prefs.motion=false;click('shrine');click('cache');click('east-action');assert.equal(particles.length,before);
 c.paint(context,400,810,t/1000,()=>assert.fail('reduced motion'),false);
 const initial=sounds.length;nodes.shade.hidden=false;click('cache');assert.equal(sounds.length,initial);
-console.log('Verified 7 landmarks, three-step effects, distinct east interactions, relic boxes, audio paths, modal and reduced motion handling.');
+console.log('Verified 11 landmark pairs, three-step effects, distinct east interactions, relic boxes, audio paths, modal and reduced motion handling.');

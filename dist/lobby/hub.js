@@ -29,7 +29,7 @@ function openEclipse(mode,practice,friend,board){
  window.eclipseView={
   back:PROFILE.backOf(S).id,seasonEmote:S.season.emote,
   raid,marks:practice||friend||mode==='draft'?[]:S.breach?.cores,
-  claimed:S.grantedDecks.slice(),friend,field:raid?.boss.field||friend?.field||equippedArena(),
+  claimed:S.grantedDecks.slice(),friend,field:PROFILE.matchField(mode,mode==='career'&&B?.campaignNode,friend?.field||equippedArena()),
   fields:mode==='fields'?PROFILE.FIELDS.map(c=>({id:c.id,open:c.test(S),progress:c.cur(S)})):null,
   async equipField(id){
    if(mode!=='fields'||!PROFILE.FIELDS.some(c=>c.id===id&&c.test(S)))return false;
