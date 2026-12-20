@@ -22,8 +22,6 @@
 .cb-art[data-sleeve=venom]{background-image:url(backs/venom.webp)}
 .cb-art[data-sleeve=verdant]{background-image:url(backs/verdant.webp)}
 .cb-art[data-sleeve=void]{background-image:url(backs/void.webp)}
-.cb-art[data-sleeve=sunfall]{background-image:url(sunfall.svg)}
-.cb-art[data-sleeve=umbra]{background-image:url(umbra.svg)}
 /* Static thumbnails have no effects nodes. The full finish has a breathing
    jewel, light on the metal, and a second layer matched to the design. */
 .cb-art:not(:empty)::before,.cb-art:not(:empty)::after,.cb-orbit,.cb-trail{content:"";position:absolute;inset:0;mix-blend-mode:screen}
@@ -55,6 +53,51 @@
 @keyframes cb-spin{from{transform:translate(-50%,-50%)}to{transform:translate(-50%,-50%) rotate(360deg)}}
 @keyframes cb-light{0%,100%{opacity:.07;transform:scale(.67)}48%{opacity:.56;transform:scale(1.07)}}
 @keyframes cb-flash{0%,70%{transform:translateX(-100%);opacity:0}82%{opacity:.64}97%,100%{transform:translateX(100%);opacity:0}}
+/* Fit the two full metal frames inside the sleeve, including Sunfall's crown.
+   Keep the painted geometry still. Only reflected light and sparks move. */
+.cb-art[data-sleeve=sunfall]{background-image:url(backs/sunfall.webp);background-size:129% 106.8%}
+.cb-art[data-sleeve=umbra]{background-image:url(backs/umbra.webp);background-size:127% 113.8%}
+.cb-art[data-sleeve=sunfall]:not(:empty)::before{
+ inset:16% 4% 15%;background:radial-gradient(closest-side,#fff9be 0%,#ffad32 16%,#ff5b0522 49%,#ff72059c 59%,transparent 97%);
+ animation:cb-solar-bloom 4.8s ease-in-out infinite
+}
+[data-sleeve=sunfall] .cb-orbit{
+ width:78%;background:repeating-conic-gradient(transparent 0deg 28deg,#ff7313aa 44deg,#fff5a7 46deg,transparent 53deg 120deg);
+ mask-image:radial-gradient(closest-side,transparent 55%,#000 70%,transparent 97%);
+ animation-duration:17s;opacity:.7
+}
+[data-sleeve=sunfall] .cb-trail i{width:1%;aspect-ratio:1/1.8;background:#fff4ad;box-shadow:0 0 3px #ffb831,0 0 6px #ff6016;animation-name:cb-ember;animation-duration:4.3s}
+[data-sleeve=sunfall] .cb-trail i:nth-child(2){left:77%;top:84%;animation-duration:5.8s}
+[data-sleeve=sunfall] .cb-trail i:nth-child(3){top:37%;left:85%}
+[data-sleeve=sunfall] .cb-trail i:nth-child(4){top:89%;left:25%}
+@keyframes cb-ember{
+ 0%,100%{opacity:0;transform:translate(0,0) scale(.45)}
+ 19%,47%{opacity:1}
+ 34%{transform:translate(370%,-520%) rotate(20deg)}
+ 70%{opacity:.45;transform:translate(-180%,-970%) rotate(-19deg)}
+ 99%,100%{transform:translate(260%,-1560%) scale(.22)}
+}
+@keyframes cb-solar-bloom{0%,100%{opacity:.14;transform:scale(.84)}45%{opacity:.63;transform:scale(1.07)}62%{opacity:.44;transform:scale(1.02)}}
+.cb-art[data-sleeve=umbra]:not(:empty)::before{
+ inset:30% 33% 33%;clip-path:polygon(50% 4%,92% 52%,50% 95%,8% 52%);
+ background:linear-gradient(125deg,#5730ff1a 12%,#79cfff 36%,#f7dcff 46%,#9754ff 64%,transparent 89%);
+ animation:cb-amethyst 6.4s ease-in-out infinite
+}
+@keyframes cb-amethyst{0%,100%{opacity:.08}46%{opacity:.68}72%{opacity:.26}}
+[data-sleeve=umbra] .cb-orbit{
+ width:68%;top:49.4%;opacity:.76;
+ background:conic-gradient(transparent 5%,#7836e7a8 20%,#c093ff 24%,transparent 28% 56%,#5c50ff91 69%,#cb9bff 74%,transparent 79%);
+ mask-image:radial-gradient(closest-side,transparent 34%,#0008 69%,#000 84%,transparent 94%);
+ animation-duration:23s;animation-direction:reverse
+}
+[data-sleeve=umbra] .cb-trail i{
+ width:6%;clip-path:polygon(50% 0,57% 42%,100% 50%,57% 58%,50% 100%,43% 58%,0 50%,43% 42%);
+ background:radial-gradient(#fff 18%,#deceff 36%,#9283ff);animation-name:cb-star;animation-duration:6s
+}
+[data-sleeve=umbra] .cb-trail i:nth-child(1){left:13.8%;top:47%}
+[data-sleeve=umbra] .cb-trail i:nth-child(2){left:47%;top:72.4%}
+[data-sleeve=umbra] .cb-trail i:nth-child(3){left:80%;top:47%}
+[data-sleeve=umbra] .cb-trail i:nth-child(4){left:47%;top:22%}
 .calm .cb-art>*,.calm .cb-art:not(:empty)::before,.calm .cb-art:not(:empty)::after,#enemyhand .cb-trail{display:none}
 @media(prefers-reduced-motion:reduce){
  .cb-art>*,.cb-art:not(:empty)::before,.cb-art:not(:empty)::after{display:none}

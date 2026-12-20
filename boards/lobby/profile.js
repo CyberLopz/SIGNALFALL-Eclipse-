@@ -1221,7 +1221,7 @@
     ["chrono", "Chrono Gear", "#ffb04d", "craft-10"],
     ["aurora", "Aurora Veil", "#9effef", "distinct-100"],
     ["sunfall", "Sunfall", "#ffd475", "packs-10", "Free tier 1"],
-    ["umbra", "Umbra", "#88f9ff", "craft-5", "Premium tier 5"]
+    ["umbra", "Umbra", "#bd94ff", "craft-5", "Premium tier 5"]
   ].map(([id,name,tint,key,pass]) => {
     const achievement=ACHIEVEMENTS.find(a => a.id===key);
     if(key && !achievement)throw Error("Missing back achievement: "+key);
