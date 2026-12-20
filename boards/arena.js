@@ -650,7 +650,7 @@ function results(intro=false){
  document.body.classList.add('showing-verdict');
  $$('#board video').forEach(v=>v.pause());
  const host=$('#modal');host.className='endcard';host.setAttribute('aria-label','Match result');
- Verdict.show(host,{b:B,mode:raid?'Breach · Attempt '+B.breach.attempt:friend?'Duel preview':fieldDemo?'Test duel':finisherDemo?'Preview':isDraft?'Relic Draft':run?'Eclipse Gauntlet':'Free Play',opponent:B.sides[1].name,
+ Verdict.show(host,{b:B,field:Fields.current,mode:raid?'Breach · Attempt '+B.breach.attempt:friend?'Duel preview':fieldDemo?'Test duel':finisherDemo?'Preview':isDraft?'Relic Draft':run?'Eclipse Gauntlet':'Free Play',opponent:B.sides[1].name,
   primary,extra:raid||friend?'':fieldDemo?button('fields','Arenas'):finisherDemo?button('browseBreak','Choose Core'):isDraft?'':button('duel','New duel'),home:raid?'':button(isDraft?'draftHome':'home','Home','home'),
   summary:[summary,bridge?.seasonXP?'+'+bridge.seasonXP+' Season XP':''].filter(Boolean).join(' · '),details:raid||friend||fieldDemo||finisherDemo||isDraft?'':'<h2>Free Play record</h2><p>'+record[0]+' wins · '+record[1]+' losses · '+record[2]+' draws</p>',
   intro,motion:prefs.motion})

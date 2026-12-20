@@ -43,7 +43,14 @@ const Verdict=(()=>{
   if(other<=5&&other>0)return 'So close. The enemy Core held at '+other+' HP.';
   return 'Your Core shattered. The signal went dark.'
  }
- function show(root,{b,me=0,mode,opponent,primary,extra='',home,details='',summary='',reward='',motion=true,intro=true}){
+ // Only catalog entries may contribute an image URL or CSS tokens.
+ const stages={
+  harbor:['#7feeff','spray'],citadel:['#ff9cc5','petals'],network:['#ff654b','embers'],
+  frozen:['#beedff','ice'],celestial:['#ffdc79','stars'],drowned:['#55ffda','spray'],
+  singularity:['#ce97ff','stars'],hollow:['#ffab56','embers'],riftgate:['#fa345f','embers'],
+  grove:['#8bffc1','petals'],athenaeum:['#d6aaff','stars']
+ };
+ function show(root,{b,me=0,mode,field='harbor',opponent,primary,extra='',home,details='',summary='',reward='',motion=true,intro=true}){
   const win=b.winner===me,draw=b.winner===-1,loss=!draw&&!win;
   const word=draw?'Draw':win?'Victory':'Defeat',left=b.sides[me],right=b.sides[1-me],stats=b.stats||[{},{}],own=stats[me],foe=stats[1-me];
   const compare=[['Creature damage','dmg'],['Core damage','core'],['Healing','heal'],['Shield absorbed','absorbed']];
@@ -51,10 +58,12 @@ const Verdict=(()=>{
   const numbers=[['core','Core HP',hp(left),hp(right)],['swords','Core damage',own.core||0],['shield','Blocked',own.absorbed||0],reward?['coin','Credits',reward]:['heart','Healed',own.heal||0]];
   const metrics=numbers.map(([symbol,name,value,other])=>'<div>'+icon(symbol)+'<span>'+name+'</span><b>'+safe(value)+(other!=null?'<small> vs </small><em>'+other+'</em>':'')+'</b></div>').join('');
   const log=(b.log||[]).map(l=>'<p>'+safe(l.replace(/<\/?b>/g,''))+'</p>').join('');
+  if(!Object.hasOwn(stages,field))field='harbor';
+  const [tint,style]=stages[field];
   let motes='';
   if(motion)for(let j=0;j<38;j++)motes+='<i style="left:'+((j*37.3)%99)+'%;top:'+((j*61.57)%94)+'%;--speed:'+(4+j%6)+'s;--delay:-'+(j*.63)+'s;--size:'+(1+j%4)+'px"></i>';
   root.innerHTML='<section class="verdict vr-'+word.toLowerCase()+(!motion?' vr-still':!intro?' vr-return':'')+'" aria-label="Match result">'+
-   '<div class="vr-scene" aria-hidden="true"><div class="vr-hero"></div><div class="vr-light"></div><div class="vr-dust">'+motes+'</div></div>'+
+   '<div class="vr-scene" aria-hidden="true"><div class="vr-hero"></div><div class="vr-terrain" style="background-image:url('+new URL('atelier/'+field+'.webp',location.href).href+')"></div><div class="vr-light"></div><div class="vr-dust vr-'+style+'" style="--stage:'+tint+'">'+motes+'</div></div>'+
    '<div class="vr-bar"><div class="vr-brand"><svg viewBox="0 0 48 50" aria-hidden="true"><path fill="currentColor" d="M4 37 21 5h24l-5 9H26l-4 7h14L20 47l3-17H17l-4 7Z"/></svg><div>SIGNAL<span>FALL</span><small>ECLIPSE</small></div></div><span>'+safe(mode)+' <i></i> Turn '+Math.max(left.turn,right.turn)+'</span></div>'+
    '<div class="vr-stage"><div class="vr-main">'+crest(loss)+'<h1 tabindex="-1">'+word+'</h1><div class="vr-ray"></div><p>'+describe(b,me)+'</p>'+
     (summary?'<strong>'+safe(summary)+'</strong>':'')+'</div></div>'+
@@ -64,6 +73,12 @@ const Verdict=(()=>{
    '<div class="vr-columns"><div><h2>Match summary</h2><table><thead><tr><th>Turn '+left.turn+'</th><th>You</th><th>'+safe(opponent||'Rival')+'</th></tr></thead><tbody>'+vs+'</tbody></table><p class="vr-reserve">'+left.signal+' Signal left &nbsp; · &nbsp; '+left.hand.length+' in hand</p>'+details+'</div>'+
    '<div><h2>Battle log</h2><div class="vr-log">'+(log||'<p>No moves recorded.</p>')+'</div></div></div></section></section>';
   const view=root.querySelector('.verdict'),sheet=view.querySelector('.vr-sheet'),review=view.querySelector('.vr-review'),back=view.querySelector('.vr-back');
+  // Only the first arrival plays the reward reveal. Reopening details
+  // cannot replay the celebration or change the credited amount.
+  if(intro&&motion&&reward){
+   const earned=view.querySelector('.vr-metrics > div:last-child');
+   earned?.classList.add('vr-earned')
+  }
   const toggle=open=>{
    sheet.hidden=!open;
    for(const area of view.querySelectorAll('.vr-bar,.vr-stage,.vr-bottom'))area.inert=open;

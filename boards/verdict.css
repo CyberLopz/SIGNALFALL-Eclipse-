@@ -169,3 +169,23 @@ body.in-battle #battle-root.result-mode:has(.verdict),#shade #modal.endcard{
 }
 .verdict.vr-still *,.verdict.vr-return :is(.vr-hero,.vr-crest,h1,.vr-ray,.vr-main p,.vr-main strong,.vr-bottom){animation:none!important}
 @media(prefers-reduced-motion:reduce){.verdict *{animation:none!important}}
+
+/* Return to the battlefield behind the result, keeping the controls clear. */
+.verdict .vr-terrain{
+ background-position:left center;background-size:cover;opacity:.84;left:44%;
+ mask-image:linear-gradient(90deg,transparent,#000 38%);
+ animation:vr-terrain-in 1.65s cubic-bezier(.16,.8,.3,1) both
+}
+.verdict.vr-defeat .vr-terrain{filter:saturate(.48) brightness(.68);opacity:.66}
+.verdict .vr-dust i{background:var(--stage);box-shadow:0 0 9px var(--stage)}
+.verdict .vr-petals i{width:calc(2.5 * var(--size));border-radius:100% 10% 100% 10%;rotate:32deg}
+.verdict .vr-ice i{height:calc(4 * var(--size));rotate:37deg;clip-path:polygon(0 80%,65% 0,100% 35%,50% 100%)}
+.verdict .vr-spray i{width:calc(2 * var(--size));height:calc(2 * var(--size));border-radius:50%;border:1px solid var(--stage);background:transparent}
+.verdict .vr-stars i{scale:2;clip-path:polygon(50% 0,65% 40%,100% 50%,65% 60%,50% 100%,35% 60%,0 50%,35% 40%)}
+.verdict .vr-embers i{height:calc(3 * var(--size));rotate:24deg}
+.verdict .vr-earned b{animation:vr-bank .68s .84s both}
+.verdict.vr-defeat .vr-crest g:last-child path{transform-origin:center;animation:vr-split .99s ease-out both}
+.verdict.vr-return :is(.vr-terrain,.vr-crest g:last-child path){animation:none}
+@keyframes vr-terrain-in{from{transform:scale(1.14);opacity:0}}
+@keyframes vr-bank{0%{opacity:0;transform:translateY(.4em)}55%{color:#fff;transform:scale(1.12);text-shadow:0 0 .7em #ffbc31}100%{transform:none}}
+@keyframes vr-split{from{opacity:0;transform:translateY(-27px) scale(.7)}60%{opacity:1;transform:translateY(3px)}}
