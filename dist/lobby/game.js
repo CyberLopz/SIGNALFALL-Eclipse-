@@ -3752,12 +3752,25 @@ function avatarHTML(a, frameId, px) {
       : `<img src="${artPath}" alt="">`;
   return `<span class="pf-avatar fr-${frameId}" style="width:${px}px;height:${px}px">${media}</span>`;
 }
+function masteryTitle(t){
+  if(!t?.faction||!t.test(S))return esc(t?.faction?"OPERATOR":t?.name||"OPERATOR");
+  return '<span class="pf-gilded" style="--metal:'+t.tint+'">'+esc(t.name)+'</span>'
+}
+function masteryDisplay(){
+  const titles=PROFILE.TITLES.filter(t=>t.faction),earned=titles.filter(t=>t.test(S)).length;
+  return '<section class="panel pf-sec pf-mastery"><h3>FACTION MASTERY</h3><div class="pf-insignia">'+titles.map(t=>{
+   const wins=S.mastery?.[t.faction]||0,open=t.test(S),active=identityOf().title===t.id;
+   return '<button data-cos="title:'+t.id+'" style="--metal:'+t.tint+';--portrait:url(../art/'+t.art+'.webp)" aria-pressed="'+active+'" '+(open?'':'disabled')+'>'+
+    '<span>'+esc(t.faction)+'</span><b>'+esc(t.name)+'</b><small>'+(active?'Equipped':open?'Equip title':wins+' / 10 wins')+'</small>'+
+    '<i style="width:'+Math.min(wins*10,100)+'%"></i></button>'
+  }).join('')+'</div><p class="fineprint">'+(earned>=4?'Convergence unlocked · Equip it in Border Frames.':'Master four factions to unlock the Convergence frame. '+earned+' / 4 mastered.')+'</p></section>'
+}
 function renderProfileBanner() {
   const el = $("#m-profile");
   if (!el) return;
   const idn = identityOf();
   const t = PROFILE.TITLES.find((x) => x.id === idn.title);
-  el.innerHTML=avatarHTML(avatarDef(idn.avatar),idn.frame,46)+'<span class="profile-name"><b>'+esc(idn.name||"Relay")+'</b><small>'+esc(t?.name||"Operator")+'</small></span>';
+  el.innerHTML=avatarHTML(avatarDef(idn.avatar),idn.frame,46)+'<span class="profile-name"><b>'+esc(idn.name||"Relay")+'</b><small>'+masteryTitle(t)+'</small></span>';
   kickVideos();
 }
 async function setIdentityUI(patch) {
@@ -3907,7 +3920,8 @@ function renderProfile() {
     .concat(ownedCount(0) > 0 ? [SF_SECRET] : [])
     .sort((x, y) => rarityRank[x.r] - rarityRank[y.r] || x.name.localeCompare(y.name));
   root.innerHTML = `
-  <div class="panel pf-head">${avatarHTML(a, idn.frame, 96)}<div class="pf-head-text"><h3>${esc(idn.name)}</h3><p class="pf-title">${esc(titleDef ? titleDef.name : "OPERATOR")}</p><p class="fineprint">${S.wins} W \u2014 ${S.losses} L \u2014 ${S.draws || 0} D \u00b7 ${S.matchesPlayed} matches</p><p class="fineprint">\u{1F3C6} ${pts} achievement points \u00b7 ${achN}/${PROFILE.ACHIEVEMENTS.length} unlocked</p></div></div>
+  <div class="panel pf-head">${avatarHTML(a, idn.frame, 96)}<div class="pf-head-text"><h3>${esc(idn.name)}</h3><p class="pf-title">${masteryTitle(titleDef)}</p><p class="fineprint">${S.wins} W \u2014 ${S.losses} L \u2014 ${S.draws || 0} D \u00b7 ${S.matchesPlayed} matches</p><p class="fineprint">\u{1F3C6} ${pts} achievement points \u00b7 ${achN}/${PROFILE.ACHIEVEMENTS.length} unlocked</p></div></div>
+  ${masteryDisplay()}
   <button class="pf-field" id="pf-field"></button>
   <section class="core-gallery" aria-label="Core showcase"></section>
 ${nextUnlockHTML()}
