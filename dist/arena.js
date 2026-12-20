@@ -391,10 +391,37 @@ function chooseTarget(el,dropped=false){
  else execute(a,el?.dataset.slot!=null?+el.dataset.slot:undefined);
  return true
 }
-function floating(el,text,color){
+// Contact is measured in screen space. Banking and recoil follow the
+// incoming blow even when the enemy attacks diagonally across the board.
+function strikePath(from,to,height,power){
+ const dx=to[0]-from[0],dy=to[1]-from[1],len=Math.hypot(dx,dy)||1;
+ const reach=Math.max(0,len-height*.41),bank=dx/len,sign=Math.sign(dy);
+ const key=(offset,d,z,tilt,roll,k,easing='linear')=>({
+  offset,easing,transform:'translate3d('+dx*d/len+'px,'+dy*d/len+'px,'+z+'px) rotateX('+tilt+'deg) rotateZ('+roll+'deg) scale('+k+')'
+ });
+ return [key(0,0,0,9,0,1,'ease-out'),key(.27,-height*.14,64,sign*18,-bank*11,1.09,'cubic-bezier(.62,0,.9,.56)'),
+  key(.58,reach,0,-sign*12,bank*8,.99),key(.644,reach,0,-sign*8,bank*6,.97,'cubic-bezier(.16,.74,.29,1)'),
+  key(.9,-height*.034*power,18,sign*4,-bank*3,1.02,'ease-in-out'),key(1,0,0,9,0,1)]
+}
+function deflect(el,from,power,guard){
+ const p=center(el);if(!p||!from||!prefs.motion||!el.classList.contains('slot'))return;
+ const dx=p[0]-from[0],dy=p[1]-from[1],k=el.offsetHeight*(guard?.045:.105)*power/(Math.hypot(dx,dy)||1);
+ const pose=m=>'translate3d('+dx*k*m+'px,'+dy*k*m+'px,0) rotateX('+(9+13*m*Math.sign(dy))+'deg) rotateZ('+dx*k*m*.45+'deg)';
+ el.animate([{transform:pose(0)},{offset:.16,transform:pose(1)},{offset:.56,transform:pose(-.21)},{transform:pose(0)}],{duration:320,easing:'ease-out'})
+}
+function floating(el,text,color,from){
  let p=center(el);if(!p)return;let tag=document.createElement('div');tag.className='float';tag.textContent=text;
- Object.assign(tag.style,{left:p[0]+'px',top:p[1]+'px',color});document.body.append(tag);
- tag.animate([{transform:'translate(-50%,-30%) scale(.5)',opacity:0},{transform:'translate(-50%,-75%) scale(1.2)',opacity:1,offset:.18},{transform:'translate(-50%,-135%)',opacity:1,offset:.7},{transform:'translate(-50%,-180%)',opacity:0}],{duration:880}).onfinish=()=>tag.remove();
+ const x=from?p[0]-from[0]:0,y=from?p[1]-from[1]:-1,len=Math.hypot(x,y)||1;
+ const travel=Math.min(innerWidth,innerHeight)*.105,margin=Math.min(125,innerWidth*.125);
+ const frame=(t,k,opacity,offset)=>{
+  const px=Math.max(margin,Math.min(innerWidth-margin,p[0]+x/len*t*travel));
+  const py=Math.max(innerHeight*.058,Math.min(innerHeight*.94,p[1]+(y/len*t-.32*Math.sin(t*Math.PI))*travel));
+  return {transform:'translate('+px+'px,'+py+'px) translate(-50%,-50%) scale('+k+')',opacity,offset}
+ };
+ Object.assign(tag.style,{color,whiteSpace:'nowrap'});document.body.append(tag);
+ const frames=prefs.motion?[frame(0,.6,0,0),frame(.38,1.24,1,.14),frame(.8,1,1,.68),frame(1,1,0,1)]:
+  [frame(0,1,1,0),frame(0,1,1,.78),frame(0,1,0,1)];
+ const anim=tag.animate(frames,{duration:810});anim.onfinish=anim.oncancel=()=>tag.remove()
 }
 async function cinematic(n,d,actor){
  let m=$('#movie');m.hidden=false;m.style.setProperty('--c',paint(actor));m.style.backgroundImage='linear-gradient(90deg,#040617e6,#0e1125aa,#040617f2),url('+art(n)+')';
@@ -444,17 +471,15 @@ async function execute(a,preferred,packet){
    Guardians.notice(source,.25);
    audio.play('slice',pan(source),strong?.82:1.11,.94);
    if(move&&src){
-    const [dx,dy]=[v[0]-source[0],v[1]-source[1]];
     const slab=document.createElement('div');slab.className='attackTitle'+(i?' rival':'');
     slab.style.setProperty('--beam',color);slab.style.setProperty('--art','url('+(foil?Breach.poster(foil):art(n))+')');
     slab.innerHTML='<small>'+(a.overclock?'OVERCLOCK  /  ':'')+d.name+'</small><b>'+(d.an||'Strike')+'</b>';
     document.body.append(slab);
     slab.animate([{transform:'translateX(-60%)',opacity:0},{transform:'translateX(0)',opacity:1,offset:.14},{transform:'translateX(4%)',opacity:1,offset:.73},{transform:'translateX(30%)',opacity:0}],duration+435).onfinish=()=>slab.remove();
     VFX.combat('wind',source,v,color,d.f,power,duration);
-    const frame=(t,z,r,k,offset)=>({transform:'translate3d('+dx*t+'px,'+dy*t+'px,'+z+'px) rotateX('+r+'deg) rotateZ('+(-r*.35)+'deg) scale('+k+')',offset});
     src.closest('.half').style.zIndex=3;
     src.style.zIndex=10;
-    src.animate([frame(0,0,9,1,0),frame(-.13,138,-17,1.1,.32),frame(.76,78,24,1,.58),frame(.76,78,24,1,.67),frame(-.03,20,-6,1,.9),frame(0,0,9,1,1)],{duration:duration/.58,easing:'linear'});
+    src.animate(strikePath(source,v,src.offsetHeight,power),{duration:duration/.58});
     sweep($('#board'),'filter',duration*1.57,t=>'brightness('+between(t,[[0,1],[.4,.67],[.66,1.32],[1,1]])+') saturate('+between(t,[[0,1],[.4,1.35],[.66,1],[1,1]])+')');
     await wait(duration)
    }
@@ -464,34 +489,36 @@ async function execute(a,preferred,packet){
    audio.play(impactSound,pan(v),a.overclock?.88:1);
    if(strong)audio.play('strike',pan(v),.82,.55);
    if(move&&!closeup){
-    VFX.combat('contact',v,source,color,d.f,power,strong?900:715);
+    const guard=impacts.some(hit=>hit.side!==i&&hit.uid===a.targetUid&&hit.shieldLost&&!hit.hpDelta);
+    VFX.combat(guard?'guard':'contact',v,source,guard?'#66edff':color,d.f,power,strong?690:540);
+    if(!strikes&&!impacts.some(hit=>hit.uid!=null&&hit.uid===a.targetUid&&hit.destroyed))deflect(victim,source,power,guard);
     if(prefs.haptics&&navigator.vibrate)navigator.vibrate(strong?[32,30,55]:22);
-    let cam=$('#arena');cam.style.transformOrigin=v[0]+'px '+v[1]+'px';
-    const shake=[[1,0,0],[1+.065*power,3,-5],[1.043,-6,3],[1.023,2,-2],[1,0,0]];
-    sweep(cam,'transform',strong?480:325,t=>{
-     const [k,x,y]=[0,1,2].map(i=>between(t*(2-t),shake.map((v,j)=>[j/4,v[i]])));
-     return 'scale('+k+') translate('+x+'px,'+y+'px)'
+    const cam=$('#arena'),angle=Math.atan2(v[1]-source[1],v[0]-source[0]);
+    cam.style.transformOrigin='50% 50%';
+    sweep(cam,'transform',strong?345:245,t=>{
+     const k=(1-t)**2*power*(guard?.45:1),push=Math.sin(t*16)*k*Math.min(innerHeight*.009,7);
+     return 'translate('+Math.cos(angle)*push+'px,'+Math.sin(angle)*push+'px) scale('+(1+.023*k)+')'
     });
-    if(strong)VFX.bolt(source,v,color)
    }
    // Attacks twice: show each strike with its own lunge, impact and number.
    if(strikes){
     const at=st=>st.uid==null?$('#reactor'+st.side):$('#u'+st.uid);
     const tag=st=>st.amount?'−'+st.amount:st.shieldLost?'Shield −'+st.shieldLost:'0';
-    floating(at(strikes[0]),tag(strikes[0]),'#ffae86');
+    deflect(at(strikes[0]),source,power,!strikes[0].amount);
+    floating(at(strikes[0]),tag(strikes[0]),'#ffae86',source);
     for(const st of strikes.slice(1)){
      await wait(move?250:140);
      const el=at(st),p=center(el)||v;
      if(move&&src){
-      const [jx,jy]=[(p[0]-source[0])*.62,(p[1]-source[1])*.62];
-      src.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d('+jx+'px,'+jy+'px,70px) scale(1.06)',offset:.45},{transform:'translate3d(0,0,0)'}],{duration:300,easing:'ease-out'});
-      await wait(135);
-      VFX.combat('contact',p,source,color,d.f,power*.85,620)
+      src.animate(strikePath(source,p,src.offsetHeight,.85),{duration:270});
+      await wait(157);
+      deflect(el,source,.85,!st.amount);
+      VFX.combat(st.amount?'contact':'guard',p,source,st.amount?color:'#66edff',d.f,power*.85,460)
      }
      audio.play(impactSound,pan(p),a.overclock?.94:1.08);
      if(!closeup)pulse.impact();
      if(move&&prefs.haptics&&navigator.vibrate)navigator.vibrate(18);
-     floating(el,tag(st),'#ffae86')
+     floating(el,tag(st),'#ffae86',source)
     }
    }
   }else if(a.type==='fracture'){
@@ -556,10 +583,20 @@ async function execute(a,preferred,packet){
    // Double strikes already showed their own numbers.
    const struck=strikes?.some(st=>st.side===imp.side&&st.uid===imp.uid);
    let msg=struck?(kill?'KO':''):(v?(v>0?'+':'')+v:imp.shieldLost?'Shield −'+imp.shieldLost:imp.kind||'')+(kill?' KO':'');
-   if(msg)floating(el,msg,v<0?'#ffae86':'#99fff1');
-   if(isAtk&&move&&imp.side!==i)VFX.bolt(source,p,col);
-   if(imp.uid!=null||move)VFX.burst(p,v>0?'#64ffb5':col,imp.uid==null?.54:leg?1.4:.82);
-   if(kill&&imp.uid!=null){ko=true;if(move)el.animate([{opacity:1},{transform:'scale(1.08)',filter:'brightness(5)'},{transform:'translateY(10%) scale(.2) rotateY(80deg)',opacity:0}],{duration:330,fill:'forwards'})}
+   const incoming=isAtk&&imp.side!==i?source:null;
+   if(msg)floating(el,msg,kill||v<0?'#ffae86':imp.shieldLost?'#75eeff':'#99fff1',incoming);
+   if(move&&incoming&&!struck&&imp.uid!==a.targetUid&&imp.uid!=null){
+    VFX.combat('contact',p,source,col,d.f,.56,405);
+    if(!kill)deflect(el,source,.8,!!imp.shieldLost)
+   }
+   if(move&&!incoming)VFX.burst(p,v>0?'#64ffb5':col,imp.uid==null?.54:.82);
+   if(kill&&imp.uid!=null){
+    ko=true;
+    if(move){
+     VFX.shatter(el,p,incoming,col);
+     el.animate([{opacity:1},{filter:'brightness(2.6)',offset:.6},{opacity:0}],{duration:100,fill:'forwards'})
+    }
+   }
    else if(move&&v<0&&imp.uid!=null)el.animate([{filter:'brightness(3.2)'},{filter:'brightness(1)'}],{duration:420})
   }
   if(ko)setTimeout(()=>audio.play('shatter',0,1,.85),100);
