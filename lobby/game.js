@@ -553,6 +553,7 @@ function recordMatch(won, trial, extra = {}) {
 function preferredPrint(n) {
   const v = S.prints[n];
   if (v && ownedCount(n, v)) return v;
+  if (ownedCount(n, "ruin")) return "ruin";
   if (ownedCount(n, "fa")) return "fa";
   if (ownedCount(n, "holo")) return "holo";
   if (ownedCount(n, "secret")) return "secret";
@@ -696,6 +697,8 @@ document.addEventListener(
 
 /* ================= CARD FACE ================= */
 function artHTML(def, opts = {}) {
+  if (def.n === 153 && opts.variant === "ruin")
+    return Breach.ruinArt(S.settings.animatedArt !== false && !SFUI.prefs.motion);
   // Full Art prints may carry their own painting + loop under "<art>-fa".
   const artKey =
     opts.variant === "fa" && window.SF_ART && SF_ART[def.art + "-fa"]
@@ -773,7 +776,7 @@ function cardFace(def, opts = {}) {
     def.t === "C"
       ? `COST <b>${def.cost}</b> \u2022 ATK <b>${def.atk}</b> \u2022 HP <b>${hp}${inst ? "/" + def.hp : ""}</b>`
       : `COST <b>${def.cost}</b> \u2022 ${typeWord}`;
-  return `<div class="${["sfcard", "r" + def.r, "fac-" + def.f, def.secret ? "rSR" : "", v === "holo" ? "holo" : "", v === "fa" ? "fa" : "", fitClassFor(def), def.name.length >= 18 ? "longname" : "", opts.notowned ? "notowned" : "", opts.cls || ""].filter(Boolean).join(" ")}"
+  return `<div class="${["sfcard", "r" + def.r, "fac-" + def.f, def.secret ? "rSR" : "", v === "holo" ? "holo" : "", v === "ruin" ? "fa ruin" : v === "fa" ? "fa" : "", fitClassFor(def), def.name.length >= 18 ? "longname" : "", opts.notowned ? "notowned" : "", opts.cls || ""].filter(Boolean).join(" ")}"
       style="--fac:var(--f${def.f})" data-num="${def.n}">
     ${Resonance.frame(def.n,opts.resonance)}${opts.resonance!=null&&ownedCount(def.n)?Breach.mark(def.n,S.breach?.cores):""}<img class="frameimg" src="frame-gold.png" alt="">
     <div class="chead"><span class="cname">${esc(def.name)}</span></div>
@@ -787,7 +790,7 @@ function cardFace(def, opts = {}) {
     </div>
     <div class="cfoot">
       <span class="cbrand">SIGNALFALL</span>
-      <span class="cnum">${RAR_NAME[def.r].toUpperCase()} \u00b7 SF-${num}${v === "fa" ? " \u00b7 FULL ART" : ""}</span>
+      <span class="cnum">${RAR_NAME[def.r].toUpperCase()} \u00b7 SF-${num}${v === "ruin" ? " · RUIN FOIL" : v === "fa" ? " \u00b7 FULL ART" : ""}</span>
       <span class="ced">${def.ed === "FT" ? "FT" : def.ed === "RW" ? "RW" : "ED. 1"}</span>
     </div>
   </div>`;
@@ -1022,7 +1025,7 @@ function renderCollection() {
     if (colFilter === "FT" && c.ed !== "FT") return false;
     if (colFilter === "RW" && c.ed !== "RW") return false;
     if (colFilter === "L" && !["L","SR"].includes(c.r)) return false;
-    if (colQuery && ![c.name,c.ab,c.an,c.f,c.oc?.t].filter(Boolean).join(" ").toLowerCase().includes(colQuery)) return false;
+    if (colQuery && ![c.name,c.ab,c.an,c.f,c.oc?.t,ownedCount(c.n,"ruin")?"Breach Ruin Foil":""].filter(Boolean).join(" ").toLowerCase().includes(colQuery)) return false;
     return true;
   });
   const order = $("#col-sort").value, rank = { C:0,U:1,R:2,L:3,SR:4 };
@@ -1067,7 +1070,7 @@ function openInspect(num, anchorEl) {
   $("#inspect-meta").innerHTML =
     `<div class="im-row"><b>${esc(def.name)}</b></div>
      <div class="im-row">${RAR_NAME[def.r]} · ${def.f} · ${def.t === "C" ? "Creature" : def.t === "P" ? "Protocol" : "Relic"}</div>
-     <div class="im-row">Standard ×${e.std || 0} · Holo ×${e.holo || 0}${def.r === "L" ? ` · Full Art ×${e.fa || 0}` : ""}${def.secret ? ` · Secret ×${e.secret || 0}` : ""}</div>`;
+     <div class="im-row">${e.ruin ? "Breach · Ruin Foil ×1 · " : ""}Standard ×${e.std || 0} · Holo ×${e.holo || 0}${def.r === "L" ? ` · Full Art ×${e.fa || 0}` : ""}${def.secret ? ` · Secret ×${e.secret || 0}` : ""}</div>`;
   const craftBtn = $("#btn-craft");
   if (def.secret) {
     $("#inspect-note").textContent =
@@ -1097,24 +1100,26 @@ function openInspect(num, anchorEl) {
     (def.ab || "") + (def.oc ? " " + def.oc.t : "") + (def.t==="R" ? " Fracture · "+SFEngine.fractureText(def.n) : "");
   $("#inspect-keywords").innerHTML = SFUI.keywordHTML($("#inspect-rules").textContent);
   const printSelect = $("#inspect-print");
-  printSelect.innerHTML = ["std", "holo", "fa", "secret"]
+  printSelect.innerHTML = ["ruin", "std", "holo", "fa", "secret"]
     .filter((v) => ownedCount(num, v))
     .map(
       (v) =>
-        `<option value="${v}" ${v === variant ? "selected" : ""}>${{ std: "Standard", holo: "Holo", fa: "Full Art", secret: "Secret Rare" }[v]}</option>`,
+        `<option value="${v}" ${v === variant ? "selected" : ""}>${{ ruin: "Breach · Ruin Foil", std: "Standard", holo: "Holo", fa: "Full Art", secret: "Secret Rare" }[v]}</option>`,
     )
     .join("");
   printSelect.disabled = !ownedCount(num);
   printSelect.onchange = () => {
     S.prints[num] = printSelect.value;
     save();
+    renderCollection();
     openInspect(num);
   };
   $("#inspect-play").hidden = true;
   $("#inspect-use").hidden = true;
   const printLabel = $("#inspect-print")?.closest("label");
   if (printLabel) printLabel.style.display = "";
-  $("#inspect-close").focus();
+  if (num===153 && ownedCount(num)) printSelect.focus();
+  else $("#inspect-close").focus();
   kickVideos();
 }
 $("#btn-craft").onclick = async () => {
@@ -1386,7 +1391,7 @@ function renderBuilder() {
         .sort((a, b) => a - b)
         .map((n) => {
           const d = n === 0 ? SF_SECRET : CARD[n];
-          return `<div class="b-row"><button class="b-view" data-view="${n}" aria-label="View ${esc(d.name)}">${OPTIC}</button><button class="b-main" data-remove="${n}" aria-label="Remove ${esc(d.name)}"><img src="${SF_ART[d.art] || ""}" alt="">
+          return `<div class="b-row"><button class="b-view" data-view="${n}" aria-label="View ${esc(d.name)}">${OPTIC}</button><button class="b-main" data-remove="${n}" aria-label="Remove ${esc(d.name)}"><img src="${n===153 && preferredPrint(n)==="ruin" ? "../art/153-ruin.webp" : SF_ART[d.art] || ""}" alt="">
       <span class="b-name">${esc(d.name)}</span><span class="b-meta">×${counts[n]} · ${RAR_NAME[d.r]} · ⚡${d.cost}</span></button></div>`;
         })
         .join("")
@@ -1411,7 +1416,7 @@ function renderBuilder() {
         (x) => (x === 0 ? 73 : x) === groupN,
       ).length;
       const maxed = inD >= total || grouped >= 2;
-      return `<div class="b-row ${maxed ? "maxed" : ""}"><button class="b-view" data-view="${n}" aria-label="View ${esc(def.name)}">${OPTIC}</button><button class="b-main" data-add="${n}" ${maxed ? "disabled" : ""} aria-label="Add ${esc(def.name)}"><img src="${SF_ART[def.art] || ""}" alt="">
+      return `<div class="b-row ${maxed ? "maxed" : ""}"><button class="b-view" data-view="${n}" aria-label="View ${esc(def.name)}">${OPTIC}</button><button class="b-main" data-add="${n}" ${maxed ? "disabled" : ""} aria-label="Add ${esc(def.name)}"><img src="${n===153 && preferredPrint(n)==="ruin" ? "../art/153-ruin.webp" : SF_ART[def.art] || ""}" alt="">
         <span class="b-name">${esc(def.name)}</span><span class="b-meta">${inD}/${total} · ${RAR_NAME[def.r]} · ⚡${def.cost}${def.t === "C" ? ` · ${def.atk}⚔` : ""}</span></button></div>`;
     })
     .join("");
@@ -1820,7 +1825,7 @@ function persistBattle() {
   }
 }
 function handFace(d) {
-  return cardFace(d, {});
+  return cardFace(d, {variant:preferredPrint(d.n)});
 }
 function battleCard(c, enemy) {
   const d = definition(c.n),

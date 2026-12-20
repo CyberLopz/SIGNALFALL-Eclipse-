@@ -5,7 +5,10 @@ const Raid=(()=>{
  let clock,session,selected;
  function persist(){
   if(!session||S.breach.id!==Breach.week())return false;
-  if(Breach.commit(S.breach,session.engine)){save();return true}
+  if(Breach.commit(S.breach,session.engine)){
+   if(PROFILE.grantRuin(S))session.earnedRuin=true;
+   save();return true
+  }
   return false
  }
  function countdown(){
@@ -15,6 +18,7 @@ const Raid=(()=>{
   $('#brTime').textContent=Math.floor(h/24)+'d '+h%24+'h '+m+'m'
  }
  function open(){
+  const reveal=session?.earnedRuin;
   clearInterval(clock);session=null;
   const s=S.breach=Breach.restore(S.breach);
   const d=Breach.boss(s.id),p=Breach.phase(s.hp),cleared=!s.hp,owned=s.cores.includes(d.skin);
@@ -38,9 +42,10 @@ const Raid=(()=>{
      <div class="brPhases" ${cleared?"hidden":""}><span class="${p>=2?'hot':''}">II &nbsp; +1 Signal per turn</span><span class="${p===3?'hot':''}">III &nbsp; +5 ATK for defenders</span></div>
      <div class="brStats"><span><b>${s.attempts}</b> Attempts</span><span><b>${s.last}</b> ${s.active?'Current':'Last'} damage</span><span><b>${s.best}</b> Best attempt</span></div>
     </main>
-    <aside class="brLoot"><canvas aria-hidden="true"></canvas><div><small>${owned?'UNLOCKED':'CLEAR REWARD'}</small><strong>${d.reward} Core</strong><span>+ ${d.short||d.name} foil</span></div></aside>
+    <aside class="brLoot"><canvas aria-hidden="true"></canvas><div><small>${owned?'UNLOCKED':'CLEAR REWARD'}</small><strong>${d.reward} Core</strong><span>+ ${d.n===153?'Griever · Ruin Foil':(d.short||d.name)+' foil'}</span></div></aside>
+    ${S.collection[153]?.ruin?'<button id="brRuin">View Griever · Ruin Foil</button>':''}
     <div class="brAction">
-      <p>${cleared?'Permanent rewards · Foil applies to owned copies.':'12 rounds per attempt · Damage carries over until reset.'}</p>
+      <p>${cleared?(d.n===153?'Griever · Ruin Foil added to your collection.':'Permanent rewards · Foil applies to owned copies.'):'12 rounds per attempt · Damage carries over until reset.'}</p>
       ${cleared?`<button id="brEquip" ${!identityOf().coreKit&&identityOf().core===d.skin?'disabled':''}>${!identityOf().coreKit&&identityOf().core===d.skin?'Equipped':'Equip '+d.reward+' Core'}</button>`:
        `${s.active?'':`<select aria-label="Breach deck" id="brSelect">${decks.map((deck,i)=>'<option value="'+i+'" '+(index===i?'selected':'')+'>'+esc(deck.label||deck.name)+'</option>').join('')}</select>`}<button id="brEnter">${s.active?'Resume attempt':s.attempts?'Try again':'Enter Breach'} <span>⟫</span></button>`}
     </div>
@@ -55,8 +60,29 @@ const Raid=(()=>{
    save();hall.close();openEclipse('breach')
   };
   if(!hall.open)hall.showModal();
+  if($('#brRuin'))$('#brRuin').onclick=showRuin;
+  if(reveal)showRuin();
   Cores.preview(hall.querySelector('canvas'),d.skin,!SFUI.prefs.motion);
   countdown();clock=setInterval(countdown,15000)
+ }
+ function showRuin(){
+  if(!S.collection[153]?.ruin)return;
+  const dialog=document.createElement('dialog');
+  dialog.id='ruin-reward';dialog.setAttribute('aria-labelledby','ruin-title');
+  const motion=!SFUI.prefs.motion&&S.settings.animatedArt!==false;
+  dialog.innerHTML=`<div class="ruinShow">
+    <div class="ruinPrint">${Breach.ruinArt(motion)}<strong>GRIEVER</strong><small>BREACH &nbsp; / &nbsp; 153 • RUIN</small></div>
+    <div><small>BREACH EXCLUSIVE &nbsp; / &nbsp; LEGENDARY</small>
+    <h2 id="ruin-title">Griever<br><em>Ruin Foil</em></h2>
+    <p>Added to your collection. Use this print in any deck that includes Griever.</p>
+    <b>5 Bandwidth &nbsp; · &nbsp; 30 ATK &nbsp; · &nbsp; 160 HP</b>
+    <div><button class="equip">${preferredPrint(153)==='ruin'?'Equipped':'Equip foil'}</button><button class="close">Done</button></div></div></div>`;
+  const equip=dialog.querySelector('.equip');
+  equip.disabled=preferredPrint(153)==='ruin';
+  equip.onclick=()=>{S.prints[153]='ruin';save();equip.disabled=true;equip.textContent='Equipped'};
+  dialog.querySelector('.close').onclick=()=>dialog.close();
+  dialog.onclose=()=>dialog.remove();
+  document.body.append(dialog);dialog.showModal()
  }
  hall.onclose=()=>{clearInterval(clock);hall.replaceChildren()};
  $('#m-breach').onclick=open;

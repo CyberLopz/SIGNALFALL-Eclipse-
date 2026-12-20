@@ -39,7 +39,9 @@ const Archive=(()=>{
  function tile(n,cmd,tag='',vault=false){
   const d=def(n),have=!vault||ownedCount(n),print=vault?finish(n):'std';
   const src=print==='fa'&&altSource(d)||art(n);
-  return '<button data-ac="'+cmd+'" class="acCard '+(print!=='std'?'gloss ':'')+(have?'':'missing')+'" style="--metal:var(--r'+d.r+')" aria-label="'+esc(d.name)+'"><img draggable="false" src="'+src+'" alt="">'+(vault?Resonance.frame(n,equipped(n))+(have?Breach.mark(n,S.breach?.cores):""):'')+'<span class="acCost">'+d.cost+'</span><b>'+esc(d.name)+'</b><small>'+(tag||(have?kind[d.t]+(d.t==='C'?' · '+d.atk+' / '+d.hp:''):'Locked'))+'</small></button>'
+  const image=print==='ruin'?Breach.ruinArt(!reduced()&&S.settings.animatedArt!==false):'<img draggable="false" src="'+src+'" alt="">';
+  if(print==='ruin')tag='BREACH · RUIN FOIL';
+  return '<button data-ac="'+cmd+'" class="acCard '+(print!=='std'?'gloss ':'')+(have?'':'missing')+'" style="--metal:var(--r'+d.r+')" aria-label="'+esc(d.name)+'">'+image+(vault?Resonance.frame(n,equipped(n))+(have?Breach.mark(n,S.breach?.cores):""):'')+'<span class="acCost">'+d.cost+'</span><b>'+esc(d.name)+'</b><small>'+(tag||(have?kind[d.t]+(d.t==='C'?' · '+d.atk+' / '+d.hp:''):'Locked'))+'</small></button>'
  }
  let page=0,filter='Owned',slot=-1,section='binder',touchX;
  const filters=['Owned','All','Legendary','Relics','Full art','Mastered'];
@@ -78,7 +80,7 @@ const Archive=(()=>{
    '<div class="filters">'+(have?(slot>=0?btn('pin:'+n,'Place in slot '+(slot+1),'lit'):pinned>=0?btn('unpin:'+pinned,'Remove from showcase'):btn('pin:'+n,'Showcase','lit')):'')+
    (alt?btn('alt:'+n,canAlt?(useAlt?'Original art':'Alternate art'):'Full art · Master to unlock','',!canAlt):'')+(d.r==='L'?btn('voice:'+n,'Play voice','',S.settings.mute):'')+'</div></div></div>',
    btn(section==='show'?'show':'back','‹ Back'));
-  if(d.r==='L'&&!useAlt&&!reduced()&&S.settings.animatedArt!==false)find('.stand button').insertAdjacentHTML('afterbegin','<video src="../art/'+n+'.mp4" autoplay muted loop playsinline></video>')
+  if(d.r==='L'&&!useAlt&&finish(n)!=='ruin'&&!reduced()&&S.settings.animatedArt!==false)find('.stand button').insertAdjacentHTML('afterbegin','<video src="../art/'+n+'.mp4" autoplay muted loop playsinline></video>')
  }
  function draft(){
   load();const r=data.run;
@@ -142,7 +144,7 @@ const Archive=(()=>{
   const track=Resonance.phases.map(([goal,name],i)=>'<button data-ac="phase:'+i+'" aria-pressed="'+(r===i)+'" class="'+(i<=s.level&&have?'earned':'')+'" aria-label="'+name+', '+plays(goal)+(s.level<i?', locked':'')+'"><i></i><b>'+goal+'</b></button>').join('');
   const grade=preview?'Preview only · No saves':!have?'Unowned':plays(s.xp);
   const action=locked?have?(min-s.xp)+' more '+(min-s.xp===1?'play':'plays')+' needed':'Collect this card first':active?(preview?'Preview applied':'Equipped'):preview?'Try this finish':r>Math.abs(s.equipped)?'Upgrade card':'Equip finish';
-  const artPath=!preview&&finish(n)==='fa'&&altSource(d)||art(n);
+  const artPath=!preview&&finish(n)==='ruin'?'../art/153-ruin.webp':!preview&&finish(n)==='fa'&&altSource(d)||art(n);
   const panel='<div class="rsBench '+(shown<0?'isMoon':r>=3?'isSun':'')+(pulse?' rsForged':'')+'">'+
    '<div class="rsAltar"><div class="rsDial"></div><div class="rsRays"></div><div class="rsHero acCard" style="--metal:var(--aura)"><img src="'+artPath+'" alt="'+esc(d.name)+'">'+Resonance.frame(n,shown)+'<b>'+esc(d.name)+'</b><small>'+esc(d.f)+' &nbsp; / &nbsp; '+kind[d.t]+'</small></div></div>'+
    '<section class="rsControls"><div class="rsMeta"><small>'+grade+'</small><span>'+(preview?'All phases open':s.next!=null?'Next at '+s.next+' plays':'Max resonance')+'</span></div>'+picker+

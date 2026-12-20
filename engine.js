@@ -39,7 +39,7 @@
     if (collection)
       for (const n of new Set(cards)) {
         const e = collection[n] || {},
-          have = ["std", "holo", "fa", "secret"].reduce(
+          have = ["std", "holo", "fa", "secret", "ruin"].reduce(
             (v, k) => v + (e[k] || 0),
             0,
           );

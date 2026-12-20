@@ -59,9 +59,13 @@ globalThis.Breach=(()=>{
   if(!s.hp&&!s.cores.includes(boss(s.id).skin))s.cores.push(boss(s.id).skin);
   return true
  }
+ function ruinArt(animated=true){
+  return '<span aria-hidden="true" class="ruinArt'+(animated?' burning':'')+'"><i class="ruinEye"></i><i class="ruinBlaze"></i><i class="ruinAsh"></i></span>'
+ }
  function mark(n,cores){
+  if(n===153)return '';
   const d=bosses.find(b=>b.n===n);
   return d&&cores?.includes(d.skin)?'<i aria-hidden="true" class="brSeal" style="--ember:'+d.color+'"></i>':''
  }
- return {mark,bosses,week,boss,reset,phase,attack,restore,start,commit}
+ return {mark,ruinArt,bosses,week,boss,reset,phase,attack,restore,start,commit}
 })();
