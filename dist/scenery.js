@@ -25,6 +25,7 @@ const Scenery=(()=>{
  function select(id){
   if(current===id)return;
   east.hidden=false;
+  if(current==='network')Transmission.reset();
   current=id;resetArt();Guardians.select(id);Citadel.reset();finger=null;theme=themes[id];pulses=0;
   const [hero,index,[x,y],name,,color,,,action,box]=theme;
   westTime=eastTime=last=-Infinity;
@@ -133,6 +134,10 @@ const Scenery=(()=>{
   audio.play(isShrine?sound:isEast?theme[10]:'foil-unlock',pan,isShrine?rate:1,.51);
   button.classList.add('flash');setTimeout(()=>button.classList.remove('flash'),350);
   if(!prefs.motion)return;
+  if(current==='network'&&isEast){
+   Transmission.engage(performance.now()/1000);
+   return
+  }
   // Light spreads from the carved features while the architecture stays fixed.
   const flare=button.firstElementChild;
   flare.getAnimations().forEach(a=>a.cancel());
@@ -146,9 +151,9 @@ const Scenery=(()=>{
     hourStart=reverseUntil
    }
    ping(x,y,w);
-   const particle={harbor:'ember',riftgate:'ember',grove:'droplet',athenaeum:'note',network:'ember',frozen:'shard',celestial:'note',drowned:'droplet',singularity:'vortex',hollow:'ember'}[current];
+   const particle={harbor:'ember',riftgate:'ember',grove:'droplet',athenaeum:'note',frozen:'shard',celestial:'note',drowned:'droplet',singularity:'vortex',hollow:'ember'}[current];
    shower(particle,x,y,w,19);
-   if(current==='hollow'||current==='network'||current==='frozen')VFX.burst([x,y],color,.75);
+   if(current==='hollow'||current==='frozen')VFX.burst([x,y],color,.75);
    if(current==='celestial'){
     const field=current;
     for(let j=1;j<=4;j++)setTimeout(()=>{
@@ -327,32 +332,13 @@ const Scenery=(()=>{
   }
   c.restore()
  }
- function wheels(c,img,t,boost,flare){
-  const angle=.31*t-boost*boost*2*PI;
-  for(const [x,y,rx,ry,ratio] of [[225,286,106,122,1],[94,340,39,45,-2.75],[153,398,37,42,2.9]]){
-   c.save();c.translate(x,y);c.scale(rx,ry);
-   c.globalCompositeOperation='source-over';
-   c.beginPath();c.arc(0,0,1,0,tau);c.clip();
-   c.fillStyle='#120e18';c.fillRect(-1,-1,2,2);
-   c.save();c.rotate(angle*ratio);
-   c.drawImage(img,-x/rx,-y/ry,314/rx,627/ry);
-   // The large wheel runs beyond the atlas edge. Fill its hidden sector
-   // with the diametrically opposite sector before it comes into view.
-   if(x+rx>313){
-    c.beginPath();c.rect((312-x)/rx,-1,1,2);c.clip();c.rotate(PI);
-    c.drawImage(img,-x/rx,-y/ry,314/rx,627/ry)
-   }
-   c.restore();c.globalCompositeOperation='lighter';
-   flare(c,-.35,-.62,.59,'#ffa87742');flare(c,0,0,.28,'#fe5e2255');c.restore()
-  }
- }
  function weather(c,t,right){
   const gold=current==='celestial',storm=current==='singularity',hot=current==='hollow'||current==='network';
   const clusters={
    citadel:[[[235,91,286],[277,222,186],[318,351,155]],[[207,79,176],[227,397,160]]],
    frozen:[[[322,236,180],[313,447,208]],[[205,548,223]]],
    celestial:[[[314,184,227],[207,310,397],[300,390,191]],[[185,48,212],[197,162,220],[217,440,224],[176,556,285]]],
-   network:[[[312,149,281],[304,465,215]],[[182,459,230],[182,567,253]]],
+   network:[[[312,149,281],[304,465,215]],[[197,536,231],[182,604,253]]],
    hollow:[[[342,196,188],[306,373,248],[241,499,323],[305,799,158]],[[162,71,245],[197,231,205],[197,375,243],[196,539,223]]],
    singularity:[[[146,261,316],[223,387,356],[276,444,222]],[[167,109,201],[174,366,194],[191,543,252]]]
   };
@@ -507,7 +493,7 @@ const Scenery=(()=>{
   flare(c,227,235+height,13+2*sin(t*9),'#ffae5ee0');c.restore()
  }
  function terrain(c,t,right,boost,flare){
-  const img=texture(right);
+  const img=current==='network'&&right?null:texture(right);
   falls(c,t,right,flare);
   if(img){
    if(current==='frozen'&&!right)wave(c,img,'ice',87,126,99,258,'M110 147L161 135L161 321L134 371L106 317Z',t*3.85,14);
@@ -518,7 +504,6 @@ const Scenery=(()=>{
      wave(c,img,'low',78,422,75,144,'M89 428L135 438L140 554L90 529Z',t*2.3,10)
     }else wave(c,img,'sun',79,35,120,353,'M99 65L171 39L179 321L146 371L102 342Z',t*2.75,16)
    }
-   if(current==='network'&&right)wheels(c,img,t,boost,flare);
    if(current==='drowned'){
     if(right)clam(c,img,t,t-eastTime,flare);else tentacles(c,img,t,boost)
    }
