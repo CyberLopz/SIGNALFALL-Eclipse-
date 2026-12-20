@@ -49,6 +49,33 @@ const VFX=(()=>{
   if(p&&q&&(!sky||prefs.motion))events.push({type,p,q,color,faction,power,len,start:performance.now(),
    parts:Array.from({length:Math.round(54*power)},(_,j)=>[j*2.39996,rnd(),rnd(),rnd()])});
  }
+ // Split one captured card face into a fan of contiguous polygons. Never
+ // clone live videos or ask the browser to read GPU pixels back to the CPU.
+ function shatter(el,p,from,color){
+  const img=el.querySelector('video')?.readyState>=2?el.querySelector('video'):el.querySelector('img');
+  if(!img||!(img.videoWidth||img.naturalWidth))return burst(p,color,.92);
+  const size=el.offsetWidth,high=el.offsetHeight,texture=document.createElement('canvas');
+  texture.width=240;texture.height=304;
+  const ctx=texture.getContext('2d');ctx.drawImage(img,0,0,240,304);
+  ctx.strokeStyle=color;ctx.lineWidth=8;ctx.strokeRect(0,0,240,304);
+  const angle=from?Math.atan2(p[1]-from[1],p[0]-from[0]):-Math.PI/2;
+  const edge=[[-.5,-.5],[-.17,-.5],[.5,-.5],[.5,-.09],[.5,.24],[.5,.5],[.03,.5],[-.5,.5],[-.5,.12],[-.5,-.29]];
+  const pieces=edge.map(([x,y],j)=>{
+   const [u,v]=edge[(j+1)%edge.length];
+   return {x,y,u,v,dx:(x+u)*.55+Math.cos(angle)*.45,dy:(y+v)*.55+Math.sin(angle)*.45,spin:(j%2?-1:1)*(1+rnd()*3)}
+  });
+  events.push({type:'shards',p,color,size,high,texture,pieces,start:performance.now()+55,len:510})
+ }
+ function debris(e,t){
+  const {size:w,high:h,texture,pieces,p,color}=e,dist=t*(2-t);
+  g.translate(...p);g.globalCompositeOperation='source-over';g.globalAlpha=Math.min(1,(1-t)*2);
+  for(const {x,y,u,v,dx,dy,spin} of pieces){
+   g.save();g.translate(dx*dist*w,dy*dist*h+h*.63*t*t);g.rotate(spin*t);
+   g.scale(Math.cos(spin*t)*(.98-.4*t),1-.52*t);
+   g.beginPath();g.moveTo(-.08*w,.04*h);g.lineTo(x*w,y*h);g.lineTo(u*w,v*h);g.closePath();
+   g.clip();g.drawImage(texture,-w/2,-h/2,w,h);g.strokeStyle=color;g.lineWidth=2;g.stroke();g.restore()
+  }
+ }
  function wave(e,f){
   const {p:[x,y],q:[X,Y],power:k,color:c,faction:F}=e;
   const R=Math.min(w,h)*.165*k,theta=Math.atan2(Y-y,X-x);
@@ -86,17 +113,22 @@ const VFX=(()=>{
   }else{
    const u=1-(1-f)**3,fade=(1-f)**1.4;
    g.globalAlpha=fade;
-   flare(g,0,0,R*2.3*(.72+u),c+'9c');
+   if(e.type==='guard'){
+    g.rotate(theta);g.scale(.54,1);
+    for(let j=0;j<3;j++)ring(R*(.66+.38*u+j*.13),0,1,j===0?'#fff':c,3*fade,6);
+    flare(g,0,0,R*1.55,c+'80');g.restore();return
+   }
+   flare(g,0,0,R*1.65*(.52+u),c+'91');
    for(let j=0;j<3;j++){
     g.save();g.rotate(.16+j*.64+(sweep?2*f:0));
-    let radius=R*(.25+u*(2.24-.39*j)),yScale=sweep?.4+j*.2:j===0?.85:.33;
+    let radius=R*(.25+u*(1.54-.27*j)),yScale=sweep?.4+j*.2:j===0?.85:.33;
     ring(radius,f*1.4,yScale,c+'55',14*fade,F==='FIREWALL'?6:90);
     ring(radius,f*1.4,yScale,j?c:'#fff',2.5*fade,F==='FIREWALL'?6:90);
     g.restore()
    }
    // Elliptical plasma trails and an expanding fan of perspective fragments.
    for(const [a,b,l,d] of e.parts){
-    let reach=R*(.54+2*b)*u,angle=a+(sweep?f*2.5:0),[px,py]=pt(angle,reach);
+    let reach=R*(.54+2*b)*u,angle=theta+Math.PI+(d>.22?Math.sin(a)*.97:a)+(sweep?f*1.2:0),[px,py]=pt(angle,reach);
     g.globalAlpha=fade*(.48+.52*d);
     if(glitch&&d<.45){g.fillStyle=b>.65?'#77ffff':c;g.fillRect(px-R*.32,py,R*l*.72,2+9*fade);continue}
     if(l>.79){
@@ -104,7 +136,7 @@ const VFX=(()=>{
      let depth=1/(1-.57*b*u);
      prism(g,0,0,a+f*10,R*.08*fade*depth*(.35+d),a+f*4);g.restore()
     }else{
-     const tip=pt(a,reach+R*(.19+.57*d)*fade);
+     const tip=pt(angle,reach+R*(.19+.57*d)*fade);
      line(g,[[px,py],tip],d>.6?c:'#ffffff',.9+l*3*fade);
      if(l<.24)line(g,[[px,py],tip],c+'46',8*fade)
     }
@@ -113,7 +145,7 @@ const VFX=(()=>{
    g.rotate(F==='CHOIR'?Math.PI/2:theta-.48);
    for(let j=0;j<(F==='CHOIR'?6:2);j++){
     g.rotate(j===0?0:F==='CHOIR'?tau/12:1.07);
-    const len=R*(2.05+u*2);
+    const len=R*(1.3+u*1.4);
     for(const [size,color] of [[R*.12,c+'77'],[R*.038,'#ffffff']]){
      line(g,[[-len,0],[0,size],[len,0],[0,-size]],color,1,color)
     }
@@ -135,7 +167,7 @@ const VFX=(()=>{
   events=events.filter(e=>(now-e.start)<e.len);
   for(let e of events){
    let f=Math.max(0,(now-e.start)/e.len),[x,y]=e.p;g.save();g.globalAlpha=(1-f)**1.55;
-   if(e.type==='wind'||e.type==='contact')wave(e,f);else if(e.type==='cast'){
+   if(e.type==='shards'){if(now>=e.start)debris(e,f)}else if(e.type==='wind'||e.type==='contact'||e.type==='guard')wave(e,f);else if(e.type==='cast'){
     const rad=Math.min(w,h)*.17*(.4+Math.sin(f*Math.PI)*.66);g.globalAlpha=Math.sin(f*Math.PI);
     // Put the glow on each ring, not every tiny face of its satellites.
     g.shadowColor=e.color;
@@ -161,5 +193,5 @@ const VFX=(()=>{
    }g.restore();
   }
  }
- requestAnimationFrame(loop);return{refresh:()=>{stamp=-1},combat,burst,bolt,cast:(p,color)=>{if(p)events.push({type:'cast',start:performance.now(),len:650,p,color})},aim:(p,q)=>aim=p?{p,q}:null}
+ requestAnimationFrame(loop);return{refresh:()=>{stamp=-1},combat,shatter,burst,bolt,cast:(p,color)=>{if(p)events.push({type:'cast',start:performance.now(),len:650,p,color})},aim:(p,q)=>aim=p?{p,q}:null}
 })();
