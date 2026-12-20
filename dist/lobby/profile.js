@@ -97,13 +97,22 @@
   }
   function count(p, n) {
     const e = p.collection?.[n] || {};
-    return ["std", "holo", "fa", "secret"].reduce((s, k) => s + (e[k] || 0), 0);
+    return ["std", "holo", "fa", "secret", "ruin"].reduce((s, k) => s + (e[k] || 0), 0);
   }
   function grant(p, n, v = "std", amount = 1) {
     const e =
       p.collection[n] ||
       (p.collection[n] = { std: 0, holo: 0, fa: 0, secret: 0 });
     e[v] += amount;
+  }
+  // The persistent Ruin Core is proof of a Griever clear, even after a
+  // weekly reset. The foil is one playable print, never a separate card ID.
+  function grantRuin(p) {
+    if (!p.breach?.cores?.includes("ruin") || p.collection[153]?.ruin) return false;
+    const e = p.collection[153] ||= {std:0, holo:0, fa:0, secret:0};
+    e.ruin = 1;
+    p.prints[153] = "ruin";
+    return true;
   }
   function supplyStarter(p,id){
     const counts={};
@@ -816,6 +825,8 @@
         secret: e.secret || 0,
       };
     }
+    if (root.Breach) p.breach = root.Breach.restore(input.breach);
+    const restoredRuin = grantRuin(p);
     p.matchHistory = sanitizeHistory(input.matchHistory);
     p.customDecks = (Array.isArray(input.customDecks) ? input.customDecks : [])
       .slice(0, 12)
@@ -847,10 +858,12 @@
     if (input.settings?.speed === 2) p.settings.speed = 2;
     for (const [n, v] of Object.entries(input.prints || {}))
       if (
-        ["std", "holo", "fa", "secret"].includes(v) &&
+        ["std", "holo", "fa", "secret", "ruin"].includes(v) &&
         p.collection[n]?.[v] > 0
       )
         p.prints[n] = v;
+    // Equip once on legacy saves. Subsequent loads honor the selected print.
+    if (restoredRuin && !input.collection?.[153]?.ruin) p.prints[153] = "ruin";
     for (const f of ["FIREWALL", "GLITCH", "DEEP", "CHOIR", "SYSTEM"])
       if (Number.isSafeInteger(input.mastery?.[f]) && input.mastery[f] >= 0)
         p.mastery[f] = Math.min(100000, input.mastery[f]);
@@ -900,7 +913,7 @@
       };
     }
     p.season=Season.restore(input.season);
-    if(root.Breach)p.breach=root.Breach.restore(input.breach);
+
     const rawIdn = input.identity && typeof input.identity === "object" ? input.identity : {};
     p.identity = {
       name: String(rawIdn.name || "").replace(/[<>]/g, "").slice(0, 20),
@@ -1303,6 +1316,7 @@
     migrate,
     count,
     grant,
+    grantRuin,
     starter,
     choose,
     quests,

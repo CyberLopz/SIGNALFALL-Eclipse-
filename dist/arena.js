@@ -64,12 +64,19 @@ function tools(){
  $('#tools').innerHTML=[['home','home','Main menu'],['guide','book','How to play'],['sound',prefs.sound?'sound':'mute',prefs.sound?'Mute audio':'Enable audio'],['settings','gear','Settings']].map(([o,i,t])=>'<button data-op="'+o+'" aria-label="'+t+'" title="'+t+'">'+icon(i)+'</button>').join('');
  $('#foot').innerHTML=friend?button('duelists','Duelists','shield')+button('concede','Concede','duel'):fieldDemo?button('fields','Arenas','deck')+button('duel','New duel','duel'):career?button('home','Save & exit','home')+button('concede','Concede','duel'):button('lab','Deck lab','deck')+button('duel','New duel','duel');
 }
+function battlePrint(n,side){
+ if(friend)return friend.looks[side].prints[n]||'std';
+ if(side===0&&bridge&&!isDraft&&!academy&&!fieldDemo&&(career||n===153&&bridge.prints?.[n]==='ruin'&&['free','gauntlet'].includes(bridge.mode)))return bridge.prints?.[n]||'std';
+ return 'std'
+}
 function card(n,c=null,hand=false,loop=false,owner=c&&B.sides[1].field.includes(c)?1:0){
- const finish=friend?(friend.looks[owner].prints[n]||'std'):career&&(!c||B.sides[0].field.includes(c))?bridge.prints[n]:'std';
+ const finish=battlePrint(n,owner);
  const resonance=friend?friend.looks[owner].resonance?.[n]:owner===0?bridge?.resonance?.[n]:0;
  const useAlt=finish==='fa'&&['the-eleventh-day','subject-zero','saint-of-small-hours','duplex-wraith-legendary','the-drowned-root'].includes(D[n].art);
  const d=D[n], name=d.name, stats=d.t==='C', atk=c?game.damage(B.sides[0].field.includes(c)?0:1,c,null):d.atk;
- return '<div class="card print-'+finish+' '+(d.r==='L'?'legend ':'')+(hand?'handcard':'unit')+'"><div class="face"><img alt="" draggable="false" src="'+(useAlt?'lobby/'+d.art+'-fa.webp':art(n))+'">'+(loop&&!useAlt&&prefs.animated!==false&&vids.includes(n)&&prefs.motion?'<video autoplay muted loop playsinline preload="metadata" poster="'+art(n)+'" src="art/'+n+'.mp4"></video>':'')+'<div class="trim"></div>'+Resonance.frame(n,resonance)+(owner===0?Breach.mark(n,bridge?.marks):"")+'<div class="cardname" style="font-size:'+Math.min(12.1,145/name.length)+'cqw">'+name+'</div><div class="stats">'+(stats?'<b>'+icon('sword')+atk+'</b><b>'+icon('heart')+(c?c.hp:d.hp)+'</b>':'<strong>'+kind[d.t]+'</strong>')+'</div></div>'+(hand?'<div class="cost">'+d.cost+'</div>':'')+(c?'<div class="effects">'+(c.shield?'<span>'+icon('shield')+c.shield+'</span>':'')+(c.corr?'<span class="corrupt">! '+c.corr+'</span>':'')+(c.depth?'<span>D '+c.depth+'</span>':'')+(c.quar?'<span>Lock</span>':'')+(c.sick?'<span>ZZ</span>':c.attacked?'<span>Used</span>':'')+'</div>':'')+'</div>';
+ const image=finish==='ruin'?Breach.ruinArt(prefs.motion&&prefs.animated!==false):
+  '<img alt="" draggable="false" src="'+(useAlt?'lobby/'+d.art+'-fa.webp':art(n))+'">'+(loop&&!useAlt&&prefs.animated!==false&&vids.includes(n)&&prefs.motion?'<video autoplay muted loop playsinline preload="metadata" poster="'+art(n)+'" src="art/'+n+'.mp4"></video>':'');
+ return '<div class="card print-'+finish+' '+(d.r==='L'?'legend ':'')+(hand?'handcard':'unit')+'"><div class="face">'+image+'<div class="trim"></div>'+Resonance.frame(n,resonance)+(owner===0?Breach.mark(n,bridge?.marks):"")+'<div class="cardname" style="font-size:'+Math.min(12.1,145/name.length)+'cqw">'+name+'</div><div class="stats">'+(stats?'<b>'+icon('sword')+atk+'</b><b>'+icon('heart')+(c?c.hp:d.hp)+'</b>':'<strong>'+kind[d.t]+'</strong>')+'</div></div>'+(hand?'<div class="cost">'+d.cost+'</div>':'')+(c?'<div class="effects">'+(c.shield?'<span>'+icon('shield')+c.shield+'</span>':'')+(c.corr?'<span class="corrupt">! '+c.corr+'</span>':'')+(c.depth?'<span>D '+c.depth+'</span>':'')+(c.quar?'<span>Lock</span>':'')+(c.sick?'<span>ZZ</span>':c.attacked?'<span>Used</span>':'')+'</div>':'')+'</div>';
 }
 // Physical slots are independent of engine field order, which determines some passive effects.
 function seatField(s,preferred,uid){
@@ -114,7 +121,8 @@ function refreshSide(s,i){
    const scratch=document.createElement('template');scratch.innerHTML=markup;
    const fresh=scratch.content.firstElementChild;
    if(fresh.querySelector('video')?.getAttribute('src')===old.querySelector('video')?.getAttribute('src')&&
-      fresh.querySelector('img')?.getAttribute('src')===old.querySelector('img')?.getAttribute('src')){
+      fresh.querySelector('img')?.getAttribute('src')===old.querySelector('img')?.getAttribute('src')&&
+      !!fresh.querySelector('.ruinArt.burning')===!!old.querySelector('.ruinArt.burning')){
     old.className=fresh.className;
     old.querySelector('.stats').innerHTML=fresh.querySelector('.stats').innerHTML;
     old.querySelector('.effects').replaceWith(fresh.querySelector('.effects'));
@@ -387,6 +395,16 @@ function floating(el,text,color){
 }
 async function cinematic(n,d,actor){
  let m=$('#movie');m.hidden=false;m.style.setProperty('--c',paint(actor));m.style.backgroundImage='linear-gradient(90deg,#040617e6,#0e1125aa,#040617f2),url('+art(n)+')';
+ if(battlePrint(n,actor)==='ruin'){
+  m.style.backgroundImage='linear-gradient(90deg,#110404ed,#5c120984,#110404ed),url(art/153-ruin.webp)';
+  m.innerHTML='<div class="ruinStrike">'+Breach.ruinArt(prefs.animated!==false)+'</div><div class="caption"><small>GRIEVER · RUIN FOIL</small><h2>'+d.an+'</h2></div><button class="small">Skip</button>';
+  audio.play('charge',0,.78);
+  await new Promise(done=>{
+   const timer=setTimeout(done,2150);
+   m.querySelector('button').onclick=()=>{clearTimeout(timer);done()}
+  });
+  m.hidden=true;m.replaceChildren();return
+ }
  m.innerHTML='<video muted playsinline preload="auto" poster="'+art(n)+'" src="art/'+(attackVideos.includes(n)?'hit':'')+n+'.mp4"></video><div class="caption"><small>'+d.name+'</small><h2>'+d.an+'</h2></div><button class="small">Skip</button>';
  audio.play('charge',0,actor?.8:1);let v=m.querySelector('video');await new Promise(done=>{
   let timer=setTimeout(done,3700);const finish=()=>{clearTimeout(timer);done()};
@@ -411,7 +429,8 @@ async function execute(a,preferred,packet){
  const impacts=out.events.flatMap(e=>e.impacts||[]),id=matchID;
  let source=center(src),victim=a.targetUid?$('#u'+a.targetUid):$('#reactor'+(1-i));
  try{
-  if(leg&&vids.includes(n)&&prefs.movies&&move&&(!seen.has(n)||a.overclock)){seen.add(n);await cinematic(n,d,i)}
+  const movieKey=n===153&&battlePrint(n,i)==='ruin'?'153-ruin':n;
+  if(leg&&vids.includes(n)&&prefs.movies&&move&&(!seen.has(movieKey)||a.overclock)){seen.add(movieKey);await cinematic(n,d,i)}
   if(isAtk){
    const strong=leg||a.overclock||B.over, power=strong?1.43:1, duration=closeup?610:strong?465:330;
    const p=center(victim)||[innerWidth/2,innerHeight*.46],v=impacts.length>1&&a.targetUid==null&&!impacts.some(imp=>imp.side!==i&&imp.uid==null)?[innerWidth/2,innerHeight*(i?.63:.29)]:p;
@@ -421,7 +440,7 @@ async function execute(a,preferred,packet){
    if(move&&src){
     const [dx,dy]=[v[0]-source[0],v[1]-source[1]];
     const slab=document.createElement('div');slab.className='attackTitle'+(i?' rival':'');
-    slab.style.setProperty('--beam',color);slab.style.setProperty('--art','url('+art(n)+')');
+    slab.style.setProperty('--beam',color);slab.style.setProperty('--art','url('+(battlePrint(n,i)==='ruin'?'art/153-ruin.webp':art(n))+')');
     slab.innerHTML='<small>'+(a.overclock?'OVERCLOCK  /  ':'')+d.name+'</small><b>'+(d.an||'Strike')+'</b>';
     document.body.append(slab);
     slab.animate([{transform:'translateX(-60%)',opacity:0},{transform:'translateX(0)',opacity:1,offset:.14},{transform:'translateX(4%)',opacity:1,offset:.73},{transform:'translateX(30%)',opacity:0}],duration+435).onfinish=()=>slab.remove();

@@ -36,7 +36,7 @@ Relay, Ion and Nova parts are free. Eight more sets follow existing Core milesto
 
 Every third boss turn, the boss strikes for 12 damage. At 650 HP it gains 1 Signal per turn and strikes for 18. At 300 HP its defenders also gain 5 ATK at the start of its turns and the strike rises to 24. Block the entire strike to avoid Sable's Signal theft or the Drowned Root's shield.
 
-Griever, Sable, and the Drowned Root rotate each Monday at 00:00 UTC. The previous fight expires at reset. Their Ruin, Echo and Abyss Core skins remain available in Player profile, along with a matching foil automatically applied to owned copies of each defeated boss card. The unlock is cosmetic and does not grant the card itself. Progress belongs to this browser profile and travels with its exported save. Test with `node tools/breach-test.cjs`.
+Griever, Sable, and the Drowned Root rotate each Monday at 00:00 UTC. The previous fight expires at reset. Their Ruin, Echo and Abyss Core skins remain available in Player profile. Defeating Griever grants one playable Griever · Ruin Foil with an exclusive summon and Twin Fall animation. Saves with the Ruin Core receive the print automatically. Open Breach to view it or choose a Battle print in Collection. Sable and the Drowned Root still apply a cosmetic foil to owned copies. Progress belongs to this browser profile and travels with its exported save. Test with `node tools/breach-test.cjs`.
 
 ## Core Resonance
 
