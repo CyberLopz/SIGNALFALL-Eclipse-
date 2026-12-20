@@ -110,7 +110,7 @@ for(let id=0;id<3;id++){
  assert.throws(()=>R.start(s,deck,22),/defeated/);
  assert.equal(s.cores.length,id+1);
  const d=R.boss(id);
- assert(R.mark(d.n,s.cores));
+ assert.equal(!!R.mark(d.n,s.cores),d.n!==153);
  assert.equal(R.mark(1,s.cores),'');
  assert.equal(R.restore(s,now).hp,0)
 }
@@ -120,3 +120,55 @@ for(const key of ['ruin','echo','abyss']){
  assert.equal(profile.migrate(p).identity.core,key)
 }
 console.log('BREACH verified weekly reset, all boss clears, KOs, phase strikes, persistent HP, retries, save isolation and permanent cosmetics.');
+
+// Old clears had only the Core. Restore exactly one playable print even
+// after rotation, including saves with a normal Griever already equipped.
+for(const original of [0,1,2]){
+ const legacy=profile.fresh();
+ legacy.breach={id:-3,hp:0,cores:['ruin']};
+ if(original){profile.grant(legacy,153,'std',original);legacy.prints[153]='std'}
+ const restored=profile.migrate(legacy);
+ assert.equal(restored.collection[153].ruin,1);
+ assert.equal(restored.prints[153],'ruin');
+ assert.equal(profile.count(restored,153),original+1);
+ const deckWithGriever=deck.slice();
+ deckWithGriever[deckWithGriever.indexOf(13)===-1?0:deckWithGriever.indexOf(13)]=153;
+ for(const n of deckWithGriever)if(n!==153)profile.grant(restored,n);
+ assert.deepEqual(SFEngine.validateDeck(deckWithGriever,restored.collection),[]);
+ if(original)restored.prints[153]='std';
+ const saved=profile.migrate(JSON.parse(JSON.stringify(restored)));
+ assert.equal(saved.prints[153],original?'std':'ruin');
+ assert.equal(saved.collection[153].ruin,1);assert.equal(profile.grantRuin(saved),false);
+}
+const missing=profile.fresh();
+missing.collection[153]={ruin:7};missing.prints[153]='ruin';
+assert.equal(profile.count(profile.migrate(missing),153),0);
+assert.equal(profile.migrate(missing).prints[153],undefined);
+const clear=profile.fresh();
+assert.equal(profile.grantRuin(clear),false);
+clear.breach.cores=['echo','abyss'];
+assert.equal(profile.grantRuin(clear),false);
+clear.breach.cores.push('ruin');
+assert.equal(profile.grantRuin(clear),true);assert.equal(profile.grantRuin(clear),false);
+assert.equal(clear.prints[153],'ruin');assert.equal(clear.collection[153].ruin,1);
+const fs=require('node:fs');
+assert(fs.statSync('dist/art/153-ruin.webp').size>50000);
+assert.match(R.ruinArt(true),/burning/);assert.doesNotMatch(R.ruinArt(false),/burning/);
+console.log('Ruin Foil verified for new and prior clears, deck ownership, rotations and print selection.');
+
+// Verify the same persistence hook the arena calls, including repeat callbacks.
+const hallText=fs.readFileSync('dist/lobby/breach-hall.js','utf8');
+const persistCode=hallText.slice(hallText.indexOf(' function persist()'),hallText.indexOf(' function countdown()'));
+const pilot=profile.fresh();
+pilot.breach=R.restore(null,monday);
+const session={engine:R.start(pilot.breach,deck,123)};
+let stored;
+const persist=require('node:vm').runInNewContext(persistCode+';persist',{
+ Breach:{...R,week:()=>0},S:pilot,PROFILE:profile,session,save(){stored=structuredClone(pilot)}
+});
+assert(persist());assert(!stored.collection[153]?.ruin);
+session.engine.state.sides[1].core=0;
+session.engine.state.over=true;
+assert(persist());assert(session.earnedRuin);
+assert.equal(stored.collection[153].ruin,1);assert.equal(stored.prints[153],'ruin');
+assert(!persist());assert.equal(profile.migrate(stored).collection[153].ruin,1);

@@ -175,6 +175,24 @@ const Summons=(()=>{
     for(const s of [-1,1]){
      bolt(c,s*314,-201,s*133,94,t,l);bolt(c,s*133,94,s*260,301,t+.35,g);glow(c,s*133,94,38,l)
     }break;
+   case 'ruin':
+    // Two counter-rotating, broken solar rings shed burning fragments.
+    for(const dir of [-1,1]){
+     c.save();c.rotate(dir*t*.38);
+     const radius=dir<0?252:224;
+     for(let i=0;i<12;i++){
+      c.rotate(tau/12);
+      const r=radius+8*sin(i*7+t*3);
+      arc(c,r,l,2,0,.39);arc(c,r+6,g,1,0,.26);
+      glow(c,r,0,19,g,.9);
+      path(c,[r,0,r+17,4,r+48+15*beat,23,r+6,12,r,0],g,1.8)
+     }
+     c.restore()
+    }
+    for(let j=0;j<42;j++){
+     const q=(j*.618+t*.43)%1,x=(j%2?1:-1)*(117+j%13*17+sin(t*3+j)*18),y=327-q*670;
+     glow(c,x,y,13*sin(PI*q),g);path(c,[x,y,x-4,y+22],l,1.8)
+    }break;
    case 'fall':
     for(let j=0;j<53;j++){
      const x=sin(j*583)*335,y=(j*147+t*(j%3?377:550))%747-330;
@@ -214,21 +232,22 @@ const Summons=(()=>{
  }
  let cancel=null;
  function play(n,side,source,target,mode){
-  const spec=byId[n],d=D[n],line=legends[n]?.[0];
+  const ruin=n===153&&battlePrint(n,side)==='ruin';
+  const spec=ruin?{...byId[n],kind:'ruin',light:'#ff5019',gold:'#ffca57',focus:.04}:byId[n],d=D[n],line=legends[n]?.[0];
   if(!spec||mode==='off'||document.hidden)return false;
   cancel?.();
   const ms=length(mode,n),motion=prefs.motion,quick=mode==='quick',stage=document.createElement('section');
   stage.id='summoning';stage.className=motion?'':'still';
   stage.setAttribute('role','dialog');stage.setAttribute('aria-label',d.name+' summoned');
-  const poster=art(n),name=spec.title.replace('|','<br>');
+  const poster=ruin?'art/153-ruin.webp':art(n),name=spec.title.replace('|','<br>');
   stage.style.cssText='--light:'+spec.light+';--accent:'+spec.gold+';--art:url('+poster+');--focus:'+spec.focus*100+'%;--scale:'+widthFor(spec.title)+';--ms:'+ms+'ms';
   stage.innerHTML='<div class="sm-light"></div><div class="sm-scene"><div class="sm-wall"></div><div class="sm-art"><img src="'+poster+'" alt="">'+
-   (motion&&prefs.animated!==false?'<video muted playsinline preload="auto" poster="'+poster+'" src="art/summons/'+n+'.mp4"></video>':'')+
+   (!ruin&&motion&&prefs.animated!==false?'<video muted playsinline preload="auto" poster="'+poster+'" src="art/summons/'+n+'.mp4"></video>':'')+
    '</div><div class="sm-fade"></div></div><canvas aria-hidden="true"></canvas>'+
    '<div class="sm-text"><div class="sm-seal"><svg viewBox="-5 -5 110 110"><path d="'+pulse.seal(n)+'"/></svg></div>'+
-   '<div class="sm-rank">'+d.f+' <i></i> '+(d.secret?'Secret Rare':'Legendary')+'</div><h1>'+name+'</h1>'+
+   '<div class="sm-rank">'+d.f+' <i></i> '+(ruin?'Breach · Ruin Foil':d.secret?'Secret Rare':'Legendary')+'</div><h1>'+name+'</h1>'+
    '<div class="sm-rule"></div><p>“'+line+'”</p></div><div class="sm-frame"></div>'+
-   (motion?'<div class="sm-flight">'+card(n,null,true)+'</div>':'')+
+   (motion?'<div class="sm-flight">'+card(n,null,true,false,side)+'</div>':'')+
    '<button type="button" class="small sm-skip" aria-label="Skip summon">Skip »</button>';
   const canvas=stage.querySelector('canvas'),c=canvas.getContext('2d'),skip=stage.querySelector('button'),video=stage.querySelector('video');
   const flight=stage.querySelector('.sm-flight'),arena=$('#arena'),prior=arena.inert;
