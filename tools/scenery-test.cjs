@@ -18,7 +18,7 @@ class ResizeObserver{
  observe(el){assert.equal(el,world)}
 }
 const context=new Proxy({createLinearGradient:()=>({addColorStop:noop}),createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop});
-const prefs={motion:true},c=vm.runInNewContext(read('citadel.js')+'\n'+read('guardians.js')+'\n'+read('transmission.js')+'\n'+read('scenery.js').replace('return {select,paint}', 'return {select,paint,sandLevel,flight}')+';Scenery',{
+const prefs={motion:true},c=vm.runInNewContext(read('citadel.js')+'\n'+read('guardians.js')+'\n'+read('transmission.js')+'\n'+read('scenery.js').replace('return {select,paint,react}', 'return {select,paint,react,sandLevel,flight,response}')+';Scenery',{
  Image:class{naturalWidth=1672},Path2D:class{moveTo(){}lineTo(){}arc(){}closePath(){}},ResizeObserver,document:{querySelector:selector=>selector===".world"?world:null,addEventListener:noop,body:node("body"),getElementById:id=>nodes[id],createElement:()=>({...node('sprite'),getContext:()=>context})},prefs,
  performance:{now:()=>t},innerWidth:400,innerHeight:810,setTimeout:fn=>fn(),
  Fields:{browsing:false},audio:{shrineBell:()=>visuals.push("bell"),start:noop,play:name=>sounds.push(name)},
@@ -28,6 +28,11 @@ function click(id){t+=500;callbacks.click({type:'click',detail:0,target:nodes[id
 const stages=[...P.FIELDS,...P.MODE_FIELDS];
 for(const f of stages){
  c.select(f.id);const before=particles.length;
+ c.react([85,400],false);
+ assert(c.response(t/1000+.125,false)>0&&c.response(t/1000+.125,true)===0);
+ assert.equal(c.response(t/1000+2.3,false),0);
+ c.paint(context,1280,720,t/1000+.54,noop,false);
+
  click('shrine');click('shrine');click('shrine');click('cache');click('east-action');
  assert(particles.length>before);
  for(const [w,h] of [[390,844],[820,950],[1280,720]]){
