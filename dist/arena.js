@@ -411,6 +411,7 @@ async function execute(a,preferred,packet){
  if(deploy)seatField(B.sides[i],preferred,deploy.uid);
  busy=true;const progress=bridge?.commit(i,a,out,n,B);$('#end').disabled=true;$('#fracture').hidden=true;persist();
  const impacts=out.events.flatMap(e=>e.impacts||[]),id=matchID;
+ const strikes=out.events.find(e=>e.type==='attack')?.strikes;
  let source=center(src),victim=a.targetUid?$('#u'+a.targetUid):$('#reactor'+(1-i));
  try{
   if(leg&&vids.includes(n)&&prefs.movies&&move&&(!seen.has(n)||a.overclock)){seen.add(n);await cinematic(n,d,i)}
@@ -450,6 +451,26 @@ async function execute(a,preferred,packet){
      return 'scale('+k+') translate('+x+'px,'+y+'px)'
     });
     if(strong)VFX.bolt(source,v,color)
+   }
+   // Attacks twice: show each strike with its own lunge, impact and number.
+   if(strikes){
+    const at=st=>st.uid==null?$('#reactor'+st.side):$('#u'+st.uid);
+    const tag=st=>st.amount?'−'+st.amount:st.shieldLost?'Shield −'+st.shieldLost:'0';
+    floating(at(strikes[0]),tag(strikes[0]),'#ffae86');
+    for(const st of strikes.slice(1)){
+     await wait(move?250:140);
+     const el=at(st),p=center(el)||v;
+     if(move&&src){
+      const [jx,jy]=[(p[0]-source[0])*.62,(p[1]-source[1])*.62];
+      src.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d('+jx+'px,'+jy+'px,70px) scale(1.06)',offset:.45},{transform:'translate3d(0,0,0)'}],{duration:300,easing:'ease-out'});
+      await wait(135);
+      VFX.combat('contact',p,source,color,d.f,power*.85,620)
+     }
+     audio.play(impactSound,pan(p),a.overclock?.94:1.08);
+     if(!closeup)pulse.impact();
+     if(move&&prefs.haptics&&navigator.vibrate)navigator.vibrate(18);
+     floating(el,tag(st),'#ffae86')
+    }
    }
   }else if(a.type==='fracture'){
    await pulse.sequence('fracture',n,i);
@@ -501,7 +522,9 @@ async function execute(a,preferred,packet){
    let el=imp.uid==null?$('#reactor'+imp.side):$('#u'+imp.uid);if(!el)continue;
    const p=center(el),v=imp.hpDelta??(imp.kind==='damage'?-imp.amount:imp.kind==='heal'?imp.amount:0);
    const kill=imp.destroyed||(imp.uid!=null&&!getUnit(imp.uid));
-   let msg=(v?(v>0?'+':'')+v:imp.shieldLost?'Shield −'+imp.shieldLost:imp.kind||'')+(kill?' KO':'');
+   // Double strikes already showed their own numbers.
+   const struck=strikes?.some(st=>st.side===imp.side&&st.uid===imp.uid);
+   let msg=struck?(kill?'KO':''):(v?(v>0?'+':'')+v:imp.shieldLost?'Shield −'+imp.shieldLost:imp.kind||'')+(kill?' KO':'');
    if(msg)floating(el,msg,v<0?'#ffae86':'#99fff1');
    if(isAtk&&move&&imp.side!==i)VFX.bolt(source,p,col);
    if(imp.uid!=null||move)VFX.burst(p,v>0?'#64ffb5':col,imp.uid==null?.54:leg?1.4:.82);
