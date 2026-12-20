@@ -5,7 +5,7 @@ const Scenery=(()=>{
  // West landmarks use board coordinates. East landmarks use local coordinates
  // within a 4 x 2 relief atlas, shared by the gallery and the battle.
  const themes={
-  harbor:[[63.4,20.2],-1,[54,31],'Sweep the harbor beacon','droplet','#66edff','heal',.97,'Boost the airship engines','e1','rush'],
+  harbor:[[63.4,20.2],-1,[50,30],'Sweep the harbor beacon','droplet','#66edff','heal',.97,'Boost the airship engines','e1','rush'],
   riftgate:[[51,41],-1,[55,37],'Discharge the rift','ember','#ff364e','rift',.78,'Ignite the skull furnace','ft','strike'],
   grove:[[52.7,47.5],-1,[53.6,34],'Awaken the heartwood','droplet','#87ffbf','heal',1.08,'Charge the crystal falls','rw','magic'],
   athenaeum:[[51.7,51],-1,[50.5,37],'Read the astral codex','note','#e0a1ff','magic',1.16,'Spin the astral rings','e1','charge'],
@@ -24,6 +24,7 @@ const Scenery=(()=>{
  const rnd=()=>Math.random();
  function select(id){
   if(current===id)return;
+  east.hidden=false;
   current=id;resetArt();Guardians.select(id);Citadel.reset();finger=null;theme=themes[id];pulses=0;
   const [hero,index,[x,y],name,,color,,,action,box]=theme;
   westTime=eastTime=last=-Infinity;
@@ -42,6 +43,11 @@ const Scenery=(()=>{
   anchor(cache,[76,15],glow,'Light the '+label+' relic box');
   cache.style.setProperty('--box','url(lobby/reliquary-'+box+'.webp)');
   anchor(east,[67+.33*x,y],color,action);
+  if(id==='harbor'){
+   sceneryArt.airship=new Image();
+   sceneryArt.airship.src='atelier/airship.webp';
+   flightStart=performance.now()/1000
+  }
   art.replaceChildren()
  }
  function sprite(css,x,y,w,h,frames,duration,delay=0){
@@ -575,6 +581,47 @@ const Scenery=(()=>{
     }break
   }
  }
+ // The ship turns beyond the edges of the harbor, behind the table rim
+ // on the west and completely offscreen on the east. Slow near mid-pass.
+ let flightStart;
+ function flight(elapsed){
+  const leg=(elapsed+6)%24,dir=leg<12?1:-1,u=(leg%12-6)/6;
+  const depth=(1-cos(elapsed*PI/12))/2;
+  return {
+   x:.5+dir*1.11*(u-.45*sin(PI*u)/PI),
+   y:.3-.045*depth+.009*sin(elapsed*1.43)-.016*dir*u,
+   size:1-.24*depth,dir,roll:.027*sin(elapsed*1.43-.6)
+  }
+ }
+ function airship(c,w,h,t,boost,flare){
+  const ship=sceneryArt.airship;
+  const pose=flight(Math.max(0,t-flightStart));
+  const x=w*pose.x,y=h*pose.y,d=Math.min(.92*w,.39*h)*pose.size;
+  // Keep the hit area on the visible ship, even during a resize or return pass.
+  const visible=ship.naturalWidth&&x+d/2>0&&x-d/2<w;
+  east.hidden=!visible;
+  if(!visible)return;
+  east.style.setProperty('--ship-hit',Math.min(.92*w,.39*h)*.72+'px');
+  const offset=x-w/2;
+  east.style.transform='translate('+offset+'px,'+(y-h*.3)+'px) scale('+pose.size+')';
+  east.style.setProperty('--cutoff',Math.max(0,.36*d-x)/pose.size+'px');
+  c.save();
+  c.translate(x,y);c.scale(pose.dir*d/400,d/400);c.rotate(pose.roll);
+  c.globalCompositeOperation='source-over';
+  c.drawImage(ship,-200,-200,400,400);
+  c.globalCompositeOperation='lighter';
+  flare(c,104,-58,49+12*sin(t*2)+70*boost,'#ff972595');
+  flare(c,-20,140,31+8*sin(t*6)+85*boost,'#ffab42cc');
+  // The wake trails the stern on either heading.
+  for(let i=0;i<14;i++){
+   const u=(i/14+t*.51)%1;
+   c.globalAlpha=sin(PI*u);
+   const dx=-119-u*150,dy=112+u*42+i*1.4;
+   c.strokeStyle='#ffcf81ca';c.lineWidth=1.8;
+   c.beginPath();c.moveTo(dx,dy);c.lineTo(dx-11-boost*44,dy+3);c.stroke()
+  }
+  c.restore()
+ }
  // Twin panels are painted in 418 x 941 local coordinates. All motion is
  // time-based and uses the shared sky pass, including its frame limit.
  function panel(c,t,right,boost,flare){
@@ -647,14 +694,7 @@ const Scenery=(()=>{
     c.globalAlpha=1;
     for(let j=0;j<8;j++)ellipse(355+24*sin(t+j),693+j*11+6*cos(t*2+j),53,10,'#b0fffc8a',-.21,t+j,2.4)
    }else{
-    // Engine telegraph, lit windows, exhaust and sunset on the water.
-    glow(325,214,48+13*sin(t*2)+80*boost,'#ff9725a5');
-    glow(199,408,37+8*sin(t*6)+88*boost,'#ffab42de');
-    for(let i=0;i<14;i++){
-     const u=(i/14+t*.51)%1;
-     c.globalAlpha=sin(PI*u);stroke(137-u*154,364+u*44+i*2,127-u*154-boost*44,367+u*44+i*2,'#ffcc7bbf',1.8)
-    }
-    c.globalAlpha=1;
+    // Sunset on the water.
     for(let i=0;i<34;i++){
      const y=494+i*4.4,x=44+sin(i*37+t*.87)*(23+i);
      c.globalAlpha=.47+.43*sin(i+t*2.4);
@@ -726,7 +766,11 @@ const Scenery=(()=>{
   }
  }
  function paint(c,w,h,t,flare,browsing){
-  if(!theme||typeof prefs==="undefined"||!prefs.motion)return;
+  if(!theme||typeof prefs==="undefined")return;
+  if(!prefs.motion){
+   if(current==='harbor')east.hidden=false;
+   return
+  }
   const portrait=w/h<=.8,compact=!browsing&&portrait,[[x,y],,[u,v]]=theme;
   if(!bounds||bounds.w!==w||bounds.h!==h||bounds.gallery!==browsing){
    const rect=world.getBoundingClientRect();
@@ -741,9 +785,12 @@ const Scenery=(()=>{
   if(theme[1]===-1){
    const width=w*(table?.23:.26);
    for(const right of [false,true]){
-    c.save();c.translate(right?w-width:0,0);c.scale(width/418,h/941);
-    c.beginPath();c.rect(0,0,418,941);c.clip();
-    panel(c,t,right,heat(right?eastTime:westTime),flare);
+    c.save();c.translate(right?w-width:0,0);
+    c.beginPath();c.rect(0,0,width,h);c.clip();
+    const boost=heat(right?eastTime:westTime);
+    c.save();c.scale(width/418,h/941);
+    panel(c,t,right,boost,flare);c.restore();
+    if(right&&current==='harbor')airship(c,width,h,t,boost,flare);
     c.restore()
    }
    c.restore();return

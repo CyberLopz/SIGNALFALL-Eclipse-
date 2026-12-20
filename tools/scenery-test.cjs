@@ -18,7 +18,7 @@ class ResizeObserver{
  observe(el){assert.equal(el,world)}
 }
 const context=new Proxy({createLinearGradient:()=>({addColorStop:noop}),createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop});
-const prefs={motion:true},c=vm.runInNewContext(read('citadel.js')+'\n'+read('guardians.js')+'\n'+read('scenery.js').replace('return {select,paint}', 'return {select,paint,sandLevel}')+';Scenery',{
+const prefs={motion:true},c=vm.runInNewContext(read('citadel.js')+'\n'+read('guardians.js')+'\n'+read('scenery.js').replace('return {select,paint}', 'return {select,paint,sandLevel,flight}')+';Scenery',{
  Image:class{naturalWidth=1672},Path2D:class{},ResizeObserver,document:{querySelector:selector=>selector===".world"?world:null,addEventListener:noop,body:node("body"),getElementById:id=>nodes[id],createElement:()=>({...node('sprite'),getContext:()=>context})},prefs,
  performance:{now:()=>t},innerWidth:400,innerHeight:810,setTimeout:fn=>fn(),
  Fields:{browsing:false},audio:{shrineBell:()=>visuals.push("bell"),start:noop,play:name=>sounds.push(name)},
@@ -54,6 +54,34 @@ function shellAt(offset){
 }
 assert(shellAt(.14)&&shellAt(.6));assert(!shellAt(1.6));
 delete context.scale;
+// Check a complete flight against a phone viewport, including the two
+// offscreen turns, the smaller inbound ship, and switching away mid-turn.
+c.select('harbor');
+const ship=nodes['east-action'],flightAt=seconds=>{
+ const draws=[];
+ context.drawImage=(image,...args)=>{if(image.src==='atelier/airship.webp')draws.push(args)};
+ const transforms=[];
+ context.scale=(x,y)=>transforms.push([x,y]);
+ rect={top:0,height:390};
+ c.paint(context,844,390,t/1000+seconds,noop,false);
+ assert.equal(draws.length,ship.hidden?0:1);
+ const pose=c.flight(seconds);
+ if(!ship.hidden){
+  assert(transforms.some(([x,y])=>Math.sign(x)===pose.dir&&Math.abs(x)===y));
+  const dx=Number(ship.style.transform.split('(')[1].split('px')[0]);
+  assert(Math.abs(dx-844*.23*(pose.x-.5))<.01);
+ }
+ return pose
+};
+const start=flightAt(0);assert(!ship.hidden&&start.dir===1);
+assert(flightAt(2).x>start.x);
+flightAt(6);assert(ship.hidden);
+const back=flightAt(12);assert(!ship.hidden&&back.dir===-1&&back.size<start.size&&back.y<start.y);
+flightAt(18);assert(ship.hidden);
+assert.equal(flightAt(24).x,start.x);
+flightAt(30);assert(ship.hidden);
+c.select('network');assert(!ship.hidden);
+delete context.drawImage;delete context.scale;
 // The animated eye and wheel must stay registered with the painted table
 // after gallery changes and resizes, even at the same window dimensions.
 c.select('network');
@@ -84,7 +112,7 @@ for(const id of ['e1','ft','rw'])assert(fs.existsSync('dist/lobby/reliquary-'+id
 assert.equal(visuals.filter(x=>x==='bolt').length,stages.length-1);
 assert.equal(visuals.filter(x=>x==='bell').length,3);
 for(const name of new Set(sounds))assert(fs.existsSync('dist/audio/'+name+'.mp3'));
-for(const key of ['shrine','caldera','eclipse-table','east','armatures','regalia',...stages.map(f=>f.id)])assert.equal(fs.readFileSync('dist/atelier/'+key+'.webp').toString('ascii',8,12),'WEBP');
+for(const key of ['shrine','caldera','eclipse-table','east','armatures','regalia','airship',...stages.map(f=>f.id)])assert.equal(fs.readFileSync('dist/atelier/'+key+'.webp').toString('ascii',8,12),'WEBP');
 const before=particles.length;prefs.motion=false;click('shrine');click('cache');click('east-action');assert.equal(particles.length,before);
 c.paint(context,400,810,t/1000,()=>assert.fail('reduced motion'),false);
 const initial=sounds.length;nodes.shade.hidden=false;click('cache');assert.equal(sounds.length,initial);

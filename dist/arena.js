@@ -667,7 +667,7 @@ function settings(){
  $('[data-key=summons]').value=prefs.summons;
  $$('[data-key]').forEach(el=>el.oninput=()=>{
   let key=el.dataset.key;prefs[key]=key==='summons'?el.value:el.type==='checkbox'?el.checked:+el.value;if(el.nextElementSibling)el.nextElementSibling.textContent=el.value;
-  prefs.speed=prefs.fast?2:1;write('preferences',prefs);bridge?.sync(prefs);audio.volumes();tools();if(academy)updateCoach();if(key==='motion'||key==='gilded'){reset();render()}
+  prefs.speed=prefs.fast?2:1;write('preferences',prefs);bridge?.sync(prefs);audio.volumes();tools();if(academy)updateCoach();if(key==='motion'||key==='gilded'){reset();render();VFX.refresh()}
  })
 }
 function guide(){
