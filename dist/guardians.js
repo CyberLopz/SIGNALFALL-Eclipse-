@@ -47,7 +47,8 @@ const Guardians=(()=>{
   const x=active?clamp((attention.x-cx)/(attention.x<cx ? cx : 1-cx)):g[0];
   const y=active?clamp((attention.y-cy)*1.94):g[1];
   const a=Math.max(0,t-stimulus),startle=impact*ease(a/.09)*exp(-a*2.8);
-  const beat=t*1.89+.16*sin(.82*t);
+  const alarm=field==='hollow'&&document.body?.classList.contains('sfCritical');
+  const beat=t*(alarm?3.42:1.89)+.16*sin(.82*t);
   const breath=.5-.5*cos(beat+.21*sin(beat)); // shorter inhale, lingering exhale
   const p=last||{x,y,turn:x,nod:y,plume:y};
   const chase=(v,goal,rate)=>v+(goal-v)*(1-exp(-dt*rate));
@@ -311,7 +312,8 @@ const Guardians=(()=>{
  function paint(c,t,cx,cy,power,flare){
   if(!field)return;
   const p=pose(t,cx,cy);
-  if(field==='frozen')dragon(c,t,p,power,flare);
+  if(field==='hollow'&&document.body?.classList.contains('sfCritical'))power=Math.max(power,.48+.36*sin(t*5));
+  if(field==='frozen')dragon(c,t,p,Math.max(power,p.startle),flare);
   else if(field==='hollow')phoenix(c,t,p,power,flare);
   else eye(c,t,p,field==='drowned',power)
  }

@@ -110,8 +110,8 @@ for(let id=0;id<3;id++){
  assert.throws(()=>R.start(s,deck,22),/defeated/);
  assert.equal(s.cores.length,id+1);
  const d=R.boss(id);
- assert.equal(!!R.mark(d.n,s.cores),d.n!==153);
- assert.equal(R.mark(1,s.cores),'');
+ assert.equal(R.edition(d.n,d.skin),d);
+ assert.equal(R.edition(1,d.skin),undefined);
  assert.equal(R.restore(s,now).hp,0)
 }
 p.breach=R.restore(s);
@@ -138,22 +138,22 @@ for(const original of [0,1,2]){
  if(original)restored.prints[153]='std';
  const saved=profile.migrate(JSON.parse(JSON.stringify(restored)));
  assert.equal(saved.prints[153],original?'std':'ruin');
- assert.equal(saved.collection[153].ruin,1);assert.equal(profile.grantRuin(saved),false);
+ assert.equal(saved.collection[153].ruin,1);assert.equal(profile.grantFoils(saved).length,0);
 }
 const missing=profile.fresh();
 missing.collection[153]={ruin:7};missing.prints[153]='ruin';
 assert.equal(profile.count(profile.migrate(missing),153),0);
 assert.equal(profile.migrate(missing).prints[153],undefined);
 const clear=profile.fresh();
-assert.equal(profile.grantRuin(clear),false);
+assert.equal(profile.grantFoils(clear).length,0);
 clear.breach.cores=['echo','abyss'];
-assert.equal(profile.grantRuin(clear),false);
+assert.deepEqual(profile.grantFoils(clear),[135,61]);
 clear.breach.cores.push('ruin');
-assert.equal(profile.grantRuin(clear),true);assert.equal(profile.grantRuin(clear),false);
+assert.equal(profile.grantFoils(clear).length,1);assert.equal(profile.grantFoils(clear).length,0);
 assert.equal(clear.prints[153],'ruin');assert.equal(clear.collection[153].ruin,1);
 const fs=require('node:fs');
 assert(fs.statSync('dist/art/153-ruin.webp').size>50000);
-assert.match(R.ruinArt(true),/burning/);assert.doesNotMatch(R.ruinArt(false),/burning/);
+assert.match(R.foilArt(R.boss(0),true),/burning/);assert.doesNotMatch(R.foilArt(R.boss(0),false),/burning/);
 console.log('Ruin Foil verified for new and prior clears, deck ownership, rotations and print selection.');
 
 // Verify the same persistence hook the arena calls, including repeat callbacks.
@@ -169,6 +169,31 @@ const persist=require('node:vm').runInNewContext(persistCode+';persist',{
 assert(persist());assert(!stored.collection[153]?.ruin);
 session.engine.state.sides[1].core=0;
 session.engine.state.over=true;
-assert(persist());assert(session.earnedRuin);
+assert(persist());assert.equal(session.earnedFoil,153);
 assert.equal(stored.collection[153].ruin,1);assert.equal(stored.prints[153],'ruin');
 assert(!persist());assert.equal(profile.migrate(stored).collection[153].ruin,1);
+for(const b of R.bosses){
+ const {n,skin}=b;
+ for(const q of [0,1,2]){
+  const original=profile.fresh();original.breach.cores=[skin];
+  if(q){profile.grant(original,n,'std',q);original.prints[n]='std'}
+  const migrated=profile.migrate(original);
+  assert.equal(migrated.prints[n],skin);assert.equal(profile.count(migrated,n),q+1);
+  if(q)migrated.prints[n]='std';
+  const again=profile.migrate(migrated);
+  assert.equal(again.prints[n],q?'std':skin);
+  assert.equal(again.collection[n][skin],1);
+  assert.equal(profile.grantFoils(again).length,0);
+  again.breach.cores=[];
+  assert(!profile.migrate(again).collection[n][skin]);
+ }
+ assert(fs.statSync('dist/'+R.poster(b)).size>50000);
+ const S=profile.fresh(),week=R.bosses.indexOf(b);
+ S.breach=R.restore(null,monday+week*604800000);
+ const session={engine:R.start(S.breach,deck,935)};
+ session.engine.state.sides[1].core=0;session.engine.state.over=true;
+ const persist=require('node:vm').runInNewContext(persistCode+';persist',{Breach:{...R,week:()=>week},S,PROFILE:profile,session,save(){}});
+ assert(persist());assert.equal(session.earnedFoil,n);
+ assert.equal(S.collection[n][skin],1);assert(!persist());
+}
+console.log('All three Breach editions verified.');

@@ -97,7 +97,7 @@
   }
   function count(p, n) {
     const e = p.collection?.[n] || {};
-    return ["std", "holo", "fa", "secret", "ruin"].reduce((s, k) => s + (e[k] || 0), 0);
+    return ["std", "holo", "fa", "secret", "ruin", "echo", "abyss"].reduce((s, k) => s + (e[k] || 0), 0);
   }
   function grant(p, n, v = "std", amount = 1) {
     const e =
@@ -105,14 +105,19 @@
       (p.collection[n] = { std: 0, holo: 0, fa: 0, secret: 0 });
     e[v] += amount;
   }
-  // The persistent Ruin Core is proof of a Griever clear, even after a
-  // weekly reset. The foil is one playable print, never a separate card ID.
-  function grantRuin(p) {
-    if (!p.breach?.cores?.includes("ruin") || p.collection[153]?.ruin) return false;
-    const e = p.collection[153] ||= {std:0, holo:0, fa:0, secret:0};
-    e.ruin = 1;
-    p.prints[153] = "ruin";
-    return true;
+  // One playable print per permanent Core. Ignore imported foil quantities.
+  function grantFoils(p, previous) {
+    const granted=[];
+    for (const {n,skin} of root.Breach?.bosses || []) {
+      if (!p.breach?.cores?.includes(skin) || p.collection[n]?.[skin]) continue;
+      const e=p.collection[n] ||= {std:0,holo:0,fa:0,secret:0};
+      e[skin]=1;
+      if (!previous?.[n]?.[skin]) {
+        p.prints[n]=skin;
+        granted.push(n);
+      }
+    }
+    return granted;
   }
   function supplyStarter(p,id){
     const counts={};
@@ -565,6 +570,7 @@
           modifier2: cap(s.modifier2, 24),
           plusCycle: Number.isSafeInteger(s.plusCycle) && s.plusCycle >= 0 && s.plusCycle <= 99 ? s.plusCycle : 0,
           trialDeck: s.trialDeck === true,
+          starter:deckIds.includes(s.starter)?s.starter:null,
           aiDeckId: cap(s.aiDeckId, 24),
           boons: (Array.isArray(s.boons) ? s.boons : []).filter((b) => typeof b === "string").map((b) => b.slice(0, 24)).slice(0, 12),
         };
@@ -583,6 +589,47 @@
       incomplete: h.incomplete === true || truncated,
       actions: sanitizeActions(h.actions),
     };
+  }
+  // Reconstruct from input alone. Never use the active engine, progression
+  // hooks or a new AI choice. Reject any replay that diverges at the end.
+  function replay(raw) {
+    const h=sanitizeHistoryEntry(raw), E=root.SFEngine;
+    if(!h?.replayable||h.incomplete||!['ai','campaign'].includes(h.mode)||!h.foeDeck||
+       h.start?.rules!==E.RULES_VERSION||h.final?.dv!==E.DIGEST_VERSION||
+       !Number.isInteger(h.seed)||h.start.first==null||!h.actions.length)return null;
+    const options={...h.start,decks:[h.myDeck,h.foeDeck],seed:h.seed,fractureEnabled:true};
+    const attempt=starter=>{
+      const game=E.create({...options,starter});
+      const b=game.state,frames=[];
+      function frame(action,actor,card){
+        frames.push({action,actor,card,turn:Math.max(...b.sides.map(s=>s.turn)),sides:b.sides.map(s=>({
+          core:s.core,bw:s.bw,signal:s.signal,hand:s.hand.slice(),
+          units:s.field.map(c=>({n:c.n,hp:c.hp,shield:c.shield,atk:game.damage(b.sides.indexOf(s),c,null)}))
+        }))});
+      }
+      frame('Opening deal',0);
+      for(const {actor,a} of h.actions){
+        if(!a||b.over)return null;
+        const side=b.sides[actor];
+        const n=a.type==='play'?side.hand[a.handIndex]:a.n??side.field.find(u=>u.uid===a.uid)?.n;
+        const target=b.sides.flatMap(s=>s.field).find(u=>u.uid===a.targetUid)?.n;
+        if(!game.dispatch(actor,a).ok)return null;
+        const name=x=>x===0?root.SF_SECRET.name:byId[x]?.name;
+        let action=({attack:a.overclock?'Overclock':'Attack',play:'Play',end:'End turn',mulligan:'Opening hand',fracture:'Fracture',concede:'Concede',mend:'Mend'})[a.type]||a.type;
+        if(name(n))action+=' · '+name(n);
+        if(a.type==='attack')action+=' → '+(name(target)||'Core');
+        frame(action,actor,n)
+      }
+      return b.over&&E.finalDigest(b)===h.final.digest&&b.sides[0].turn===h.turns&&
+        (b.winner===-1?'D':b.winner===0?'W':'L')===h.result?frames:null
+    };
+    try{
+      const frames=attempt(h.start.starter);
+      if(frames||h.start.starter)return frames;
+      // Early builds dropped the first-match starter flag during migration.
+      const id=deckIds.find(k=>JSON.stringify(root.SF_DECKS[k].cards)===JSON.stringify(h.myDeck));
+      return id?attempt(id):null
+    }catch{return null}
   }
   function sanitizeHistory(list) {
     return (Array.isArray(list) ? list : [])
@@ -826,7 +873,7 @@
       };
     }
     if (root.Breach) p.breach = root.Breach.restore(input.breach);
-    const restoredRuin = grantRuin(p);
+    const newlyGranted = grantFoils(p,input.collection);
     p.matchHistory = sanitizeHistory(input.matchHistory);
     p.customDecks = (Array.isArray(input.customDecks) ? input.customDecks : [])
       .slice(0, 12)
@@ -858,12 +905,12 @@
     if (input.settings?.speed === 2) p.settings.speed = 2;
     for (const [n, v] of Object.entries(input.prints || {}))
       if (
-        ["std", "holo", "fa", "secret", "ruin"].includes(v) &&
+        ["std", "holo", "fa", "secret", "ruin", "echo", "abyss"].includes(v) &&
         p.collection[n]?.[v] > 0
       )
         p.prints[n] = v;
     // Equip once on legacy saves. Subsequent loads honor the selected print.
-    if (restoredRuin && !input.collection?.[153]?.ruin) p.prints[153] = "ruin";
+    for (const n of newlyGranted) p.prints[n]=root.Breach.edition(n).skin;
     for (const f of ["FIREWALL", "GLITCH", "DEEP", "CHOIR", "SYSTEM"])
       if (Number.isSafeInteger(input.mastery?.[f]) && input.mastery[f] >= 0)
         p.mastery[f] = Math.min(100000, input.mastery[f]);
@@ -1316,7 +1363,7 @@
     migrate,
     count,
     grant,
-    grantRuin,
+    grantFoils,
     starter,
     choose,
     quests,
@@ -1335,7 +1382,7 @@
     sectors,
     boons,
     validateBattle,
-    sanitizeHistory,
+    sanitizeHistory,replay,
     sanitizeHistoryEntry,
     sanitizeActions,
     historyKey,
