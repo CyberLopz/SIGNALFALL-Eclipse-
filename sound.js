@@ -91,5 +91,21 @@ const audio=(()=>{
  function collapse(style,hit,lead){
   if(ctx&&prefs.sound)return coreSound(ctx,fx,duck,style,hit,lead)
  }
- return {shrineBell,scene,spectrum:bytes=>analyser?.getByteFrequencyData(bytes),playing:()=>ctx?.state==="running",play,prepare,releaseVoice,volumes,start,danger,result,resumeBattle,collapse}
+ // A descending, ragged throat tone and a separate breath layer share the FX mixer.
+ function roar(){
+  if(!ctx||!prefs.sound||!prefs.fx)return;
+  const sr=ctx.sampleRate,b=ctx.createBuffer(1,Math.floor(sr*1.64),sr),v=b.getChannelData(0);
+  let phase=0,noise=0;
+  for(let j=0;j<v.length;j++){
+   const t=j/sr,f=49+66*Math.exp(-2.6*t)+5*Math.sin(18*t)+2*Math.sin(41*t);
+   phase+=2*Math.PI*f/sr;
+   noise=noise*.81+(Math.random()-.5)*.32;
+   const growl=Math.sin(phase)+.56*Math.sin(2.03*phase)+.32*Math.sin(3.96*phase);
+   v[j]=Math.min(1,t*15)*Math.pow(1-t/1.64,1.2)*(.19*Math.tanh(growl*1.7+noise*3)+noise*.47)
+  }
+  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter();
+  filter.type='lowpass';filter.frequency.value=2000;filter.frequency.exponentialRampToValueAtTime(380,ctx.currentTime+1.5);
+  src.buffer=b;src.connect(filter).connect(fx);src.start()
+ }
+ return {shrineBell,scene,roar,spectrum:bytes=>analyser?.getByteFrequencyData(bytes),playing:()=>ctx?.state==="running",play,prepare,releaseVoice,volumes,start,danger,result,resumeBattle,collapse}
 })();

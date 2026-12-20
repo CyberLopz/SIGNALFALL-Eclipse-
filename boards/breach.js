@@ -59,13 +59,12 @@ globalThis.Breach=(()=>{
   if(!s.hp&&!s.cores.includes(boss(s.id).skin))s.cores.push(boss(s.id).skin);
   return true
  }
- function ruinArt(animated=true){
-  return '<span aria-hidden="true" class="ruinArt'+(animated?' burning':'')+'"><i class="ruinEye"></i><i class="ruinBlaze"></i><i class="ruinAsh"></i></span>'
+ const prints=bosses.map(b=>b.skin);
+ const edition=(n,print)=>bosses.find(b=>b.n===n&&(print===undefined||b.skin===print));
+ const label=b=>b.name+' · '+b.reward+' Foil';
+ const poster=b=>'art/'+b.n+'-'+b.skin+'.webp';
+ function foilArt(b,animated=true){
+  return '<span aria-hidden="true" class="ruinArt '+b.skin+(animated?' burning':'')+'"><i class="ruinEye"></i><i class="ruinBlaze"></i><i class="ruinAsh"></i></span>'
  }
- function mark(n,cores){
-  if(n===153)return '';
-  const d=bosses.find(b=>b.n===n);
-  return d&&cores?.includes(d.skin)?'<i aria-hidden="true" class="brSeal" style="--ember:'+d.color+'"></i>':''
- }
- return {mark,ruinArt,bosses,week,boss,reset,phase,attack,restore,start,commit}
+ return {foilArt,bosses,prints,edition,label,poster,week,boss,reset,phase,attack,restore,start,commit}
 })();

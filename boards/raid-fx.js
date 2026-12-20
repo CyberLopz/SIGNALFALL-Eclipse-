@@ -15,7 +15,7 @@ const RaidFX=(()=>{
  function report(){
   if(B.breach.week!==Breach.week())return 'Weekly reset · Attempt expired';
   const hp=Math.max(0,B.sides[1].core);
-  return hp?(B.breach.start-hp)+' damage saved · '+hp+' boss HP left':raid.boss.n===153?'Ruin Core + Griever · Ruin Foil unlocked':raid.boss.reward+' Core and signature foil unlocked'
+  return hp?(B.breach.start-hp)+' damage saved · '+hp+' boss HP left':raid.boss.reward+' Core + '+Breach.label(raid.boss)+' unlocked'
  }
  async function play(kind,amount){
   const d=raid.boss,phase=Breach.phase(B.sides[1].core),intro=kind==='intro',strike=kind==='strike';

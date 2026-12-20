@@ -163,16 +163,71 @@ body[data-boss-phase="3"] .world{filter:hue-rotate(55deg) saturate(1.6) contrast
  .brAction{gap:1dvh}
  #breach .brAction button,#brSelect{min-height:32px;height:10dvh;padding:0 1.5vw;font-size:min(2.5vw,5dvh)}
  #brSelect{font-size:min(2vw,4dvh)}
- #inspect:has([data-num="153"]) .inspect-box{flex-direction:row;align-items:center;height:91dvh;width:min(94vw,850px);padding:2dvh 2vw}
- #inspect:has([data-num="153"]) #inspect-card{width:min(50dvh,34vw);flex:none}
- #inspect:has([data-num="153"]) .inspect-side{height:100%;max-width:none;flex:1;overflow:auto;gap:1.2dvh}
- #inspect:has([data-num="153"]) .inspect-side label{order:-1;display:flex;gap:8px;align-items:center}
- #inspect:has([data-num="153"]) .im-row{line-height:1.2;font-size:clamp(10px,2.9dvh,13px)}
- #inspect:has([data-num="153"]) .im-row:first-child{font-size:clamp(15px,4.5dvh,21px)}
- #inspect:has([data-num="153"]) #inspect-rules{margin:0;line-height:1.32;font-size:clamp(12px,3.6dvh,16px)}
- #inspect:has([data-num="153"]) .keyword-help{margin:0;padding:0 10px}
- #inspect:has([data-num="153"]) .keyword-help summary{min-height:30px;line-height:30px}
- #inspect:has([data-num="153"]) #inspect-print{min-height:32px;padding:4px 8px;font-size:14px}
- #inspect:has([data-num="153"]) .inspect-btns{display:flex;position:static;padding:0;gap:5px;flex-wrap:wrap}
- #inspect:has([data-num="153"]) .inspect-btns button{font-size:13px;padding:4px 9px;min-height:32px;width:auto}
+ #inspect:has(:is([data-num="153"],[data-num="135"],[data-num="61"])) .inspect-box{flex-direction:row;align-items:center;height:91dvh;width:min(94vw,850px);padding:2dvh 2vw}
+ #inspect:has(:is([data-num="153"],[data-num="135"],[data-num="61"])) #inspect-card{width:min(50dvh,34vw);flex:none}
+ #inspect:has(:is([data-num="153"],[data-num="135"],[data-num="61"])) .inspect-side{height:100%;max-width:none;flex:1;overflow:auto;gap:1.2dvh}
+ #inspect:has(:is([data-num="153"],[data-num="135"],[data-num="61"])) .inspect-side label{order:-1;display:flex;gap:8px;align-items:center}
+ #inspect:has(:is([data-num="153"],[data-num="135"],[data-num="61"])) .im-row{line-height:1.2;font-size:clamp(10px,2.9dvh,13px)}
+ #inspect:has(:is([data-num="153"],[data-num="135"],[data-num="61"])) .im-row:first-child{font-size:clamp(15px,4.5dvh,21px)}
+ #inspect:has(:is([data-num="153"],[data-num="135"],[data-num="61"])) #inspect-rules{margin:0;line-height:1.32;font-size:clamp(12px,3.6dvh,16px)}
+ #inspect:has(:is([data-num="153"],[data-num="135"],[data-num="61"])) .keyword-help{margin:0;padding:0 10px}
+ #inspect:has(:is([data-num="153"],[data-num="135"],[data-num="61"])) .keyword-help summary{min-height:30px;line-height:30px}
+ #inspect:has(:is([data-num="153"],[data-num="135"],[data-num="61"])) #inspect-print{min-height:32px;padding:4px 8px;font-size:14px}
+ #inspect:has(:is([data-num="153"],[data-num="135"],[data-num="61"])) .inspect-btns{display:flex;position:static;padding:0;gap:5px;flex-wrap:wrap}
+ #inspect:has(:is([data-num="153"],[data-num="135"],[data-num="61"])) .inspect-btns button{font-size:13px;padding:4px 9px;min-height:32px;width:auto}
 }
+.ruinArt.echo{background-image:url(art/135-echo.webp)}
+.ruinArt.abyss{background-image:url(art/61-abyss.webp)}
+.ruinArt.echo:before{width:40%;left:30%;top:9%;filter:hue-rotate(260deg)}
+.ruinArt.echo .ruinEye{left:59%;top:44%;filter:hue-rotate(145deg)}
+.ruinArt.echo .ruinBlaze{background:linear-gradient(146deg,transparent 53%,#c75afa66 59%,transparent 63%),radial-gradient(ellipse 26% 22% at 78% 25%,#bd51ff70,transparent)}
+.ruinArt.abyss:before{display:none}
+.ruinArt.abyss .ruinEye{left:57.5%;top:31%;filter:hue-rotate(137deg);rotate:81deg}
+.ruinArt.abyss .ruinBlaze{background:radial-gradient(ellipse 17% 15% at 55% 31%,#21ffdb73,transparent),linear-gradient(111deg,transparent 30%,#9afff63b 46%,transparent 50%,#ccffff45 54%,transparent 58%)}
+.ruinArt.abyss :is(.ruinAsh),.ruinArt.abyss:after{filter:hue-rotate(140deg)}
+.ruinArt.echo .ruinAsh,.ruinArt.echo:after{filter:hue-rotate(267deg)}
+.card.print-echo{--edge:#e391ff}.card.print-abyss{--edge:#65ffe1}
+#ruin-reward[data-print=echo],.ruinStrike.echo{--foil:#e7a1ff;--tone:#571291}
+#ruin-reward[data-print=abyss],.ruinStrike.abyss{--foil:#62f9de;--tone:#00615c}
+#ruin-reward[data-print]:not([data-print=ruin]){background:radial-gradient(ellipse at 21% 54%,var(--tone),#100e21 54%,#050411);border-color:var(--foil)}
+#ruin-reward :is(small,b,em){color:var(--foil,#ffb757)}
+#ruin-reward .ruinPrint{border-color:var(--foil,#ffc076);text-transform:uppercase}
+#ruin-reward button{min-width:0;margin-right:1.1vw;border-color:var(--foil,#d78936);font-size:min(4.9dvh,2.5vw,22px)}
+#ruin-reward button:enabled{background:var(--foil,#ffc370)}
+#ruin-reward button:disabled{background:#04091bb3;color:var(--foil,#efbc83)}
+#ruin-reward .ruinShow h2{font-size:min(7.5vw,12dvh,80px)}
+.ruinStrike.echo+.caption{--c:#eca1ff}.ruinStrike.abyss+.caption{--c:#69ffeb}
+@media(prefers-reduced-motion:no-preference){
+ .ruinStrike.echo{animation-name:echoArc}
+ .ruinStrike.abyss{animation-name:abyssBite}
+ .burning.echo .ruinBlaze{animation:mirrorGlint 3.4s ease-in-out infinite}
+}
+@keyframes echoArc{0%{transform:translate(-50%) skewX(18deg);opacity:0}22%,48%{transform:scale(1.15);opacity:1}57%{transform:skew(-12deg) scale(1.4);filter:drop-shadow(-2vw 0 #fa39fd)}67%{transform:scale(1.78) translateX(3%);filter:brightness(2)}100%{transform:translateX(21%) scale(1.35);opacity:0}}
+@keyframes abyssBite{0%{transform:translateY(45%);opacity:0}36%,52%{transform:translateY(5%);opacity:1}64%{transform:scale(2.5) translate(-7%,17%);filter:brightness(1.7)}100%{transform:scale(3) translate(-7%,19%);opacity:0}}
+@keyframes mirrorGlint{0%,100%{opacity:.2}50%{opacity:.96;transform:translate(-3%,3%)}}
+
+/* Match theatre is deliberately read-only and independent of the live arena. */
+#sfReplay{width:min(96vw,1100px);height:min(94dvh,760px);padding:1.5dvh 2vw;margin:auto;background:radial-gradient(ellipse at 50% 50%,#24354c,#070e1d 75%);border:1px solid #637c9f;border-radius:12px;color:#edf5ff;font:clamp(11px,min(3.5dvh,1.9vw),17px) BrSpace}
+#sfReplay[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:1dvh}
+#sfReplay::backdrop{background:#030717e8}
+#sfReplay :is(header,footer,section,section>div,aside div){position:static;display:flex;align-items:center;justify-content:space-between;gap:1vw}
+#sfReplay header b{color:#62e7ff;letter-spacing:.15em}
+#sfReplay header span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sfReplay button{background:#192b47;border:1px solid #5c799d;border-radius:5px;min-width:6vw;min-height:32px;padding:.4em .7em;font:inherit;color:white}
+#sfReplay button[data-play]{background:#75eeff;color:#071827;min-width:7em}
+#sfReplay button:disabled{opacity:.45}
+#sfReplay main{display:grid;position:static;grid-template-rows:repeat(2,minmax(0,1fr));gap:1dvh;min-height:0}
+#sfReplay section{--tone:#73ebff;border:1px solid #688bbb45;border-radius:9px;padding:.75dvh 2%;background:#07122170}
+#sfReplay section:first-child{--tone:#e6a6ff}
+#sfReplay aside{display:grid;gap:.45em;min-width:0;width:20%;color:var(--tone)}
+#sfReplay aside strong{font:1.7em BrBar;color:white}
+#sfReplay aside div{justify-content:flex-start;gap:0}
+#sfReplay aside img{width:min(5vw,10dvh);min-width:0;height:13dvh;max-height:100px;object-fit:cover;border-radius:4px}
+#sfReplay section>div{height:100%;width:54%;justify-content:center}
+#sfReplay figure{position:relative;margin:0;height:100%;width:31%;max-width:175px;background:#07091473 center 15%/cover;border:1px solid var(--tone);border-radius:5px;overflow:hidden}
+#sfReplay figure:empty{border-style:dashed;opacity:.25}
+#sfReplay figcaption{position:absolute;bottom:0;width:100%;background:linear-gradient(transparent,#050819f5 32%);padding:1.4em .1em .3em;text-align:center;font:clamp(9px,min(2.8dvh,1.55vw),17px)/1.04 BrBar}
+#sfReplay figcaption b{display:block;color:var(--tone);font-size:1.14em;margin-top:.25em}
+#sfReplay p{margin:0;text-align:center;font:inherit;color:#ffdc99}
+#sfReplay input{min-width:0;flex:1;accent-color:#76efff}
+#sfReplay output{white-space:nowrap}
