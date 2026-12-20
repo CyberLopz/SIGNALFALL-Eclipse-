@@ -27,7 +27,25 @@ const BattlePass=(()=>{
  }
  const owned=r=>S.season.claimed.includes(r.id);
  const claimable=r=>Season.ready(S.season).some(a=>a.id===r.id);
- let tab,selected,timer;
+ let tab,selected,timer,railObserver;
+ // Use equal-width whole tiers. Keep a logical tier across resizes and
+ // rerenders, since a pixel offset belongs to the old screen geometry.
+ function arrange(rail,first){
+  const width=rail.clientWidth;
+  if(!width)return;
+  const slots=Math.min(Season.tiers.length,Math.max(1,Math.floor(width/150)));
+  rail.style.setProperty('--slots',slots);
+  rail.dataset.slots=slots;
+  rail.scrollLeft=Math.round(Math.min(first,Season.tiers.length-slots)*width/slots);
+  updateArrows(rail)
+ }
+ function position(rail){
+  return Math.round(rail.scrollLeft*(+rail.dataset.slots||1)/(rail.clientWidth||1))
+ }
+ function updateArrows(rail){
+  get('[data-act="left"]').disabled=rail.scrollLeft<=1;
+  get('[data-act="right"]').disabled=rail.scrollWidth-rail.clientWidth-rail.scrollLeft<=1
+ }
  function art(r){
   const {kind,key}=r;
   const src=kind==='back'?'../'+key+'.svg':kind==='avatar'?'../art/'+(key==='heliodor'?15:38)+'.webp':kind==='field'?'../fields/hollow.svg':kind==='pack'?'pack-'+({packCount:'art',packCountFt:'ft',packCountRw:'rw'})[key]+'.webp':'';
@@ -56,7 +74,8 @@ const BattlePass=(()=>{
  }
  function render(message='',jump=false){
   const s=S.season,lv=Season.level(s),n=Season.ready(s).length;
-  const prev=get('.spTrack')?.scrollLeft,focus=document.activeElement?.dataset;
+  const previous=get('.spTrack'),first=previous&&!jump?position(previous):lv-1,focus=document.activeElement?.dataset;
+  railObserver?.disconnect();
   const max=s.xp===Season.cap,delta=s.xp%Season.step;
   hall.innerHTML=`<div class="spShell"><div class="spHero">
     ${close}<div class="spEyebrow">Season 01 &nbsp; / &nbsp; Battle Pass</div>
@@ -72,7 +91,20 @@ const BattlePass=(()=>{
   const rail=get('.spTrack');
   if(rail){
    Cores.preview(rail.querySelector('canvas'),'penumbra');
-   rail.scrollLeft=prev!==undefined&&!jump?prev:(lv-1)*get('.spTier').offsetWidth
+   arrange(rail,first);
+   let current=position(rail),width=rail.clientWidth;
+   rail.onscroll=()=>{
+    if(!rail.isConnected||width!==rail.clientWidth)return;
+    current=position(rail);updateArrows(rail)
+   };
+   if(window.ResizeObserver){
+    railObserver=new ResizeObserver(()=>{
+     if(!rail.isConnected||width===rail.clientWidth)return;
+     width=rail.clientWidth;
+     arrange(rail,current);current=position(rail)
+    });
+    railObserver.observe(rail)
+   }
   }
   if(focus?.tab)get('[data-tab="'+tab+'"]').focus({preventScroll:true});
   if(focus?.act)get('[data-act="'+focus.act+'"]')?.focus({preventScroll:true})
@@ -99,8 +131,9 @@ const BattlePass=(()=>{
   if(t){tab=t;return render()}
   if(act==='close')return e.currentTarget.close();
   if(act==='left'||act==='right'){
-   const rail=get('.spTrack'),w=get('.spTier').offsetWidth;
-   rail.scrollBy({left:(act==='left'?-1:1)*w*Math.max(1,Math.floor(rail.clientWidth/w)-1),behavior:SFUI.prefs.motion||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});return
+   const rail=get('.spTrack'),slots=+rail.dataset.slots;
+   const target=Math.max(0,Math.min(Season.tiers.length-slots,position(rail)+(act==='left'?-slots:slots)));
+   rail.scrollTo({left:Math.round(target*rail.clientWidth/slots),behavior:SFUI.prefs.motion||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});return
   }
   if(act==='test'&&test&&Season.active()){
    S.season.xp=Season.cap;tab='Rewards';sync('Test Tier 10 unlocked',true);return
@@ -123,7 +156,7 @@ const BattlePass=(()=>{
  }
  hall.onclick=info.onclick=click;
  info.onclose=()=>{info.replaceChildren();get('[data-item="'+selected.id+'"]')?.focus({preventScroll:true})};
- hall.onclose=()=>{clearInterval(timer);hall.replaceChildren()};
+ hall.onclose=()=>{railObserver?.disconnect();clearInterval(timer);hall.replaceChildren()};
  function open(){
   if(hall.open)return;
   tab='Rewards';hall.showModal();render();get('.spClose').focus({preventScroll:true});

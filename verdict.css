@@ -8,7 +8,7 @@ body.in-battle #battle-root.result-mode:has(.verdict),#shade #modal.endcard{
 .verdict{
  --vr-accent:#ffda86;--vr-ice:#95f7ff;--vr-dim:#b17031;--vr-tint:#ffad4a;--vr-black:#030a1a;
  --vr-px:clamp(22px,6vw,148px);--vr-max:min(47vw,79dvh);
- position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;isolation:isolate;
+ position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);isolation:isolate;
  padding:max(3.8dvh,env(safe-area-inset-top)) max(var(--vr-px),env(safe-area-inset-right)) max(4.6dvh,env(safe-area-inset-bottom)) max(var(--vr-px),env(safe-area-inset-left));
  overflow:hidden;text-align:left;color:#f1f7ff;background:var(--vr-black);font:clamp(13px,1.1vw,20px)/1.45 DM,sans-serif;user-select:none
 }
@@ -117,18 +117,55 @@ body.in-battle #battle-root.result-mode:has(.verdict),#shade #modal.endcard{
  .vr-columns{grid-template-columns:1fr}
  .vr-brand{font-size:min(4.3vw,23px)}
 }
-@media(max-height:540px) and (orientation:landscape){
- .verdict{--vr-max:min(44vw,74dvh);--vr-px:5vw;padding-block:3.4dvh}
- .vr-main{padding-bottom:0}
- .vr-main svg.vr-crest{width:32%;margin-bottom:.2dvh}
- .vr-main strong{font-size:10px;margin-top:1.1dvh}
- .verdict .vr-main p{font-size:clamp(12px,3.6dvh,17px);margin-top:1.4dvh}
- .vr-metrics{padding:2dvh 0;margin-bottom:2.4dvh}
- .vr-metrics div{column-gap:.6em}
- .vr-metrics span,.vr-bar>span{font-size:10px;letter-spacing:.08em}
- .vr-metrics b{font-size:5.5dvh}
- .verdict .vr-controls button{font-size:clamp(14px,3.8dvh,18px);padding:.62em .95em}
- .vr-brand{font-size:17px}
+/* Both the career lobby and the arena render this layout inside the
+   landscape viewport. Keep actions in their own row, clear of the summary. */
+@media(orientation:landscape) and (max-height:700px), (orientation:landscape) and (any-pointer:coarse){
+ .verdict{
+  --vr-px:4.1vw;--vr-max:min(44vw,84dvh);
+  grid-template-columns:52% minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+  padding-block:3.6dvh;row-gap:2.5dvh
+ }
+ .vr-bar,.vr-controls{grid-column:1/-1}
+ .vr-brand{font-size:clamp(16px,4.3dvh,29px)}
+ .vr-bar>span{font-size:clamp(10px,2.65dvh,16px);letter-spacing:.09em}
+ .vr-stage{min-width:0;justify-items:center}
+ .vr-main{padding:0;max-width:100%;overflow-wrap:anywhere}
+ .vr-main svg.vr-crest{width:min(33%,28dvh);margin-bottom:.6dvh}
+ .verdict .vr-main h1{font-size:min(13.4vw,26dvh)}
+ .verdict.vr-victory .vr-main h1{font-size:min(12.5vw,24dvh)}
+ .verdict .vr-main p{font-size:clamp(13px,min(1.85vw,3.8dvh),22px);margin-top:2dvh;line-height:1.22}
+ .vr-main strong{font-size:clamp(10px,min(1.54vw,3.05dvh),17px);letter-spacing:.08em;line-height:1.25;margin-top:1.45dvh}
+ .vr-bottom{display:contents}
+ .vr-metrics{
+  align-self:end;margin:0 0 1.6dvh 2vw;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;
+  background:linear-gradient(110deg,#030819f5,#060d1add);border:1px solid #b6cbee40;border-radius:9px;
+  box-shadow:0 5px 22px #01051850;animation:vr-in .42s .4s both
+ }
+ .vr-metrics div{gap:.23em .8em;padding:2.15dvh .45em;min-width:0}
+ .vr-metrics div:nth-child(odd){border-left:none}
+ .vr-metrics div:nth-child(n+3){border-top:1px solid #acc2ed33}
+ .vr-metrics svg{width:clamp(18px,2.55vw,31px)}
+ .vr-metrics span{font-size:clamp(10px,1.28vw,14px);letter-spacing:.055em}
+ .vr-metrics b{font-size:clamp(20px,5.9dvh,38px)}
+ .vr-controls{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1.25vw;animation:vr-in .45s .48s both}
+ .verdict .vr-controls button,.verdict .vr-back{
+  margin:0;min-width:0;min-height:clamp(40px,11dvh,64px);width:100%;padding:.35em .55em;
+  font-size:clamp(15px,min(2.2vw,4.6dvh),23px);line-height:1.08;letter-spacing:.04em;overflow-wrap:anywhere
+ }
+ .verdict .vr-controls button:first-child{min-width:0}
+ .verdict .vr-controls #r-rematch{font-size:clamp(13px,1.8vw,18px)}
+ .verdict .vr-back{width:auto;padding-inline:1em}
+ .verdict .vr-sheet{padding:0 var(--vr-px) 4dvh;overflow-x:hidden;scrollbar-gutter:stable}
+ .vr-detail-head{position:sticky;top:0;z-index:2;padding:2.2dvh 0;background:#060c1c;border-bottom:1px solid #abc6ef44}
+ .vr-columns{gap:4vw;margin:2dvh 0;overflow-wrap:anywhere}
+ .vr-columns>div{min-width:0}
+ .vr-sheet h2{margin:.5em 0}
+ .vr-sheet table{table-layout:fixed}
+ .vr-sheet th:first-child{width:49%}
+ .vr-sheet .rw-row{flex-wrap:wrap;gap:.4em}
+ .vr-extra{gap:6px}
+ .verdict .vr-extra button{padding:.65em .85em}
+ .verdict:is(.vr-return,.vr-still) :is(.vr-controls,.vr-metrics){animation:none}
 }
 .verdict.vr-still *,.verdict.vr-return :is(.vr-hero,.vr-crest,h1,.vr-ray,.vr-main p,.vr-main strong,.vr-bottom){animation:none!important}
 @media(prefers-reduced-motion:reduce){.verdict *{animation:none!important}}
