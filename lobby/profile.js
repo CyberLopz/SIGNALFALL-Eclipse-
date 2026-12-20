@@ -911,7 +911,7 @@
         p.prints[n] = v;
     // Equip once on legacy saves. Subsequent loads honor the selected print.
     for (const n of newlyGranted) p.prints[n]=root.Breach.edition(n).skin;
-    for (const f of ["FIREWALL", "GLITCH", "DEEP", "CHOIR", "SYSTEM"])
+    for (const f of disciplines.map(d=>d.faction))
       if (Number.isSafeInteger(input.mastery?.[f]) && input.mastery[f] >= 0)
         p.mastery[f] = Math.min(100000, input.mastery[f]);
     if (input.questDate === today()) {
@@ -967,8 +967,8 @@
       field: FIELDS.find(c => c.id === rawIdn.field && c.test(p))?.id || "harbor",
       core: CORES.find(c => c.id === rawIdn.core && c.test(p))?.id || "relay",
       avatar: AVATARS.some((a) => a.id === rawIdn.avatar && (![15,38].includes(a.n)||a.test(p))) ? rawIdn.avatar : "aegis",
-      frame: FRAMES.some((f) => f.id === rawIdn.frame) ? rawIdn.frame : "standard",
-      title: TITLES.some((t) => t.id === rawIdn.title) ? rawIdn.title : "operator",
+      frame: FRAMES.some((f) => f.id === rawIdn.frame && (f.id!=="convergence"||f.test(p))) ? rawIdn.frame : "standard",
+      title: TITLES.some((t) => t.id === rawIdn.title && (!t.faction||t.test(p))) ? rawIdn.title : "operator",
       favorites: [...new Set((Array.isArray(rawIdn.favorites) ? rawIdn.favorites : []).filter((n) => Number.isInteger(n) && (n === 0 || byId[n]) && count(p, n) > 0))].slice(0, 3),
     };
     const kit=coreKit(p,rawIdn.coreKit);
@@ -1204,8 +1204,14 @@
     { id: "saint-anim", name: "SAINT \u00b7 LIVING", n: 121, art: "saint-of-small-hours", anim: true, rule: "Own both Secret Rares", test: (p) => count(p, 121) > 0 && (p.collection[0]?.secret || 0) > 0 },
     { id: "seraph-anim", name: "THE ELEVENTH DAY \u2605 LIVING", n: 0, art: "the-eleventh-day", loopArt: "the-eleventh-day", anim: true, rule: "Win 10 friend matches", test: (p) => (p.pvpWins || 0) >= 10 },
   ];
+  const disciplines = [
+    ["FIREWALL",13,"#5be8ff","AEGIS WARDEN"], ["GLITCH",37,"#ff70cb","VOID WEAVER"],
+    ["DEEP",61,"#52f8cc","TIDE CALLER"], ["CHOIR",85,"#ffd47d","FIRST VOICE"],
+    ["SYSTEM",100,"#b4deff","ARCHITECT"], ["REWRITTEN",135,"#bc99ff","REVISIONIST"]
+  ].map(([faction,art,tint,name])=>({faction,art,tint,name,id:"ace-"+faction.toLowerCase()}));
   const FRAMES = [
     { id: "standard", name: "STANDARD ISSUE", anim: false, rule: "Standard issue", test: () => true },
+    {id:"convergence",name:"CONVERGENCE",anim:true,rule:"Reach 10 mastery wins in four factions",test:p=>disciplines.filter(d=>p.mastery?.[d.faction]>=10).length>=4},
     { id: "bronze", name: "BRONZE CIRCUIT", anim: false, rule: "Win 10 battles", test: (p) => p.wins >= 10 },
     { id: "silver", name: "SILVER CIRCUIT", anim: false, rule: "Win 25 battles", test: (p) => p.wins >= 25 },
     { id: "gold", name: "GOLD CIRCUIT", anim: false, rule: "Win 50 battles", test: (p) => p.wins >= 50 },
@@ -1229,6 +1235,10 @@
     { id: "god-roller", name: "GOD ROLLER", rule: "Open a GOD PACK", test: (p) => (p.godPacks || 0) >= 1 },
     { id: "master-crafter", name: "MASTER CRAFTER", rule: "Craft 10 cards", test: (p) => (p.crafts || 0) >= 10 },
     { id: "completionist", name: "COMPLETIONIST", rule: "Own 100 different cards", test: (p) => distinctOwned(p) >= 100 },
+    ...disciplines.map(({faction,name,id,tint,art})=>({
+      id,name,tint,art,faction,rule:"Win 10 battles piloting "+faction,
+      test:p=>(p.mastery?.[faction]||0)>=10
+    })),
     { id: "signal-saint", name: "SIGNAL SAINT", rule: "Win 100 battles", test: (p) => p.wins >= 100 },
   ];
   const ACHIEVEMENTS = [
