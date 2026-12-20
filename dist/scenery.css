@@ -326,7 +326,18 @@ body[data-panels=paired] #shrine{left:calc(var(--x)*.23);--ax:50%;--w:14vw;--h:2
 body[data-panels=paired] #east-action{left:calc(77% + var(--feature-x)*.23);--ax:50%;--w:16vw;--h:31%}
 body[data-panels=paired] #cache{left:8.4%;top:32%;--w:min(12vw,22dvh)}
 body[data-field=harbor] #cache{left:9%;top:63%;--w:min(12vw,22dvh)}
-body[data-field=harbor] #east-action{--h:32%}
 body[data-field=riftgate] #cache{top:75%}
 body[data-field=grove] #cache{top:29%}
 body[data-field=grove] #shrine{--w:11vw;--h:22%}
+
+/* The harbor handling area follows the same scaled square as the airship.
+   Clip it at the table rim while the ship passes behind the board. */
+body[data-field=harbor] #east-action{
+ --w:var(--ship-hit,min(15vw,28dvh));--h:var(--w);left:88.5%;top:30%;
+ clip-path:inset(0 0 0 var(--cutoff,0px) round 42%)
+}
+body[data-field=harbor].calm #east-action{--w:min(15vw,28dvh);transform:none!important;clip-path:none}
+body[data-field=harbor].calm #east:before{
+ content:"";position:absolute;left:50%;top:30%;translate:-50% -50%;
+ width:min(92%,39dvh);aspect-ratio:1;background:url(atelier/airship.webp) center/contain no-repeat
+}
