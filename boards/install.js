@@ -1,5 +1,6 @@
 'use strict';
 (()=>{
+ const host=window.frameElement?.id==='game-view'?window.parent:window;
  const get=id=>document.getElementById(id);
  const panel=get('install-panel'),button=get('native-install'),save=get('offline-save'),note=get('offline-note'),bar=get('offline-bar');
  // The lobby uses a <base> element. Resolve both worker and scope from the game entry point.
@@ -10,8 +11,8 @@
   get('home-steps').hidden=installed(); get('is-installed').hidden=!installed();
   button.hidden=!promptEvent||installed()
  }
- window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;refresh()});
- window.addEventListener('appinstalled',()=>{promptEvent=null;button.hidden=true;get('home-steps').textContent='Installed. Launch Eclipse from your home screen.'});
+ host.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;refresh()});
+ host.addEventListener('appinstalled',()=>{promptEvent=null;button.hidden=true;get('home-steps').textContent='Installed. Launch Eclipse from your home screen.'});
  button.onclick=async()=>{
   const current=promptEvent;if(!current)return;
   promptEvent=null;button.hidden=true;await current.prompt()
@@ -70,7 +71,7 @@
     next.addEventListener('statechange',look);look();setTimeout(done,60000)
    })
   }catch{}
-  location.reload()
+  host.location.reload()
  }
  tag.onclick=()=>tag.dataset.state==='stale'?update():checkVersion();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});

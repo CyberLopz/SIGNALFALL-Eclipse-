@@ -148,3 +148,20 @@
  .print-details p{margin:1.6em auto 0}
 }
 @media(prefers-reduced-motion:reduce){.print-foil{transform:none;transition:none}}
+
+/* Phone landscape: put the three sets and their actions above the odds. */
+@media(orientation:landscape) and (max-height:600px){
+ #screen-packs{padding:7px 1.4vw 18px}
+ #screen-packs .scr-title{font-size:22px;line-height:1.05;margin:0 0 6px;display:inline-block}
+ #screen-packs .scr-sub{font-size:12px;display:inline;margin-left:12px}
+ #screen-packs .pack-stage{padding:0;border:0}
+ #screen-packs .pack-shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:1vw}
+ #screen-packs .pack-product{display:grid;grid-template-columns:34% minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:4px 6px;align-items:center;padding:8px}
+ #screen-packs .pack-visual{grid-row:1/4;width:100%;margin:0}
+ #screen-packs .view-prints{grid-column:2;grid-row:3;position:static;justify-self:center;padding:5px 9px}
+ #screen-packs .pack-pname{margin:0;font-size:clamp(16px,2.1vw,21px);line-height:1;letter-spacing:.02em}
+ #screen-packs .pack-psub{min-height:0;font-size:11px;line-height:1.15}
+ #screen-packs .pack-actions{grid-column:1/-1;align-self:start;display:grid;grid-template-columns:42% 1fr;gap:5px;margin:4px 0 0}
+ #screen-packs .pack-actions button.m-btn{font:clamp(14px,1.8vw,19px)/1.05 Bar;letter-spacing:.01em;padding:5px 2px;min-height:42px;margin:0}
+ #screen-packs .pack-info{grid-column:1/-1;font-size:12px;line-height:1.35}
+}

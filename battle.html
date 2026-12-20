@@ -5,7 +5,7 @@
 <title>SIGNALFALL • Eclipse</title>
 <script>
 // Direct mobile battle links get the same landscape viewport as lobby games.
-if(self===top && matchMedia('(any-pointer:coarse), (max-width:700px), (max-height:500px)').matches){
+if(self===top && (navigator.maxTouchPoints>0 || matchMedia('(any-pointer:coarse), (max-width:1024px), (max-height:500px)').matches)){
  location.replace('landscape.html'+location.search+location.hash)
 }
 </script>

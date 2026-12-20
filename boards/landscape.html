@@ -4,13 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SIGNALFALL • Eclipse</title>
-<link rel="stylesheet" href="landscape.css?v=c9918bbe">
-<style>body{margin:0;background:#040818;overflow:hidden}</style>
+<link rel="stylesheet" href="landscape.css?v=7d38a59d">
 </head>
-<body class="playing">
-<iframe id="playfield" title="Eclipse battle" data-standalone allow="autoplay; fullscreen"></iframe>
-<script>
- document.getElementById('playfield').src='battle.html?v=c9918bbe&'+location.search.slice(1)+location.hash;
-</script>
+<body>
+<main id="viewport">
+ <iframe id="playfield" title="Eclipse battle" data-standalone allow="autoplay; fullscreen" data-page="battle.html"></iframe>
+</main>
+<script src="landscape.js?v=7d38a59d"></script>
 </body>
 </html>

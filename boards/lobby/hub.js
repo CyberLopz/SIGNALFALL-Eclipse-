@@ -25,11 +25,6 @@ function openEclipse(mode,practice,friend,board){
  if(window.eclipseView)return;
  clearTimeout(pollTimer);stopVictory();$('#bgm').pause();activeSounds.forEach(a=>a.pause());
  const frame=document.createElement('iframe');frame.id='playfield';frame.title='Eclipse battle';frame.allow='autoplay; fullscreen';
- // Installed games can lock natively. The rotated iframe handles browser
- // tabs, denied requests and iOS without resetting a duel on rotation.
- if(matchMedia('(any-pointer:coarse)').matches && (document.fullscreenElement || matchMedia('(display-mode: standalone)').matches)){
-  try{screen.orientation?.lock?.('landscape')?.catch(()=>{})}catch{}
- }
  const raid=mode==='breach'?Raid.session:null;
  window.eclipseView={
   back:PROFILE.backOf(S).id,seasonEmote:S.season.emote,
@@ -106,7 +101,7 @@ function openEclipse(mode,practice,friend,board){
   }
  };
  if(mode==='career'||friend||raid)currentScreen='eclipse';
- $('#app').inert=true;document.body.classList.add('playing');frame.src=mode==='fields'?'../battle.html?v=c9918bbe&fields'+(board!=null?'='+encodeURIComponent(board)+'&play':''):'../battle.html?v=c9918bbe';document.body.append(frame);frame.focus()
+ $('#app').inert=true;document.body.classList.add('playing');frame.src=mode==='fields'?'../battle.html?v=7d38a59d&fields'+(board!=null?'='+encodeURIComponent(board)+'&play':''):'../battle.html?v=7d38a59d';document.body.append(frame);frame.focus()
 }
 (function atmosphere(){
  let cv=$('#flecks'),c=cv.getContext('2d'),p=Array.from({length:110},()=>[Math.random(),Math.random(),Math.random(),Math.random()]),last=-50;
