@@ -195,3 +195,17 @@ body.ui-large .arena[data-hand-expanded=true] .mobile-hand .hand-card {height:mi
 @media (min-width:1280px) and (min-height:760px) {
   #battle-root.arena { --rack-height:clamp(172px,24dvh,212px); grid-template-columns:minmax(0,1fr) 352px; }
 }
+@media(orientation:landscape) and (max-height:590px){
+ #battle-root.result-mode:has(.academy-result){padding:0;overflow:auto}
+ #battle-root .academy-result{
+  display:grid;grid-template-columns:minmax(0,1fr) 31%;grid-template-rows:auto auto auto auto auto;
+  height:auto;min-height:100%;width:94%;max-width:980px;margin:auto;align-content:center;
+  gap:1.4dvh 4vw;padding:3dvh 2vw
+ }
+ .academy-result>*{grid-column:1;margin:0;min-width:0}
+ .academy-result .academy-emblem svg{width:9dvh;height:9dvh}
+ .academy-result h2{font-size:clamp(19px,5.6dvh,28px)}
+ .academy-result p{font-size:clamp(12px,3.6dvh,16px);line-height:1.25}
+ #academy-return{grid-column:2;grid-row:1/4;align-self:end}
+ #academy-replay{grid-column:2;grid-row:4/6;align-self:start}
+}

@@ -3,9 +3,18 @@
 // layout and hit testing without interrupting a pack, a duel or a text field.
 (()=>{
  const view=document.getElementById('viewport'),frame=view.querySelector('iframe');
+ const visual=window.visualViewport;
  const touch=navigator.maxTouchPoints>0 || matchMedia('(any-pointer:coarse)').matches;
  const mobile=matchMedia('(max-width:1024px), (max-height:500px)');
  function layout(){
+  // Android browser chrome, the navigation bar and the keyboard can reduce
+  // the visible rectangle without changing the layout viewport. Keep native
+  // pinch zoom intact and let CSS remove the device insets exactly once.
+  if(visual){
+   const actual=visual.scale===1;
+   view.style.setProperty('--visible-w',actual?Math.floor(visual.width)+'px':'100dvw');
+   view.style.setProperty('--visible-h',actual?Math.floor(visual.height)+'px':'100dvh');
+  }
   const w=view.clientWidth,h=view.clientHeight;
   if(!w||!h)return;
   const handheld=touch||mobile.matches,turn=handheld&&h>w;
@@ -27,6 +36,7 @@
  layout();
  if(window.ResizeObserver)new ResizeObserver(layout).observe(view);
  else window.addEventListener("resize",layout);
+ visual?.addEventListener('resize',layout);
  window.addEventListener('pageshow',layout);
  document.addEventListener('visibilitychange',lock);
  document.addEventListener('fullscreenchange',lock);
