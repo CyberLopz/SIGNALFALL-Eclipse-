@@ -19,3 +19,11 @@ for(const type of ['guard','wind','contact'])fx.combat(type,[520,240],[285,110],
 fx.shatter({querySelector:()=>({naturalWidth:200}),offsetWidth:74,offsetHeight:98},[520,240],[285,110],'#ffffff');
 assert.equal(fx.pending(),4);for(let t=0;t<800;t+=16)tick(t);assert.equal(fx.pending(),0);
 console.log('Attack paths, contact gap, return pose, shield and fragment lifetime verified.');
+const snap=vm.runInNewContext(code.slice(code.indexOf('function nearbyTarget'),code.indexOf('function cancelDrag'))+';nearbyTarget',{innerHeight:390});
+const box=left=>({getBoundingClientRect:()=>({left,right:left+60,top:20,bottom:100,width:60,height:80})});
+const l=box(15),r=box(89);
+assert.equal(snap(78,50,[l,r]),l);assert.equal(snap(82,50,[l,r]),null);assert.equal(snap(85,50,[r,l]),r);assert(!snap(184,60,[r]));
+const effects=fs.readFileSync('dist/effects.js','utf8');
+const budget=vm.runInNewContext(effects.slice(effects.indexOf('function cadence'),effects.indexOf('const background=cadence'))+';cadence()');
+let time=0;for(let i=0;i<90;i++)budget(time+=34);assert.equal(budget(time+=34),48);
+assert.equal(budget(time+=9500),48);for(let i=0;i<170;i++)budget(time+=16);assert.equal(budget(time+=16),32);
