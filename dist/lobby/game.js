@@ -1970,7 +1970,7 @@ function renderBattle() {
     const summary=B.trialDeck&&won?'Unlocked · '+SF_DECKS[B.trialDeck].name:
       earned?.length?'Core unlocked · '+earned.join(' + '):bd?.packs?'+'+bd.packs+' booster pack'+(bd.packs===1?'':'s'):bd?.unlocks?.[0]?'Unlocked · '+bd.unlocks[0]:'';
     const details=rewardLineHTML()+(earned?.length?'<div class="vr-extra"><button data-next-profile>View Core showcase</button></div>':'')+nextUnlockResultsHTML()+(extra?'<div class="vr-extra">'+extra+'</div>':'');
-    Verdict.show(root,{b:B,me:meIndex,mode,opponent:foeLabel,primary,home:primary.includes('id="r-home"')?'':btn('home','Home'),
+    Verdict.show(root,{b:B,field:PROFILE.matchField("career",B.campaignNode,networkMatch?.field||equippedArena()),me:meIndex,mode,opponent:foeLabel,primary,home:primary.includes('id="r-home"')?'':btn('home','Home'),
       summary:[summary,bd?.seasonXP?'+'+bd.seasonXP+' Season XP':''].filter(Boolean).join(' · '),details,reward:credits?'+'+credits:'',intro,motion:!SFUI.prefs.motion});
     if(intro){scoreMatch(draw?-1:won?0:1);haptic(draw?40:won?[40,65,110]:[155,70,40]);applyMusicVol()}
     $("#r-home").onclick = () => {home();playTab()};
