@@ -82,7 +82,7 @@
       campaignClears: 0,
       plusBest: 0,
       tutorialDone: false,
-      identity: { back: "cyan", name: "", avatar: "aegis", frame: "standard", title: "operator", core: "relay", field: "citadel", favorites: [] },
+      identity: { back: "cyan", name: "", avatar: "aegis", frame: "standard", title: "operator", core: "relay", field: "harbor", favorites: [] },
       achv: {},
       pvpWins: 0,
       pvpPlayed: 0,
@@ -904,7 +904,7 @@
     const rawIdn = input.identity && typeof input.identity === "object" ? input.identity : {};
     p.identity = {
       name: String(rawIdn.name || "").replace(/[<>]/g, "").slice(0, 20),
-      field: FIELDS.find(c => c.id === rawIdn.field && c.test(p))?.id || "citadel",
+      field: FIELDS.find(c => c.id === rawIdn.field && c.test(p))?.id || "harbor",
       core: CORES.find(c => c.id === rawIdn.core && c.test(p))?.id || "relay",
       avatar: AVATARS.some((a) => a.id === rawIdn.avatar && (![15,38].includes(a.n)||a.test(p))) ? rawIdn.avatar : "aegis",
       frame: FRAMES.some((f) => f.id === rawIdn.frame) ? rawIdn.frame : "standard",
@@ -1056,7 +1056,8 @@
   }
   // Permanent milestones count existing saves. No inventory is spent to equip a Core.
   const FIELDS = [
-    ["citadel", "Eclipse Citadel", "Standard issue", 0, () => 0],
+    ["harbor", "Relay Harbor", "Standard issue", 0, () => 0],
+    ["citadel", "Eclipse Citadel", "Win 5 battles", 5, p => p.wins],
     ["network", "The Black Network", "Play a match", 1, p => p.matchesPlayed],
     ["frozen", "Frozen Protocol", "Open 3 packs", 3, p => p.packsOpened + p.packsOpenedFt + p.packsOpenedRw],
     ["celestial", "Celestial Firewall", "Win 3 battles", 3, p => p.wins],
@@ -1064,6 +1065,17 @@
     ["singularity", "Singularity", "Clear Network Recovery", 1, p => p.campaignClears],
     ["hollow", "Solar Grave", "Claim Free tier 10 in The Hollow Sun", 1, p => +Season.owns(p.season,"field","hollow")],
   ].map(([id, name, rule, goal, cur]) => ({id, name, rule, goal, cur, test: p => cur(p) >= goal}));
+  // Exclusive stages have no inventory entry. A mode can override the
+  // equipped board for a battle without changing the player's home board.
+  const MODE_FIELDS = [
+    {id:"riftgate",name:"Rift Crucible",mode:"breach",label:"Breach"},
+    {id:"grove",name:"Root of Memory",mode:"campaign",label:"Network Recovery"},
+    {id:"athenaeum",name:"Astral Vault",mode:"draft",label:"Relic Draft"}
+  ];
+  function matchField(mode,campaignNode,home){
+    const stage=MODE_FIELDS.find(f=>f.mode===(mode==="career"&&campaignNode?"campaign":mode));
+    return stage?.id || FIELDS.find(f=>f.id===home)?.id || FIELDS[0].id
+  }
   const CORES = [
     ["relay", "Relay", "Standard issue", 0, () => 0],
     ["ember", "Ember", "Win a battle", 1, p => p.wins],
@@ -1249,7 +1261,7 @@
     return ACHIEVEMENTS.reduce((s, a) => s + (p.achv?.[a.id] ? a.pts : 0), 0);
   }
   function setIdentity(p, patch = {}) {
-    p.identity = p.identity && typeof p.identity === "object" ? p.identity : { name: "", avatar: "aegis", frame: "standard", title: "operator", core: "relay", field: "citadel", favorites: [] };
+    p.identity = p.identity && typeof p.identity === "object" ? p.identity : { name: "", avatar: "aegis", frame: "standard", title: "operator", core: "relay", field: "harbor", favorites: [] };
     const kit="coreKit" in patch ? coreKit(p,patch.coreKit,true) : null;
     if ("name" in patch) {
       const nm = String(patch.name || "").replace(/[<>]/g, "").trim().slice(0, 20);
@@ -1324,7 +1336,7 @@
     deckStatsGroups,
     nextUnlock,
     deckPerformance,
-    FIELDS,
+    FIELDS, MODE_FIELDS, matchField,
     CORES, coreSets, coreSlots, corePreset, coreKit,
     AVATARS,
     FRAMES,

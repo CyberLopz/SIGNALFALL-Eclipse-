@@ -5,6 +5,10 @@ const Scenery=(()=>{
  // West landmarks use board coordinates. East landmarks use local coordinates
  // within a 4 x 2 relief atlas, shared by the gallery and the battle.
  const themes={
+  harbor:[[63.4,20.2],-1,[54,31],'Sweep the harbor beacon','droplet','#66edff','heal',.97,'Boost the airship engines','e1','rush'],
+  riftgate:[[51,41],-1,[55,37],'Discharge the rift','ember','#ff364e','rift',.78,'Ignite the skull furnace','ft','strike'],
+  grove:[[52.7,47.5],-1,[53.6,34],'Awaken the heartwood','droplet','#87ffbf','heal',1.08,'Charge the crystal falls','rw','magic'],
+  athenaeum:[[51.7,51],-1,[50.5,37],'Read the astral codex','note','#e0a1ff','magic',1.16,'Spin the astral rings','e1','charge'],
   citadel:[[17,71],0,[70,43],'Ring the temple bell','petal','#ff86df','heal',1.19,'Brighten the sky lanterns','ft','magic'],
   network:[[18.3,75.1],1,[72,45.5],'Trigger the sentinel scan','scan','#ff3f42','rift',.84,'Overdrive the flywheel','ft','charge'],
   frozen:[[18.6,74],2,[66,45],'Wake the frost dragon','shard','#9eeaff','shatter',.8,'Split the ice spires','rw','shatter'],
@@ -136,7 +140,7 @@ const Scenery=(()=>{
     hourStart=reverseUntil
    }
    ping(x,y,w);
-   const particle={network:'ember',frozen:'shard',celestial:'note',drowned:'droplet',singularity:'vortex',hollow:'ember'}[current];
+   const particle={harbor:'ember',riftgate:'ember',grove:'droplet',athenaeum:'note',network:'ember',frozen:'shard',celestial:'note',drowned:'droplet',singularity:'vortex',hollow:'ember'}[current];
    shower(particle,x,y,w,19);
    if(current==='hollow'||current==='network'||current==='frozen')VFX.burst([x,y],color,.75);
    if(current==='celestial'){
@@ -571,6 +575,156 @@ const Scenery=(()=>{
     }break
   }
  }
+ // Twin panels are painted in 418 x 941 local coordinates. All motion is
+ // time-based and uses the shared sky pass, including its frame limit.
+ function panel(c,t,right,boost,flare){
+  const glow=(x,y,r,col)=>flare(c,x,y,r,col);
+  function stroke(x,y,u,v,color,width){
+   c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+  }
+  function ellipse(x,y,rx,ry,color,a=0,start=0,span=tau){
+   c.strokeStyle=color;c.lineWidth=2.4;c.beginPath();c.ellipse(x,y,rx,ry,a,start,start+span);c.stroke()
+  }
+  function stream(x,y,width,h,col){
+   for(let i=0;i<32;i++){
+    const q=(i*.619+t*(.53+i%6*.042))%1,dx=width*sin(i*18.3)*.48,py=y+h*q*q;
+    c.globalAlpha=.7*sin(q*PI);
+    stroke(x+dx,py,x+dx+sin(i+q*23)*2,py+6+q*h*.12,col,1+i%4)
+   }
+   c.globalAlpha=1;glow(x,y+h,width*.9+9*sin(t*4),col+'82')
+  }
+  function ripples(x,y,w,col){
+   for(let j=0;j<4;j++){
+    const u=(j*.25+t*.32)%1;
+    c.globalAlpha=(1-u)*.85;
+    ellipse(x,y,5+w*u,3+w*u*.14,col,0,t+j,4.98)
+   }
+   c.globalAlpha=1
+  }
+  function sparks(x,y,w,h,col,n){
+   c.fillStyle=col;
+   for(let i=0;i<n;i++){
+    const q=(i*.618+t*(.17+i%5*.027))%1,dx=x+w*(.42*sin(i*28)+.09*sin(t*2+i+q*5));
+    c.globalAlpha=sin(PI*q);
+    c.fillRect(dx,y-h*q,2+i%3,3+i%6);
+    if(i%4===0)glow(dx,y-h*q,11,col+'b0')
+   }
+   c.globalAlpha=1
+  }
+  function orbit(x,y,rx,ry,tilt,angle,col){
+   c.save();c.translate(x,y);c.rotate(tilt);
+   ellipse(0,0,rx,ry,col+'9c',0,angle-1.8,1.8);
+   const u=rx*cos(angle),v=ry*sin(angle);
+   glow(u,v,22,col);glow(u,v,8,'#ffffff');c.restore()
+  }
+  if(current==='harbor'){
+   if(!right){
+    // The rotating Fresnel lens casts opposed beams over the headland.
+    const phase=t*1.04-boost*tau;
+    for(const side of [-1,1]){
+     const length=side*510*cos(phase),dy=side*110*sin(phase);
+     const g=c.createLinearGradient(265,190,265+length,190+dy);
+     g.addColorStop(0,'#afffffba');g.addColorStop(1,'#02bcff00');
+     c.fillStyle=g;c.beginPath();c.moveTo(265,184);c.lineTo(265+length,118+dy);
+     c.lineTo(265+length,262+dy);c.lineTo(265,196);c.fill()
+    }
+    glow(265,190,50+boost*96+82*Math.pow(sin(phase),10),'#59edffed');
+    for(let i=0;i<5;i++){
+     const q=(t*.044+i*.201)%1,x=490-550*q,y=88+34*sin(q*7+i)+i*18;
+     const wing=7*sin(t*4+i*1.6);
+     c.beginPath();c.moveTo(x-17,y-wing);c.quadraticCurveTo(x-5,y-5,x,y+2);
+     c.quadraticCurveTo(x+5,y-5,x+17,y-wing);c.lineWidth=2.5;c.strokeStyle='#ffeac3';c.stroke()
+    }
+    // Breakers rise on the rocks, spray follows a ballistic arc.
+    const swell=(t*.35)%1;
+    glow(314,636,50+80*sin(swell*PI),'#5bffff85');
+    for(let i=0;i<52;i++){
+     const age=(swell*2+i*.009)%1;
+     c.globalAlpha=sin(PI*age)*.86;
+     const x=316+50*sin(i*3.8)+age*(98*cos(i)+22),y=625-95*age*(1+sin(i*8)*.38)+115*age*age;
+     c.fillStyle='#c8ffff';c.fillRect(x,y,2+i%4,4+i%3)
+    }
+    c.globalAlpha=1;
+    for(let j=0;j<8;j++)ellipse(355+24*sin(t+j),693+j*11+6*cos(t*2+j),53,10,'#b0fffc8a',-.21,t+j,2.4)
+   }else{
+    // Engine telegraph, lit windows, exhaust and sunset on the water.
+    glow(325,214,48+13*sin(t*2)+80*boost,'#ff9725a5');
+    glow(199,408,37+8*sin(t*6)+88*boost,'#ffab42de');
+    for(let i=0;i<14;i++){
+     const u=(i/14+t*.51)%1;
+     c.globalAlpha=sin(PI*u);stroke(137-u*154,364+u*44+i*2,127-u*154-boost*44,367+u*44+i*2,'#ffcc7bbf',1.8)
+    }
+    c.globalAlpha=1;
+    for(let i=0;i<34;i++){
+     const y=494+i*4.4,x=44+sin(i*37+t*.87)*(23+i);
+     c.globalAlpha=.47+.43*sin(i+t*2.4);
+     stroke(x,y,x+8+10*sin(i*.5+t),y-1,'#ffdc88',2.4)
+    }
+    c.globalAlpha=1;glow(47,396,71+9*sin(t),'#ffce8a78')
+   }
+  }else if(current==='riftgate'){
+   if(!right){
+    orbit(147,34,75,19,.08,-t*2+boost*tau,'#ff2448');
+    const flash=Math.pow(Math.max(0,cos(t*2.13)),17);
+    glow(213,316,90+flash*86+100*boost,'#ff124ea8');
+    c.globalAlpha=.26+.6*flash;
+    for(let j=0;j<3;j++){
+     c.beginPath();c.moveTo(171,46);
+     for(let k=1;k<52;k++){
+      let x=171+k*1.47+30*sin(k*.11)+12*sin(17*k+j+t*7)+8*cos(k*t*.55+j);
+      c.lineTo(x,k*16+46)
+     }
+     c.strokeStyle=j?'#ff3451':'#ffdbed';c.lineWidth=j?4:2;c.stroke()
+    }
+    c.globalAlpha=1;sparks(225,759,208,558,'#f94770',33)
+   }else{
+    for(const x of [173,291])glow(x,288,29+boost*48+12*sin(t*3),'#ff1422');
+    stream(235,423,57,329,'#ff810b');sparks(238,772,243,314,'#ff8833',49);
+    glow(227,423,65+sin(t*6)*12+86*boost,'#ff450aaf');
+    ripples(206,819,165,'#ff7520')
+   }
+  }else if(current==='grove'){
+   if(!right){
+    glow(221,448,87+sin(t*1.7)*24+boost*106,'#58ff69af');
+    for(let i=-1;i<=1;i++)orbit(220,447,94,37,i*1.02,t*(1+i*.23)+i*2-boost*tau,'#adff71');
+    for(let j=0;j<6;j++){
+     const x=200+159*cos(t*.43+j*2),y=461+290*sin(t*.56+j*5);
+     glow(x,y,19,'#bcff7eb8');
+     c.fillStyle='#edffe0';
+     for(const side of [-1,1]){
+      c.beginPath();c.ellipse(x+side*4,y,1+3*Math.abs(sin(8*t+j)),8,.52*side,0,tau);c.fill()
+     }
+    }
+   }else{
+    stream(336,494,42,124,'#acffff');stream(116,555,29,66,'#c1ffff');
+    orbit(222,262,90,24,-.15,t*1.46-boost*tau,'#ffe970');
+    glow(224,469,31+8*sin(3*t)+46*boost,'#51ff98');
+    stroke(224,456,224,644,'#91ffb1bb',2+boost*7);
+    glow(224,641,75+16*sin(t*4),'#39ffb4ae');
+    ripples(224,648,148,'#baffdf')
+   }
+  }else if(current==='athenaeum'){
+   if(!right){
+    glow(228,509,70+15*sin(t*2)+boost*89,'#fc75ffac');
+    for(let j=0;j<48;j++){
+     const u=(t*.24+j*.618)%1,theta=u*11+t*2;
+     const x=218+u*136*cos(theta),y=519-330*u+14*sin(theta);
+     c.globalAlpha=sin(PI*u);glow(x,y,4+j%6,j%3?'#ffd483':'#e28cff');
+     if(j%9===0){
+      stroke(x-5,y,x+5,y,'#fff8b8',2);stroke(x,y-8,x,y+8,'#fff8b8',2)
+     }
+    }
+    c.globalAlpha=1
+   }else{
+    orbit(212,338,210,206,.1,t*.52-boost*tau,'#ffce6b');
+    orbit(211,362,250,92,-.62,-t*.8+boost*tau,'#db9aff');
+    for(let i=0;i<5;i++)glow(211+104*cos(i*tau/5-PI/2),346+103*sin(i*tau/5-PI/2),22+19*sin(2*t+i)+boost*36,'#9e72ffba');
+    sparks(210,746,197,217,'#e9afff',17)
+   }
+   const candles=right?[[89,684],[118,668],[149,713],[281,694],[330,629],[365,621]]:[[34,755],[72,731],[125,830],[344,643],[384,702]];
+   candles.forEach(([x,y],i)=>glow(x+2*sin(t*8+i),y,31+5*sin(t*9+i*5)+4*cos(t*13+i),'#ffad47b6'))
+  }
+ }
  function paint(c,w,h,t,flare,browsing){
   if(!theme||typeof prefs==="undefined"||!prefs.motion)return;
   const portrait=w/h<=.8,compact=!browsing&&portrait,[[x,y],,[u,v]]=theme;
@@ -584,6 +738,16 @@ const Scenery=(()=>{
   c.beginPath();c.rect(0,0,w,h);c.clip();
   const heat=time=>Math.max(0,1-Math.max(0,t-time)/1.65);
   mist(c,w,h,t,compact);
+  if(theme[1]===-1){
+   const width=w*(table?.23:.26);
+   for(const right of [false,true]){
+    c.save();c.translate(right?w-width:0,0);c.scale(width/418,h/941);
+    c.beginPath();c.rect(0,0,418,941);c.clip();
+    panel(c,t,right,heat(right?eastTime:westTime),flare);
+    c.restore()
+   }
+   c.restore();return
+  }
   c.save();c.translate(w*westWidth*x/100,h*y/100);
   c.scale(w*westWidth/1672,h/941);
   c.save();c.translate(-1672*x/100,-941*y/100);

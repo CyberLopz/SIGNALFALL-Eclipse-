@@ -843,7 +843,7 @@ document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='e')operation('end');
  if(/^[1-9]$/.test(e.key))press($('[data-idx="'+(+e.key-1)+'"]'));
 });
-if(fieldDemo&&!new URLSearchParams(location.search).has('play'))Fields.menu();
+if(fieldDemo&&(!Fields.canTest()||!new URLSearchParams(location.search).has('play')))Fields.menu();
 else if(summonDemo)Summons.menu();
 else if(finisherDemo){prefs.movies=true;CoreBreak.menu()}
 else if(bridge?.mode==='gauntlet')aboutRun();

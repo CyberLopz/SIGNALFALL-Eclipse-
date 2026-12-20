@@ -310,3 +310,23 @@ body[data-field=drowned]:not(.calm) #east-action i{background:none}
  body:is([data-field=frozen],[data-field=celestial]):not(.drill) #cache{left:15%;top:24%;--w:min(12vw,22dvh)}
  body[data-field=citadel]:not(.drill) #cache{left:6.8%;top:37%;--w:min(12vw,22dvh)}
 }
+
+/* One 836 x 941 texture contains both side panels. The existing cast
+   surface and controls sit above them, with an uninterrupted full rim. */
+body[data-panels=paired] .world{background:#091324 url(atelier/eclipse-table.webp) center/56% 100% no-repeat}
+body[data-panels=paired] #west,body[data-panels=paired] #east{
+ inset:0 auto 0 0;width:23%;background:var(--landscape) left center/200% 100% no-repeat;
+ mask-image:none;filter:none
+}
+body[data-panels=paired] #east{inset:0 0 0 auto;background-position:right center}
+body[data-panels=paired] #east:after,body[data-panels=paired] #shrine:before{display:none}
+body[data-panels=paired]:is(.exploring,.drill) :is(#west,#east){width:26%}
+body[data-panels=paired]:is(.exploring,.drill) .world:after{background:linear-gradient(90deg,transparent 16%,#030617bb 26%,#04061de8 50%,#030617bb 74%,transparent 84%),linear-gradient(#01041688,transparent 25% 67%,#03071de8)}
+body[data-panels=paired] #shrine{left:calc(var(--x)*.23);--ax:50%;--w:14vw;--h:23%}
+body[data-panels=paired] #east-action{left:calc(77% + var(--feature-x)*.23);--ax:50%;--w:16vw;--h:31%}
+body[data-panels=paired] #cache{left:8.4%;top:32%;--w:min(12vw,22dvh)}
+body[data-field=harbor] #cache{left:9%;top:63%;--w:min(12vw,22dvh)}
+body[data-field=harbor] #east-action{--h:32%}
+body[data-field=riftgate] #cache{top:75%}
+body[data-field=grove] #cache{top:29%}
+body[data-field=grove] #shrine{--w:11vw;--h:22%}

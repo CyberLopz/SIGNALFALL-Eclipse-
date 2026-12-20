@@ -563,11 +563,11 @@ function preferredPrint(n) {
 const AUD = "../audio/";
 let bgmMode = "", lobbyScore, victoryMusic;
 function equippedArena(){
-  return PROFILE.FIELDS.find(c=>c.id===identityOf().field&&c.test(S))?.id||'citadel'
+  return PROFILE.FIELDS.find(c=>c.id===identityOf().field&&c.test(S))?.id||'harbor'
 }
 function arenaMusic(){
   const id=equippedArena();
-  return id==="hollow"?"celestial":id
+  return id==="harbor"?"citadel":id==="hollow"?"celestial":id
 }
 function stopVictory(){
   if(!victoryMusic)return;
