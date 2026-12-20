@@ -4,7 +4,7 @@ const assets=new Map(inventory.index.map(([p,hash])=>[new URL(p,root).href,hash]
 const entry=new URL('index.html',root).href;
 // Keep the full board, its working parts and Core atlas together across upgrades.
 // The previous build can remain installed until every new layer is verified.
-const shell=[...assets.keys()].filter(url=>/\/audio\/(sable|griever)-v4\.mp3$/.test(url)||/\.(?:js|css|html|webmanifest|ttf)$|\/(?:icons|atelier)\/|\/lobby\/reliquary-(?:ft|rw|e1)\.webp$|\/lobby\/key\.webp$/.test(url));
+const shell=[...assets.keys()].filter(url=>/\/audio\/(sable|griever)-v4\.mp3$/.test(url)||/\.(?:js|css|html|webmanifest|ttf)$|\/(?:icons|atelier|backs)\/|\/lobby\/reliquary-(?:ft|rw|e1)\.webp$|\/lobby\/key\.webp$/.test(url));
 const total=assets.size,bytes=inventory.bytes;
 async function fetchAsset(url,retry=false){
  // Use the content revision on retry when an intermediary still holds an older build.

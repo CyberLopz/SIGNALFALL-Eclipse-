@@ -82,7 +82,7 @@
       campaignClears: 0,
       plusBest: 0,
       tutorialDone: false,
-      identity: { name: "", avatar: "aegis", frame: "standard", title: "operator", core: "relay", field: "citadel", favorites: [] },
+      identity: { back: "cyan", name: "", avatar: "aegis", frame: "standard", title: "operator", core: "relay", field: "citadel", favorites: [] },
       achv: {},
       pvpWins: 0,
       pvpPlayed: 0,
@@ -917,6 +917,8 @@
       for (const a of ACHIEVEMENTS)
         if (Number.isFinite(input.achv[a.id]) && input.achv[a.id] > 0)
           p.achv[a.id] = input.achv[a.id];
+    p.identity.back = BACKS.find(b => !b.pass && b.id===rawIdn.back && b.test(p))?.id || "cyan";
+    if (p.season.back && !backOf(p).pass) p.season.back="";
     // Battle snapshots are validated separately; an invalid battle never costs the collection.
     if (input.battle) {
       try {
@@ -1187,6 +1189,51 @@
     { id: "mastery-all", cat: "FEATS", name: "FOURFOLD PATH", desc: "Reach 3 wins piloting every faction.", pts: 40, goal: 3, cur: (p) => Math.min(...["FIREWALL", "GLITCH", "DEEP", "CHOIR"].map((f) => p.mastery?.[f] || 0)) },
     { id: "tutorial", cat: "FEATS", name: "TRAINED", desc: "Finish the Training Academy path.", pts: 10, goal: 1, cur: (p) => (p.tutorialDone ? 1 : 0) },
   ];
+  // Award the finish permanently, even if a card is subsequently traded away.
+  for (const faction of ["FIREWALL", "GLITCH", "DEEP", "CHOIR"]) {
+    ACHIEVEMENTS.push({ id: "pilot-"+faction, cat: "BATTLE", name: faction+" ACE",
+      desc: "Win 10 battles with a "+faction+" deck.", pts: 25, goal: 10, cur: p => p.mastery?.[faction] || 0 });
+  }
+  ACHIEVEMENTS.push(
+    { id: "wins-12", cat: "BATTLE", name: "BREACH THE LINE", desc: "Win 12 battles.", pts: 15, goal: 12, cur: p => p.wins },
+    { id: "wins-50", cat: "BATTLE", name: "RED HORIZON", desc: "Win 50 battles.", pts: 35, goal: 50, cur: p => p.wins },
+    { id: "craft-10", cat: "FEATS", name: "CLOCKMAKER", desc: "Craft 10 cards.", pts: 30, goal: 10, cur: p => p.crafts || 0 },
+    { id: "packs-25", cat: "PACKS", name: "RELIC HUNTER", desc: "Open 25 packs.", pts: 20, goal: 25, cur: p => p.packsOpened }
+  );
+  const BACKS = [
+    ["cyan", "Cyan Shard", "#55edff"],
+    ["ruin", "Ruin", "#ff622f", "wins-12"],
+    ["void", "Void Requiem", "#bb78ff", "pilot-DEEP"],
+    ["eclipse", "Eclipse", "#ffcc6b", "campaign-3"],
+    ["sakura", "Sakura Lantern", "#ff869e", "mastery-all"],
+    ["frost", "Frostfall", "#b6e2ff", "distinct-60"],
+    ["venom", "Venom Circuit", "#99ff39", "pilot-GLITCH"],
+    ["solar", "Solar Crown", "#ffbd54", "pilot-FIREWALL"],
+    ["abyss", "Abyss", "#3eeed8", "plus-8"],
+    ["tempest", "Tempest", "#ffe3a1", "wins-25"],
+    ["monarch", "Monarch", "#89aeff", "pvp-10"],
+    ["ossuary", "Ossuary", "#cdffe5", "pilot-CHOIR"],
+    ["verdant", "Verdant Ruin", "#62ff92", "campaign-1"],
+    ["dune", "Dune", "#ffa853", "packs-25"],
+    ["neon", "Neon Grid", "#ff56cd", "holo-10"],
+    ["starforge", "Starforge", "#b8baff", "legend-6"],
+    ["blood", "Blood Moon", "#ff5446", "wins-50"],
+    ["chrono", "Chrono Gear", "#ffb04d", "craft-10"],
+    ["aurora", "Aurora Veil", "#9effef", "distinct-100"],
+    ["sunfall", "Sunfall", "#ffd475", "packs-10", "Free tier 1"],
+    ["umbra", "Umbra", "#88f9ff", "craft-5", "Premium tier 5"]
+  ].map(([id,name,tint,key,pass]) => {
+    const achievement=ACHIEVEMENTS.find(a => a.id===key);
+    if(key && !achievement)throw Error("Missing back achievement: "+key);
+    if(achievement)achievement.reward=name;
+    const test=p => (!pass || Season.owns(p.season,"back",id)) &&
+      (!achievement || !!p.achv?.[key] || achievement.cur(p)>=achievement.goal);
+    return {id,name,tint,pass,achievement,test,rule:achievement?.desc};
+  });
+  function backOf(p) {
+    const key=p.season?.back || p.identity?.back;
+    return BACKS.find(b => b.id===key && b.test(p)) || BACKS[0];
+  }
   function evaluate(p) {
     p.achv = p.achv && typeof p.achv === "object" ? p.achv : {};
     const got = [];
@@ -1216,6 +1263,13 @@
         if (!def.test(p)) throw Error("That is still locked: " + def.rule);
         p.identity[key] = def.id;
       }
+    }
+    if ("back" in patch) {
+      const back=BACKS.find(b => b.id===patch.back);
+      if (!back) throw Error("Unknown card back.");
+      if (!back.test(p)) throw Error("Locked card back. "+back.rule);
+      if (back.pass) p.season.back=back.id;
+      else { p.identity.back=back.id; p.season.back=""; }
     }
     if(kit)p.identity.coreKit=kit;
     else if("core" in patch)delete p.identity.coreKit;
@@ -1275,7 +1329,7 @@
     AVATARS,
     FRAMES,
     TITLES,
-    ACHIEVEMENTS,
+    BACKS, backOf, ACHIEVEMENTS,
     evaluate,
     achPoints,
     catalog,distinctOwned,

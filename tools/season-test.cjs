@@ -11,7 +11,9 @@ assert.equal(premium(p,end),false);assert.deepEqual(ready(p.season,start-1),[]);
 assert.deepEqual(ready(p.season,start).map(r=>r.id),['f1']);
 assert.deepEqual(claim(p,'p1',start),[]);
 assert.throws(()=>equip(p,'back','sunfall'));
-assert.equal(claim(p,'all',start).length,1);equip(p,'back','sunfall');
+assert.equal(claim(p,'all',start).length,1);
+assert.throws(()=>equip(p,'back','sunfall'),/Locked/);
+p.packsOpened=10;equip(p,'back','sunfall');
 assert.equal(P.migrate(p).season.back,'sunfall');
 for(const [mode,type] of [['academy','play'],['fields','play'],['friend','attack'],['career','concede']]){
  assert.equal(settle(p,{over:true,winner:1,log:[]},mode,{type},start),0)
@@ -31,6 +33,8 @@ assert.equal(premium(p,start),true);assert.equal(premium(p,start),false);
 assert.equal(claim(p,'all',end+1).length,10);assert.equal(claim(p,'all',end+1).length,0);
 assert.equal(p.credits,before.credits+280);assert.equal(p.shards,before.shards+65);
 for(const [key,amount] of [['packCount',1],['packCountFt',4],['packCountRw',6]])assert.equal(p[key],(before[key]||0)+amount);
+assert.throws(()=>equip(p,'back','umbra'),/Locked/);
+p.crafts=5;
 for(const [k,v] of Object.entries({core:'penumbra',avatar:'heliodor',field:'hollow',back:'umbra',emote:'rise'})){
  equip(p,k,v);const saved=P.migrate(JSON.parse(JSON.stringify(p)));
  assert.equal(saved.season[k]||saved.identity[k],v);

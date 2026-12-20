@@ -61,7 +61,8 @@ globalThis.Season=(()=>{
  }
  function equip(p,kind,key){
   if(!owns(p.season,kind,key))throw Error('Claim this reward first.');
-  if(kind==='emote'||kind==='back')p.season[kind]=p.season[kind]===key?'':key;
+  if(kind==='back' && p.season.back!==key)SFProfile.setIdentity(p,{back:key});
+  else if(kind==='emote'||kind==='back')p.season[kind]=p.season[kind]===key?'':key;
   else if(['core','field','avatar'].includes(kind))SFProfile.setIdentity(p,{[kind]:key})
  }
  // Objective bonuses are credited exactly as the corresponding counter crosses its threshold.

@@ -9,6 +9,7 @@ globalThis.Friends=(()=>{
    const items=SFProfile[key.toUpperCase()+'S'];
    look[key]=(items.find(x=>x.id===raw?.[key]&&(!owner||x.test(owner)))||items[0]).id
   }
+  look.back=owner?SFProfile.backOf(owner).id:SFProfile.BACKS.find(b=>b.id===raw?.back)?.id||'cyan';
   for(const n of deck){
    const print=raw?.prints?.[n],code=raw?.resonance?.[n];
    if(code&&globalThis.Resonance?.valid(code))look.resonance[n]=code;

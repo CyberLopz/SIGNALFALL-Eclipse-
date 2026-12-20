@@ -1,0 +1,61 @@
+/* Preserve the card's 3-D transform and clip only the painted layers. */
+:is(.back,.v-back,.v-reverse):has(>.cb-art){border-width:0;background:#081222;box-shadow:0 2px 6px #02051499}
+:is(.back,.v-back,.v-reverse):has(>.cb-art)::after,:is(.v-back,.v-reverse):has(>.cb-art)::before{display:none}
+.champion .ally .stack .back,.champion .solid .back{outline:2px solid #ffcc60;box-shadow:0 0 8px #ffbd44}
+.cb-art{display:block;position:absolute;inset:0;border-radius:inherit;overflow:hidden;isolation:isolate;pointer-events:none;background:#080d18 center/100% 100% no-repeat;color:var(--glint)}
+.cb-art[data-sleeve=abyss]{background-image:url(backs/abyss.webp)}
+.cb-art[data-sleeve=aurora]{background-image:url(backs/aurora.webp)}
+.cb-art[data-sleeve=blood]{background-image:url(backs/blood.webp)}
+.cb-art[data-sleeve=chrono]{background-image:url(backs/chrono.webp)}
+.cb-art[data-sleeve=cyan]{background-image:url(backs/cyan.webp)}
+.cb-art[data-sleeve=dune]{background-image:url(backs/dune.webp)}
+.cb-art[data-sleeve=eclipse]{background-image:url(backs/eclipse.webp)}
+.cb-art[data-sleeve=frost]{background-image:url(backs/frost.webp)}
+.cb-art[data-sleeve=monarch]{background-image:url(backs/monarch.webp)}
+.cb-art[data-sleeve=neon]{background-image:url(backs/neon.webp)}
+.cb-art[data-sleeve=ossuary]{background-image:url(backs/ossuary.webp)}
+.cb-art[data-sleeve=ruin]{background-image:url(backs/ruin.webp)}
+.cb-art[data-sleeve=sakura]{background-image:url(backs/sakura.webp)}
+.cb-art[data-sleeve=solar]{background-image:url(backs/solar.webp)}
+.cb-art[data-sleeve=starforge]{background-image:url(backs/starforge.webp)}
+.cb-art[data-sleeve=tempest]{background-image:url(backs/tempest.webp)}
+.cb-art[data-sleeve=venom]{background-image:url(backs/venom.webp)}
+.cb-art[data-sleeve=verdant]{background-image:url(backs/verdant.webp)}
+.cb-art[data-sleeve=void]{background-image:url(backs/void.webp)}
+.cb-art[data-sleeve=sunfall]{background-image:url(sunfall.svg)}
+.cb-art[data-sleeve=umbra]{background-image:url(umbra.svg)}
+/* Static thumbnails have no effects nodes. The full finish has a breathing
+   jewel, light on the metal, and a second layer matched to the design. */
+.cb-art:not(:empty)::before,.cb-art:not(:empty)::after,.cb-orbit,.cb-trail{content:"";position:absolute;inset:0;mix-blend-mode:screen}
+.cb-art:not(:empty)::before{background:radial-gradient(closest-side,#fff 0%,currentColor 21%,transparent 100%);inset:22% 19%;animation:cb-light 3.9s ease-in-out infinite}
+.cb-art:not(:empty)::after{background:linear-gradient(112deg,transparent 31%,#ffffff18 44%,#fff8 49%,#fff1 52%,transparent 62%);animation:cb-flash 7.8s ease-in-out infinite;opacity:0}
+.cb-orbit{inset:50% auto auto 50%;width:63%;aspect-ratio:1;background:conic-gradient(transparent 10%,currentColor 24%,#fff 25%,transparent 26% 60%,currentColor 74%,#fff 75%,transparent 76%);mask-image:radial-gradient(closest-side,transparent 86%,black 92%,transparent 100%);animation:cb-spin 12s linear infinite;opacity:.9}
+.cb-trail i{position:absolute;top:55%;left:16%;width:1.3%;aspect-ratio:1;border-radius:50%;background:#fff;box-shadow:0 0 4px currentColor,0 0 8px currentColor;animation:cb-drift 5s ease-in-out -1s infinite}
+.cb-trail i:nth-child(2){left:67%;top:69%;animation-delay:-3.9s}
+.cb-trail i:nth-child(3){left:81%;top:40%;animation-delay:-2.7s}
+.cb-trail i:nth-child(4){left:36%;top:76%;animation-delay:-.3s}
+[data-sleeve=cyan] .cb-trail i,[data-sleeve=starforge] .cb-trail i,[data-sleeve=monarch] .cb-trail i{width:6%;clip-path:polygon(50% 0,59% 41%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 41%);animation-name:cb-star}
+[data-sleeve=eclipse] .cb-orbit,[data-sleeve=solar] .cb-orbit,[data-sleeve=blood] .cb-orbit{width:68%;mask-image:radial-gradient(closest-side,transparent 72%,black 83%,transparent);animation-duration:9s}
+[data-sleeve=void] .cb-orbit,[data-sleeve=ossuary] .cb-orbit,[data-sleeve=aurora] .cb-orbit{width:95%;background:repeating-conic-gradient(currentColor,transparent 10% 18%,#fff8 24%,currentColor 25%);mask-image:radial-gradient(closest-side,transparent 48%,black 68%,transparent 73%,#000a 82%,transparent 93%);opacity:.62;animation-direction:reverse;animation-duration:19s}
+[data-sleeve=aurora] .cb-orbit{background:conic-gradient(#02efff,transparent,#ae4aff,#2affc7,transparent,#02efff)}
+[data-sleeve=chrono] .cb-orbit{background:repeating-conic-gradient(currentColor 0 2deg,transparent 2deg 10deg);width:75%;animation-timing-function:steps(36);animation-duration:36s}
+[data-sleeve=ruin] .cb-trail i,[data-sleeve=blood] .cb-trail i{aspect-ratio:1/3;background:currentColor;animation-duration:2.6s}
+[data-sleeve=abyss] .cb-trail i{width:4%;background:radial-gradient(circle at 35% 23%,white 4%,transparent 28% 48%,currentColor 66%,transparent 70%);animation-duration:6s}
+:is([data-sleeve=sakura],[data-sleeve=verdant],[data-sleeve=frost]) .cb-trail i{width:4%;background:linear-gradient(30deg,currentColor,white);border-radius:90% 0 90% 10%;animation-name:cb-fall;animation-duration:6.3s}
+[data-sleeve=frost] .cb-trail i{width:1.7%;border-radius:100%}
+[data-sleeve=dune] .cb-trail{transform:rotate(62deg)}
+:is([data-sleeve=neon],[data-sleeve=venom]) .cb-orbit{animation:cb-scan 4s ease-in-out infinite;inset:4% 8%;width:auto;aspect-ratio:auto;background:linear-gradient(transparent,currentColor);mask-image:linear-gradient(90deg,#000 1%,transparent 4% 96%,#000 99%)}
+[data-sleeve=neon] .cb-orbit{color:#00ffff}
+[data-sleeve=tempest] .cb-orbit{animation:cb-zap 5.2s linear infinite;inset:0;width:auto;aspect-ratio:auto;mask-image:none;background:white;clip-path:polygon(58% 7%,41% 36%,51% 32%,28% 73%,57% 28%,44% 33%)}
+@keyframes cb-zap{0%,57%,61%,66%,100%{opacity:0}59%,62%{opacity:.85}}
+@keyframes cb-scan{0%,100%{clip-path:inset(1% 0 79%)}50%{clip-path:inset(79% 0 1%)}}
+@keyframes cb-drift{0%,100%{opacity:0;transform:scale(.3)}40%{opacity:1}70%{transform:translate(200%,-700%) scale(1)}100%{transform:translate(-90%,-1190%);opacity:0}}
+@keyframes cb-fall{0%{transform:translate(-200%,-950%) rotate(10deg);opacity:0}28%,65%{opacity:.94}42%{transform:translate(200%,-90%) rotate(160deg) scaleX(.55)}100%{opacity:0;transform:translate(-100%,910%) rotate(420deg)}}
+@keyframes cb-star{0%,65%,100%{opacity:0;transform:scale(.25)}77%{opacity:1;transform:scale(1.35) rotate(90deg)}}
+@keyframes cb-spin{from{transform:translate(-50%,-50%)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes cb-light{0%,100%{opacity:.07;transform:scale(.67)}48%{opacity:.56;transform:scale(1.07)}}
+@keyframes cb-flash{0%,70%{transform:translateX(-100%);opacity:0}82%{opacity:.64}97%,100%{transform:translateX(100%);opacity:0}}
+.calm .cb-art>*,.calm .cb-art:not(:empty)::before,.calm .cb-art:not(:empty)::after,#enemyhand .cb-trail{display:none}
+@media(prefers-reduced-motion:reduce){
+ .cb-art>*,.cb-art:not(:empty)::before,.cb-art:not(:empty)::after{display:none}
+}

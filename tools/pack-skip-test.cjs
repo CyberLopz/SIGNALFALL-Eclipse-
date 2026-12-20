@@ -2,7 +2,8 @@
 // Drive the real pack UI against a manual frame clock and a delayed save.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 require('../dist/cards');
-const src=fs.readFileSync('dist/lobby/foil.js','utf8');
+const PROFILE=require('../dist/lobby/profile');
+const src=fs.readFileSync('dist/backs.js','utf8')+'\n'+fs.readFileSync('dist/lobby/foil.js','utf8');
 const CARD=Object.fromEntries(SF_CARDS.map(d=>[d.n,d]));
 const noop=()=>{},settle=()=>new Promise(done=>setImmediate(done));
 async function check(mode){
@@ -19,7 +20,7 @@ async function check(mode){
   return nodes.get(id)
  }
  const sandbox={
-  CARD,SF_SECRET,SF_ART:{},RAR_NAME:{},esc:s=>s,cardFace:d=>'[card:'+d.n+']',
+  PROFILE,SFProfile:PROFILE,CARD,SF_SECRET,SF_ART:{},RAR_NAME:{},esc:s=>s,cardFace:d=>'[card:'+d.n+']',
   performance:{now:()=>time},setTimeout:fn=>fn(),requestAnimationFrame:fn=>frames.push(fn),cancelAnimationFrame:noop,
   devicePixelRatio:1,Image:class{},AbortController,window:get('window'),document:Object.assign(get('document'),{getElementById:get,createElement:get}),
   SFUI:{prefs:{motion:mode==='reduced'}},matchMedia:()=>({matches:false}),S:{settings:{mute:true},packCount:1},
