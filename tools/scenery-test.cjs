@@ -18,8 +18,8 @@ class ResizeObserver{
  observe(el){assert.equal(el,world)}
 }
 const context=new Proxy({createLinearGradient:()=>({addColorStop:noop}),createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop});
-const prefs={motion:true},c=vm.runInNewContext(read('citadel.js')+'\n'+read('guardians.js')+'\n'+read('scenery.js').replace('return {select,paint}', 'return {select,paint,sandLevel,flight}')+';Scenery',{
- Image:class{naturalWidth=1672},Path2D:class{},ResizeObserver,document:{querySelector:selector=>selector===".world"?world:null,addEventListener:noop,body:node("body"),getElementById:id=>nodes[id],createElement:()=>({...node('sprite'),getContext:()=>context})},prefs,
+const prefs={motion:true},c=vm.runInNewContext(read('citadel.js')+'\n'+read('guardians.js')+'\n'+read('transmission.js')+'\n'+read('scenery.js').replace('return {select,paint}', 'return {select,paint,sandLevel,flight}')+';Scenery',{
+ Image:class{naturalWidth=1672},Path2D:class{moveTo(){}lineTo(){}arc(){}closePath(){}},ResizeObserver,document:{querySelector:selector=>selector===".world"?world:null,addEventListener:noop,body:node("body"),getElementById:id=>nodes[id],createElement:()=>({...node('sprite'),getContext:()=>context})},prefs,
  performance:{now:()=>t},innerWidth:400,innerHeight:810,setTimeout:fn=>fn(),
  Fields:{browsing:false},audio:{shrineBell:()=>visuals.push("bell"),start:noop,play:name=>sounds.push(name)},
  VFX:{burst:()=>visuals.push('burst'),bolt:()=>visuals.push('bolt')}
@@ -117,3 +117,42 @@ const before=particles.length;prefs.motion=false;click('shrine');click('cache');
 c.paint(context,400,810,t/1000,()=>assert.fail('reduced motion'),false);
 const initial=sounds.length;nodes.shade.hidden=false;click('cache');assert.equal(sounds.length,initial);
 console.log('Verified 11 landmark pairs, three-step effects, distinct east interactions, relic boxes, audio paths, modal and reduced motion handling.');
+
+// Inspect the same clock, profile and bearing centres used in the live pass.
+const gearSource=read('transmission.js').replace('return {engage,frame,reset}', 'return {engage,frame,reset,pose,drive,train}');
+let mounted=0,removed=0,drawsCount=0;
+const gc=new Proxy({...context,drawImage(){drawsCount++}},{get:(o,k)=>o[k]||noop});
+const gears=vm.runInNewContext(gearSource+';Transmission',{
+ Path2D:class{moveTo(){}lineTo(){}arc(){}closePath(){}},
+ document:{createElement:()=>({getContext:()=>gc,clientWidth:253,clientHeight:390,remove(){removed++}}),
+ getElementById:id=>{assert.equal(id,'east');return {append(){mounted++}}}}
+});
+const {train}=gears;
+assert.deepEqual(Array.from(train,g=>g.teeth),[36,16,12]);
+const near=(a,b)=>assert(Math.abs(a-b)<1e-8,a+' vs '+b);
+for(const time of [0,1.15,1.77,2.19,4.95,5000]){
+ const before=gears.drive(time);gears.engage(time);
+ near(before.angle,gears.drive(time).angle);near(before.rate,gears.drive(time).rate);
+ for(let tick=0;tick<180;tick++){
+  const angles=gears.pose(time+tick/60);
+  for(let k=1;k<train.length;k++){
+   const a=train[k-1],b=train[k],line=Math.atan2(b.y-a.y,b.x-a.x);
+   near(Math.hypot(b.x-a.x,b.y-a.y),a.r+b.r);
+   near(a.r*a.ratio,-b.r*b.ratio);
+   const phase=a.teeth*(line-angles[k-1])+b.teeth*(line+Math.PI-angles[k]);
+   near(Math.cos(phase),-1);
+  }
+ }
+}
+gears.reset();
+gears.frame(100,noop,true,844,390,2,false);
+assert(drawsCount>0);
+const firstDraws=drawsCount;
+gears.frame(109,noop,true,844,390,2,false);assert.equal(drawsCount,firstDraws);
+gears.frame(117,noop,true,844,390,2,false);assert(drawsCount>firstDraws);
+gears.frame(120,noop,false,844,390,2,false);
+const still=drawsCount;
+gears.frame(180,noop,false,844,390,2,false);assert.equal(drawsCount,still);
+gears.frame(200,noop,false,960,540,2,true);assert(drawsCount>still);
+gears.reset();assert.equal(mounted,1);assert.equal(removed,1);
+console.log('Verified two tooth contacts across 1,080 frames, repeated overdrive, static mode, resize and cleanup.');
