@@ -38,3 +38,13 @@ for(const style of P.CORES){
 }
 assert.equal(p.credits,funds);
 console.log('Verified win, loss, draw and concession text, simultaneous Core rewards, all Core styles, locked equipment and save migration.');
+const vmContext={URL,location:{href:'https://example.test/sf/game.html'}};
+const api=vm.runInNewContext(fs.readFileSync('dist/verdict.js','utf8')+';Verdict',vmContext);
+const stub={querySelector(){return this},focus(){},insertAdjacentHTML(){},classList:{add(){}}};
+for(const {id} of [...P.FIELDS,...P.MODE_FIELDS])for(const winner of [0,1,-1]){
+ const b={winner,sides:[{core:5,hand:[],turn:4},{core:1}]};
+ api.show(stub,{b,field:id,reward:'+45',primary:'',home:'',motion:winner!==1});
+ assert(stub.innerHTML.includes('/sf/atelier/'+id+'.webp'));
+ assert.equal(stub.innerHTML.includes('class="vr-dust')&&stub.innerHTML.includes('--speed:'),winner!==1);
+ assert(fs.existsSync('dist/atelier/'+id+'.webp'))
+}
