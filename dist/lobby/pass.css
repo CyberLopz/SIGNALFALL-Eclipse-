@@ -55,6 +55,8 @@ body:has(#pass[open]){overflow:hidden}
 #pass .spTile.ready small{background:var(--glow);padding:1px 14px;border-radius:2px;color:#07172c;justify-self:center}
 #pass .locked small{color:#b8c5db}
 .spArt{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;color:var(--glow)}
+.sp-back{container-type:size}
+.spSleeve{position:relative;display:block;width:min(100cqw,73.49cqh);aspect-ratio:244/332;border-radius:6% / 4.4%;box-shadow:0 3px 8px #0008}
 :is(#pass,#passDetail) .spArt :is(img,canvas,svg){position:absolute;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 4px #06091acc)}
 :is(#pass,#passDetail) .spArt svg{height:78%;color:var(--glow);filter:drop-shadow(0 0 9px currentColor)}
 .sp-credits{--glow:#ffc75c}.sp-shards{--glow:#c694ff}
@@ -109,7 +111,6 @@ body:has(#pass[open]){overflow:hidden}
  .spTasks,.spLore{grid-template-columns:1fr;gap:20px;padding:18px}
  .spHow{padding-bottom:14px}
 }
-:is(#pass,#passDetail) .sp-back img{width:auto;aspect-ratio:5/7;max-width:100%}
 :is(#pass,#passDetail) .sp-field img{height:auto;aspect-ratio:16/9;max-height:100%}
 #pass .spTile .spArt svg{height:min(70%,74px)}
 #passDetail .spArt svg{height:min(70%,155px)}

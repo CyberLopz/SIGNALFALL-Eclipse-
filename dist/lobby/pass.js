@@ -46,9 +46,10 @@ const BattlePass=(()=>{
   get('[data-act="left"]').disabled=rail.scrollLeft<=1;
   get('[data-act="right"]').disabled=rail.scrollWidth-rail.clientWidth-rail.scrollLeft<=1
  }
- function art(r){
+ function art(r,preview=false){
   const {kind,key}=r;
-  const src=kind==='back'?'../'+key+'.svg':kind==='avatar'?'../art/'+(key==='heliodor'?15:38)+'.webp':kind==='field'?'../fields/hollow.svg':kind==='pack'?'pack-'+({packCount:'art',packCountFt:'ft',packCountRw:'rw'})[key]+'.webp':'';
+  if(kind==='back')return '<span class="spArt sp-back"><span class="spSleeve">'+backArt(key,preview&&!SFUI.prefs.motion)+'</span></span>';
+  const src=kind==='avatar'?'../art/'+(key==='heliodor'?15:38)+'.webp':kind==='field'?'../fields/hollow.svg':kind==='pack'?'pack-'+({packCount:'art',packCountFt:'ft',packCountRw:'rw'})[key]+'.webp':'';
   return '<span class="spArt sp-'+kind+'">'+(src?'<img src="'+src+'" alt="">':kind==='core'?'<canvas aria-hidden="true"></canvas>':icon(kind==='emote'?key:kind))+'</span>'
  }
  function card(r){
@@ -116,7 +117,7 @@ const BattlePass=(()=>{
   const gate=got && back && !back.test(S);
   const action=gate?'':got?(['back','emote','field','core','avatar'].includes(r.kind)&&(!on||canRemove)?'equip':''):claimable(r)?'claim':r.lane&&!S.season.premium&&Season.active()?'premium':'';
   const text=got?(on?'Equipped':'Claimed'):r.tier>Season.level(S.season)?'Unlock at Tier '+r.tier:claimable(r)?'Ready to claim':'Locked';
-  info.innerHTML=close+'<div class="spEyebrow">'+(r.lane?'Premium':'Free')+' &nbsp; / &nbsp; Tier '+num(r.tier)+'</div>'+art(r)+'<small>'+names[r.kind]+'</small><h2 id="prTitle">'+label(r)+'</h2><p>'+(back?back.achievement.name+' · '+back.rule:use[r.kind])+'</p><div role="status">'+(saveFailed?'Storage unavailable':message||(gate?'Claimed · Achievement required to equip':text))+'</div>'+(action?'<button class="spPrimary" data-act="'+action+'">'+(action==='equip'?(on?'Unequip':'Equip'):action==='claim'?'Claim reward':'Try Premium · Free')+'</button>':'<button class="spPrimary" data-act="close">Done</button>');
+  info.innerHTML=close+'<div class="spEyebrow">'+(r.lane?'Premium':'Free')+' &nbsp; / &nbsp; Tier '+num(r.tier)+'</div>'+art(r,true)+'<small>'+names[r.kind]+'</small><h2 id="prTitle">'+label(r)+'</h2><p>'+(back?back.achievement.name+' · '+back.rule:use[r.kind])+'</p><div role="status">'+(saveFailed?'Storage unavailable':message||(gate?'Claimed · Achievement required to equip':text))+'</div>'+(action?'<button class="spPrimary" data-act="'+action+'">'+(action==='equip'?(on?'Unequip':'Equip'):action==='claim'?'Claim reward':'Try Premium · Free')+'</button>':'<button class="spPrimary" data-act="close">Done</button>');
   if(!info.open)info.showModal();
   if(r.kind==='core')Cores.preview(info.querySelector('canvas'),'penumbra',!SFUI.prefs.motion&&!matchMedia('(prefers-reduced-motion:reduce)').matches);
   info.querySelector('.spPrimary').focus({preventScroll:true})

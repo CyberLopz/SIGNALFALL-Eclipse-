@@ -8,6 +8,21 @@ assert.equal(backs.length,19);
 assert.equal(new Set(backs.map(b=>b.id)).size,19);
 assert.equal(new Set(backs.slice(1).map(b=>b.achievement.id)).size,18);
 assert.deepEqual(P.BACKS.filter(b=>b.test(base)).map(b=>b.id),['cyan']);
+const css=fs.readFileSync('dist/backs.css','utf8');
+const rewards=fs.readFileSync('dist/lobby/pass.js','utf8');
+const prefs={motion:false};
+const rewardArt=vm.runInNewContext(rewards.slice(rewards.indexOf('function art('),rewards.indexOf('function card('))+';art',{backArt:art,SFUI:{prefs}});
+for(const key of ['sunfall','umbra']){
+ const item={kind:'back',key};
+ const asset='backs/'+key+'.webp';
+ assert.equal(fs.readFileSync('dist/'+asset).toString('ascii',8,12),'WEBP');
+ assert(css.includes('[data-sleeve='+key+']{background-image:url('+asset+')'));
+ assert(rewardArt(item).includes(art(key,false)));
+ assert(rewardArt(item,true).includes(art(key,true)));
+ prefs.motion=true;
+ assert(rewardArt(item,true).includes(art(key,false)));
+ prefs.motion=false;
+}
 const saved=p=>P.migrate(JSON.parse(JSON.stringify(p)));
 const qualify=(id,n)=>{
  const p=P.fresh();
