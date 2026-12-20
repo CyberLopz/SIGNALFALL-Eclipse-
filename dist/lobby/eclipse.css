@@ -205,3 +205,25 @@ body:not(.in-battle) #fx{display:none}
  #op-list #resume-row #m-resume{font-size:min(4.6vw,2.6dvh)}
  #op-list #resume-row #abandon{font-size:min(3.8vw,2.15dvh)}
 }
+
+.pf-insignia{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pf-insignia button{position:relative;isolation:isolate;display:grid;justify-items:start;gap:4px;overflow:hidden;border:1px solid #586780;border-radius:10px;background:#070c1b;color:#fff;padding:12px;text-align:left;opacity:1}
+.pf-insignia button:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#050a19 12%,#060c1edb 45%,transparent),var(--portrait) right 23%/68% auto no-repeat}
+.pf-insignia button:disabled:before{filter:saturate(.54) brightness(.75)}
+.pf-insignia :is(b,span,small){text-shadow:0 1px 5px #000;line-height:1.2}
+.pf-insignia span{font:11px Space;letter-spacing:.1em;color:var(--metal)}
+.pf-insignia b{font:clamp(14px,1.9vw,23px) Bar;letter-spacing:.03em}
+.pf-insignia small{font-size:12px}
+.pf-insignia i{position:absolute;bottom:0;left:0;height:3px;background:var(--metal);box-shadow:0 0 12px var(--metal)}
+.pf-insignia button[aria-pressed=true]{border-color:var(--metal);box-shadow:inset 0 0 15px color-mix(in srgb,var(--metal) 32%,transparent)}
+.pf-gilded{color:var(--metal);letter-spacing:.05em}
+@supports (background-clip:text){
+ .pf-gilded{background:linear-gradient(105deg,var(--metal) 30%,white 46%,var(--metal) 62%) 100% 0/280% 100%;background-clip:text;color:transparent;animation:pf-glint 4.6s ease-in-out infinite}
+}
+.pf-avatar.fr-convergence{position:relative;background:conic-gradient(#72efff,#ff73d9,#ffdf92,#b99aff,#72efff)}
+.pf-avatar.fr-convergence:after{content:"";position:absolute;inset:0;border-radius:inherit;background:conic-gradient(transparent 29%,white 35%,transparent 38% 77%,white 85%,transparent 88%);mask:radial-gradient(closest-side,transparent calc(100% - 7px),black calc(100% - 6px));animation:pf-orbit 5s linear infinite;pointer-events:none}
+@keyframes pf-orbit{to{transform:rotate(1turn)}}
+@keyframes pf-glint{0%,22%{background-position:100% 0}66%,100%{background-position:0 0}}
+.ui-reduced .pf-gilded,.ui-reduced .fr-convergence:after{animation:none}
+@media(prefers-reduced-motion:reduce){.pf-gilded,.fr-convergence:after{animation:none!important}}
+@media(max-width:700px){.pf-insignia{grid-template-columns:repeat(2,minmax(0,1fr))}.pf-insignia button{padding:9px}}
