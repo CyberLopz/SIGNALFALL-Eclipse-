@@ -51,3 +51,13 @@ assert(modes.length>=8);
 assert(modes.every(n=>n.startTime===8.127&&n.stopTime>n.startTime&&n.frequency.value>0));
 assert(modes[0].stopTime>12);
 console.log('Verified bell decay, repeated strikes, lantern suspension, individual hold and fade, audio timing and mute controls.');
+const delays=[],cuts=[];
+const bus=()=>({connect:n=>n});
+const roomMock={currentTime:1,createBiquadFilter:()=>({...bus(),Q:{},frequency:{setTargetAtTime:v=>cuts.push(v)}}),
+ createDelay:()=>({...bus(),delayTime:{setTargetAtTime:v=>delays.push(v)}}),
+ createStereoPanner:()=>({...bus(),pan:{}}),createGain:()=>({...bus(),gain:{setTargetAtTime:noop}})};
+const space=vm.runInNewContext(read('sound').replace('return {shrineBell,scene','ctx=roomMock;fx=output;return {shrineBell,scene')+';audio',{
+ roomMock,output:out,prefs,window:{addEventListener:noop},document:{addEventListener:noop},fetch:async()=>({arrayBuffer:noop})
+});
+for(const id of ['network','frozen','drowned','citadel','hollow','athenaeum','grove','singularity','riftgate','celestial','harbor'])space.scene('citadel',id);
+assert.equal(new Set(cuts).size,11);assert.equal(delays.length,22);assert(delays.every(d=>d>0&&d<.5));

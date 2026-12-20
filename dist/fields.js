@@ -24,7 +24,7 @@ const Fields=(()=>{
   body.style.setProperty('--landscape','url('+current.image+')');
   body.style.setProperty('--tint',current.color);
   if(typeof Scenery!=="undefined")Scenery.select(current.id);
-  audio.scene(soundtrack());VFX.refresh()
+  audio.scene(soundtrack(),current.id);VFX.refresh()
  }
  // Share the arena's capped sky pass, including its pause and reduced motion rules.
  function paint(s,w,h,t,dust,flare){
