@@ -86,3 +86,10 @@ for(;now<2000;now+=30)anim(now);
 sync(15,15,3,false);assert.equal(changes.length,3);
 assert(!fs.readFileSync('dist/battle.html','utf8').includes('id="foundation"'));
 console.log('Verified solid volume, 14 fragments, HP scaling, overkill, healing, independent hits, motion settings and match resets.');
+for(const total of [30,40,120]){
+ const signals=[1,.67,.33,.15].map(p=>C.stress(C.damage(total*p,total),.13));
+ assert.equal(signals[0].count,0);assert.equal(signals[3].count,6);
+ assert(signals[3].red>signals[2].red);
+ assert(signals[2].count>signals[1].count);
+ assert.equal(C.stress(C.damage(total,total),99).beat,0)
+}
