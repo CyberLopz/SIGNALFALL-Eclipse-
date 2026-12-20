@@ -127,6 +127,7 @@ const VFX=(()=>{
   if(!sky&&!events.length&&!dirty)return;
   if(sky&&(document.body?.classList.contains('showing-verdict')||document.body?.classList.contains('core-breaking')||document.body?.classList.contains('core-browsing')||document.body?.classList.contains('summoning')||!document.getElementById('movie').hidden))return;
   let motion=typeof prefs==='undefined'||prefs.motion;
+  if(sky&&Fields.current==='network')Transmission.frame(now,flare,motion,w,h,r,Fields.browsing);
   if(sky&&(stamp<0||motion&&now-stamp>32)){idle(now/1000);stamp=now}
   if(!events.length&&!aim&&!dirty)return;
   g.clearRect(0,0,w,h);dirty=!!(aim||events.length);g.globalCompositeOperation='lighter';
