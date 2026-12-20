@@ -33,9 +33,27 @@ const Adaptive=(()=>{
    const next=session.origin+Math.ceil((now-session.origin)/step)*step;
    for(const [part,{gain}] of session.loops)fade(gain,target(part),next,.105)
   }
+  // A low answering beat joins the recorded heartbeat below one-sixth HP.
+  // Schedule once per transition, against the score's beat clock.
+  function accent(){
+   if(!session||!ctx.createOscillator)return;
+   const {origin,beat}=session,now=ctx.currentTime;
+   const at=origin+Math.ceil((now-origin+.03)/beat)*beat;
+   const tone=ctx.createOscillator(),amp=ctx.createGain();
+   amp.gain.value=0;tone.connect(amp).connect(bus);
+   for(const [time,peak] of [[at,.15],[at+.37*beat,.09]]){
+    tone.frequency.setValueAtTime(132,time);tone.frequency.exponentialRampToValueAtTime(53,time+.1);
+    amp.gain.setValueAtTime(0,time);amp.gain.linearRampToValueAtTime(peak,time+.009);
+    amp.gain.exponentialRampToValueAtTime(.0001,time+.115)
+   }
+   tone.onended=()=>{tone.disconnect();amp.disconnect()};
+   tone.start(at);tone.stop(at+beat);session.accent=tone
+  }
   function change(n){
    if(n===level)return;
-   level=n;mix()
+   level=n;mix();
+   if(session?.accent){session.accent.stop();session.accent=null}
+   if(level===3)accent()
   }
   function silence(){
    if(finale){fade(finale.gain,0,ctx.currentTime,.027);finale.src.stop(ctx.currentTime+.16);finale=null}
@@ -43,7 +61,7 @@ const Adaptive=(()=>{
   function stop(){
    silence();
    if(!session)return;
-   session.controller.abort();
+   session.accent?.stop();session.controller.abort();
    for(const {src,gain} of session.loops.values()){
     fade(gain,0,ctx.currentTime,.065);src.stop(ctx.currentTime+.4)
    }
