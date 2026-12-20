@@ -31,6 +31,8 @@ let bridge;
 try{bridge=window.parent.friendPreview?.(window)||window.parent.eclipseView}catch{}
 const friend=bridge?.friend,raid=bridge?.raid;
 const academy=bridge?.academy;
+// Faint mark in empty enemy slots.
+const emblem='<svg viewBox="0 0 100 120" class="emblem" fill="currentColor"><path d="m50 1 41 58-41 60L9 59zm0 6L14 59l36 53 36-53Z" fill-rule="evenodd"/><path d="m50 15 12 18-12-6-12 6zm-32 42 12-15 20-10 21 10 10 15-20-9-11 7-11-7zM23 62l18-7 9 8 9-8 18 7-19 6-8 26-8-26Z"/><path d="M7 35 0 59l23 30L6 59zm86 0 7 24-23 30 17-30z"/></svg>';
 const sleeve=seat=>backArt(friend?.looks[seat]?.back||(!seat?bridge?.back:'cyan'));
 const isDraft=bridge?.mode==='draft',career=!!raid||!!friend||!!academy||isDraft||bridge?.mode==='career';
 if(bridge){
