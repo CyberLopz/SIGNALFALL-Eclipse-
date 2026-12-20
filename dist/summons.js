@@ -306,7 +306,7 @@ const Summons=(()=>{
  function menu(){
   clearTimeout(aiTimer);$('#sm-dock')?.remove();
   const root=document.createElement('main');root.id='summon-picker';
-  root.innerHTML='<div class="sp-wrap"><header><a href="./">‹ Home</a><span>SIGNALFALL &nbsp; / &nbsp; ECLIPSE</span><button id="sp-sound"></button></header>'+
+  root.innerHTML='<div class="sp-wrap"><header><a href="./" target="_top">‹ Home</a><span>SIGNALFALL &nbsp; / &nbsp; ECLIPSE</span><button id="sp-sound"></button></header>'+
    '<div class="sp-intro"><div><h1>Legendary summons</h1><p>'+(voicePreview?'Voice test 04 · Sable and Griever. Select a card to listen.':'Choose a card to see its entrance. Preview plays are never saved.')+'</p></div>'+
    '<div class="sp-switch"><button id="sp-side"></button><button id="sp-speed"></button></div></div>'+
    '<div class="sp-list">'+gallery.map((s,j)=>'<button data-show="'+j+'" style="--light:'+s.light+';--art:url('+art(s.n)+');--focus:'+s.focus*100+'%"><span>'+D[s.n].f+'</span><b>'+D[s.n].name+'</b></button>').join('')+'</div></div>';
