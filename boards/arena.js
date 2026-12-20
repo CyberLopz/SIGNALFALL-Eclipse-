@@ -21,7 +21,6 @@ shield:'<path d="M3 6 12 2l9 4v5q0 6-9 11-9-5-9-11Z"/>'
 };
 const icon=id=>'<svg viewBox="0 0 24 24" class="icon '+id+'" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" fill="none">'+icons[id]+'</svg>';
 const button=(op,label,ic='',cls='')=>'<button data-op="'+op+'" class="'+cls+'">'+(ic?icon(ic):'')+label+'</button>';
-const emblem='<svg viewBox="0 0 100 120" class="emblem" fill="currentColor"><path d="m50 1 41 58-41 60L9 59zm0 6L14 59l36 53 36-53Z" fill-rule="evenodd"/><path d="m50 15 12 18-12-6-12 6zm-32 42 12-15 20-10 21 10 10 15-20-9-11 7-11-7zM23 62l18-7 9 8 9-8 18 7-19 6-8 26-8-26Z"/><path d="M7 35 0 59l23 30L6 59zm86 0 7 24-23 30 17-30z"/></svg>';
 let game, B, myDeck='bulwark',theirDeck='requiem', busy=false, sel=null, aiTimer, matchID=0, showcase=true;
 const finisherDemo=new URLSearchParams(location.search).has('finishers');
 const summonDemo=!finisherDemo&&new URLSearchParams(location.search).has('summons');
@@ -32,7 +31,7 @@ let bridge;
 try{bridge=window.parent.friendPreview?.(window)||window.parent.eclipseView}catch{}
 const friend=bridge?.friend,raid=bridge?.raid;
 const academy=bridge?.academy;
-if(!friend&&bridge?.seasonBack)document.body.dataset.back=bridge.seasonBack;
+const sleeve=seat=>backArt(friend?.looks[seat]?.back||(!seat?bridge?.back:'cyan'));
 const isDraft=bridge?.mode==='draft',career=!!raid||!!friend||!!academy||isDraft||bridge?.mode==='career';
 if(bridge){
  const p=bridge.settings;
@@ -126,7 +125,7 @@ function refreshSide(s,i){
   row.children[j].slotMarkup=markup
  }
  if(half.deckCount!==s.pile.length||half.deckName!==s.name){
-  half.querySelector('.stack')?.remove();half.insertAdjacentHTML('beforeend','<button data-op="stack:'+i+'" aria-label="'+s.name+' deck, '+s.pile.length+' cards" class="stack" style="--size:'+s.pile.length+'">'+s.pile.map((n,j)=>j===s.pile.length-1?'<div class="back">'+emblem+'</div>':'<i class="leaf" style="--i:'+j+'"></i>').join('')+'<b>'+s.pile.length+'</b></button>');
+  half.querySelector('.stack')?.remove();half.insertAdjacentHTML('beforeend','<button data-op="stack:'+i+'" aria-label="'+s.name+' deck, '+s.pile.length+' cards" class="stack" style="--size:'+s.pile.length+'">'+s.pile.map((n,j)=>j===s.pile.length-1?'<div class="back">'+sleeve(i)+'</div>':'<i class="leaf" style="--i:'+j+'"></i>').join('')+'<b>'+s.pile.length+'</b></button>');
   half.deckCount=s.pile.length;half.deckName=s.name
  }
 }
@@ -144,7 +143,7 @@ function animateDraws(old){
   targets.forEach((el,j)=>{
    const to=center(el),delay=j*74,len=i?335:435;
    const flying=document.createElement('div');flying.className='arrival drawFlight '+(i?'foe':'ally');
-   flying.innerHTML='<div class="back">'+emblem+'</div>'+(!i?card(+el.dataset.n,null,true):'');
+   flying.innerHTML='<div class="back">'+sleeve(i)+'</div>'+(!i?card(+el.dataset.n,null,true):'');
    document.body.append(flying);
    const key=(x,y,k,r,a)=>({transform:'translate(-50%,-50%) translate3d('+x+'px,'+y+'px,0) perspective(640px) rotateZ('+a+'deg) rotateY('+r+'deg) scale('+k+')'});
    const endScale=el.offsetWidth/flying.offsetWidth;
@@ -254,7 +253,7 @@ function render(){
  B.fractureEnabled=true;
  if(!summonDemo&&prefs.summons!=='off')for(const n of B.sides[0].hand)if(legends[n])audio.prepare('summon-'+n);
  B.sides.forEach(refreshSide);
- updateHand($('#enemyhand'),B.sides[1].hand.map((n,i,h)=>'<div class="back" style="--r:'+(i-(h.length-1)/2)*6+'deg;--x:'+(i-(h.length-1)/2)*Math.min(69,335/h.length)+'%">'+emblem+'</div>').join(''));
+ updateHand($('#enemyhand'),B.sides[1].hand.map((n,i,h)=>'<div class="back" style="--r:'+(i-(h.length-1)/2)*6+'deg;--x:'+(i-(h.length-1)/2)*Math.min(69,335/h.length)+'%">'+sleeve(1)+'</div>').join(''));
  updateHand($('#hand'),B.sides[0].hand.map((n,i,h)=>{let x=i-(h.length-1)/2,gap=Math.min(102,530/h.length);return '<button class="held" data-idx="'+i+'" data-n="'+n+'" aria-label="'+D[n].name+'" style="--r:'+x*Math.min(4,22/h.length)+'deg;--x:'+x*gap+'%;--y:'+Math.pow(x*gap/95,2)*1.55+'%">'+card(n,null,true)+'</button>'}).join(''));
  pulse.sync();
  if(raid)RaidFX.hud();
@@ -829,7 +828,7 @@ if(bridge&&prefs.sound&&!fieldDemo)audio.start();
 
 
 function foilView(n,u){
- return '<div class="display"><button data-op="flip" class="relicview" aria-label="Turn card over"><div class="solid">'+card(n,u,true,true)+'<div class="back">'+emblem+'</div><span class="foil"></span></div></button></div>'
+ return '<div class="display"><button data-op="flip" class="relicview" aria-label="Turn card over"><div class="solid">'+card(n,u,true,true)+'<div class="back">'+sleeve(u&&B.sides[1].field.includes(u)?1:0)+'</div><span class="foil"></span></div></button></div>'
 }
 document.addEventListener('pointermove',e=>{
  const box=e.target.closest('.display');if(!box||!prefs.motion)return;

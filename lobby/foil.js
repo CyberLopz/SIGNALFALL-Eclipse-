@@ -1,7 +1,6 @@
 'use strict';
 const EclipsePack = (()=>{
  const PI=Math.PI,TAU=PI*2,clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>1-(1-clamp(x))**3;
- const emblem='<svg viewBox="0 0 100 120" fill="currentColor"><path d="m50 1 41 58-41 60L9 59zm0 6L14 59l36 53 36-53Z" fill-rule="evenodd"/><path d="m50 15 12 18-12-6-12 6zm-32 42 12-15 20-10 21 10 10 15-20-9-11 7-11-7zM23 62l18-7 9-8 18 7-19 6-8 26-8-26Z"/><path d="M7 35 0 59l23 30L6 59zm86 0 7 24-23 30 17-30z"/></svg>';
  const cardOf=p=>p.n===0?SF_SECRET:CARD[p.n];
  // Secret Rares share the L combat code but are a distinct pack rarity.
  const isLegend=p=>cardOf(p).r==='L'&&!cardOf(p).secret;
@@ -201,6 +200,7 @@ const EclipsePack = (()=>{
    seam=get('.v-seam'),legend=get('.v-legend'),back=get('.v-prev'),again=get('.r-again'),exit=get('.v-exit'),sound=get('.v-sound');
   const skip=get('.v-skip');
   const calm=SFUI.prefs.motion||matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const finish=PROFILE.backOf(S).id;
   const abort=new AbortController(),on=(el,type,fn)=>el.addEventListener(type,fn,{signal:abort.signal});
   const audio=mixer(),seen=new Set();
   let sequence=0,skipRequested=false,legendSound;
@@ -276,7 +276,7 @@ const EclipsePack = (()=>{
    })
   }
   function pile(number){
-   stack.innerHTML=Array.from({length:number},(_,i)=>'<div class="v-back" style="transform:translate('+(number-i-1)*1.5+'%,'+(number-i-1)*.38+'%) rotate('+(number-i-1)*1.45+'deg)">'+emblem+'</div>').join('')
+   stack.innerHTML=Array.from({length:number},(_,i)=>'<div class="v-back" style="transform:translate('+(number-i-1)*1.5+'%,'+(number-i-1)*.38+'%) rotate('+(number-i-1)*1.45+'deg)">'+backArt(finish,!calm && i===number-1)+'</div>').join('')
   }
   function tween(ms,step){
    if(calm){step(1);return Promise.resolve()}
@@ -345,7 +345,7 @@ const EclipsePack = (()=>{
    idx=next;
    const pull=ordered[idx],def=cardOf(pull),special=isLegend(pull),debut=special&&!seen.has(idx);
    pile(fromRecap?0:ordered.length-idx-1);
-   turn.innerHTML='<div class="v-body"><div class="v-reverse">'+emblem+'</div>'+cardFace(def,{variant:pull.v,still:calm||!special||pull.v==='fa'&&SF_ART[def.art+'-fa']})+'<div class="v-sheen"></div></div>';
+   turn.innerHTML='<div class="v-body"><div class="v-reverse">'+backArt(finish,!calm)+'</div>'+cardFace(def,{variant:pull.v,still:calm||!special||pull.v==='fa'&&SF_ART[def.art+'-fa']})+'<div class="v-sheen"></div></div>';
    turn.querySelectorAll('img').forEach(el=>el.loading='eager');
    turn.hidden=false;turn.style.cssText='transform:rotateY(-180deg)';
    if(debut){

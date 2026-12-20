@@ -572,7 +572,7 @@ const Scenery=(()=>{
   }
  }
  function paint(c,w,h,t,flare,browsing){
-  if(!prefs.motion||!theme)return;
+  if(!theme||typeof prefs==="undefined"||!prefs.motion)return;
   const portrait=w/h<=.8,compact=!browsing&&portrait,[[x,y],,[u,v]]=theme;
   if(!bounds||bounds.w!==w||bounds.h!==h||bounds.gallery!==browsing){
    const rect=world.getBoundingClientRect();

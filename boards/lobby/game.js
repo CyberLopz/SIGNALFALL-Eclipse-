@@ -119,6 +119,7 @@ function load() {
       );
     }
   }
+  PROFILE.evaluate(S);
   PROFILE.rollover(S);
   restoreMatchHistory();
   save();
@@ -3668,7 +3669,7 @@ function checkUnlocks(silent = false) {
 function flushAchvToasts() {
   const q = achvToastQueue.splice(0);
   q.forEach((a, i) =>
-    setTimeout(() => toast(`\u{1F3C6} Achievement unlocked \u2014 ${a.name} (+${a.pts} pts)`), 300 * (i + 1)),
+    setTimeout(() => toast(`\u{1F3C6} Achievement unlocked \u2014 ${a.name} (+${a.pts} pts)${a.reward?' · '+a.reward+' card back':''}`), 300 * (i + 1)),
   );
 }
 let pfFavSlot = 0;
@@ -3830,7 +3831,7 @@ ${nextUnlockHTML()}
     ${PROFILE.ACHIEVEMENTS.map((ac) => {
       const un = !!S.achv?.[ac.id];
       const cur = Math.min(ac.goal, ac.cur(S));
-      return `<div class="ach-row ${un ? "unlocked" : ""}"><span class="ach-ico">${un ? "\u{1F3C6}" : "\u{1F512}"}</span><span class="ach-text"><b>${esc(ac.name)}</b> <span class="ach-cat">${ac.cat}</span><small>${esc(ac.desc)}</small>${un ? "" : `<span class="ach-bar sm"><span style="width:${Math.round((cur / ac.goal) * 100)}%"></span></span><small>${cur}/${ac.goal}</small>`}</span><span class="ach-pts">${ac.pts} PTS</span></div>`;
+      return `<div class="ach-row ${un ? "unlocked" : ""}"><span class="ach-ico">${un ? "\u{1F3C6}" : "\u{1F512}"}</span><span class="ach-text"><b>${esc(ac.name)}</b> <span class="ach-cat">${ac.cat}</span><small>${esc(ac.desc)}${ac.reward?' · '+ac.reward+' card back':''}</small>${un ? "" : `<span class="ach-bar sm"><span style="width:${Math.round((cur / ac.goal) * 100)}%"></span></span><small>${cur}/${ac.goal}</small>`}</span><span class="ach-pts">${ac.pts} PTS</span></div>`;
     }).join("")}</div>
   <div class="panel pf-sec"><h3>RECENT MATCHES</h3>${(S.matchHistory || []).length ? (S.matchHistory || []).slice(0, 10).map((h, i) => `<div class="mh-row"><b class="mh-${h.result}">${h.result}</b><span>${esc(h.foe)}${h.foeFaction ? " · " + esc(h.foeFaction) : ""}<small>${esc(h.myFaction)} · ${h.turns} turns · ${new Date(h.at).toLocaleDateString()}</small></span><button class="mini-btn" data-report="${i}">REPORT</button></div>`).join("") : '<p class="fineprint">No matches recorded yet. Finished matches land here with their statistics and a one-tap problem report.</p>'}<p class="fineprint">Developer: <a href="replay.html" target="_blank" rel="noopener">match replay tool</a> — import a report and step through it.</p></div>${deckPerfHTML()}${deckStatsHTML()}`;
   root.querySelectorAll("[data-report]").forEach((b) => (b.onclick = () => exportMatchReport((S.matchHistory || [])[+b.dataset.report])));

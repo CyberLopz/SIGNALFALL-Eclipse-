@@ -18,7 +18,7 @@ $('#guest-resume').onclick=()=>openEclipse('resume');
 $('#objectives').onclick=()=>$('[data-lobby-panel=progress]').click();
 const playTab=()=>document.querySelector('[data-lobby-panel=play]').click();
 $('#btn-home').onclick=()=>{home();playTab()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&currentScreen==='title'&&!document.querySelector('.modal:not(.hidden)'))playTab()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&currentScreen==='title'&&!document.querySelector('dialog[open],.modal:not(.hidden)'))playTab()});
 document.addEventListener('click',e=>{if(currentScreen==='title'&&e.target.closest('button')&&!window.eclipseView)sfx('tap')},true);
 $('#field-open').onclick=()=>{$('#settings').classList.add('hidden');openEclipse('fields')};
 function openEclipse(mode,practice,friend,board){
@@ -32,7 +32,7 @@ function openEclipse(mode,practice,friend,board){
  }
  const raid=mode==='breach'?Raid.session:null;
  window.eclipseView={
-  seasonBack:S.season.back,seasonEmote:S.season.emote,
+  back:PROFILE.backOf(S).id,seasonEmote:S.season.emote,
   raid,marks:practice||friend||mode==='draft'?[]:S.breach?.cores,
   claimed:S.grantedDecks.slice(),friend,field:raid?.boss.field||friend?.field||equippedArena(),
   fields:mode==='fields'?PROFILE.FIELDS.map(c=>({id:c.id,open:c.test(S),progress:c.cur(S)})):null,

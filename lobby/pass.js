@@ -80,9 +80,11 @@ const BattlePass=(()=>{
  function detail(r,message=''){
   selected=r;
   const got=owned(r),on=equipped(r),canRemove=['back','emote'].includes(r.kind);
-  const action=got?(['back','emote','field','core','avatar'].includes(r.kind)&&(!on||canRemove)?'equip':''):claimable(r)?'claim':r.lane&&!S.season.premium&&Season.active()?'premium':'';
+  const back=r.kind==='back' && PROFILE.BACKS.find(b=>b.id===r.key);
+  const gate=got && back && !back.test(S);
+  const action=gate?'':got?(['back','emote','field','core','avatar'].includes(r.kind)&&(!on||canRemove)?'equip':''):claimable(r)?'claim':r.lane&&!S.season.premium&&Season.active()?'premium':'';
   const text=got?(on?'Equipped':'Claimed'):r.tier>Season.level(S.season)?'Unlock at Tier '+r.tier:claimable(r)?'Ready to claim':'Locked';
-  info.innerHTML=close+'<div class="spEyebrow">'+(r.lane?'Premium':'Free')+' &nbsp; / &nbsp; Tier '+num(r.tier)+'</div>'+art(r)+'<small>'+names[r.kind]+'</small><h2 id="prTitle">'+label(r)+'</h2><p>'+use[r.kind]+'</p><div role="status">'+(saveFailed?'Storage unavailable':message||text)+'</div>'+(action?'<button class="spPrimary" data-act="'+action+'">'+(action==='equip'?(on?'Unequip':'Equip'):action==='claim'?'Claim reward':'Try Premium · Free')+'</button>':'<button class="spPrimary" data-act="close">Done</button>');
+  info.innerHTML=close+'<div class="spEyebrow">'+(r.lane?'Premium':'Free')+' &nbsp; / &nbsp; Tier '+num(r.tier)+'</div>'+art(r)+'<small>'+names[r.kind]+'</small><h2 id="prTitle">'+label(r)+'</h2><p>'+(back?back.achievement.name+' · '+back.rule:use[r.kind])+'</p><div role="status">'+(saveFailed?'Storage unavailable':message||(gate?'Claimed · Achievement required to equip':text))+'</div>'+(action?'<button class="spPrimary" data-act="'+action+'">'+(action==='equip'?(on?'Unequip':'Equip'):action==='claim'?'Claim reward':'Try Premium · Free')+'</button>':'<button class="spPrimary" data-act="close">Done</button>');
   if(!info.open)info.showModal();
   if(r.kind==='core')Cores.preview(info.querySelector('canvas'),'penumbra',!SFUI.prefs.motion&&!matchMedia('(prefers-reduced-motion:reduce)').matches);
   info.querySelector('.spPrimary').focus({preventScroll:true})
