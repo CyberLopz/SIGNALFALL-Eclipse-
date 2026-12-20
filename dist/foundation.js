@@ -335,6 +335,16 @@ const Cores=(()=>{
    }
   }
   if(!breakup)refraction(ctx,visible,angle,t,d);
+  if(!breakup&&d>.22&&!death){
+   // Illuminate exposed seams in the actual projected cut faces.
+   const {beat,red,load}=stress(d,t);
+   ctx.save();ctx.globalAlpha=load*(.43+.53*beat);
+   for(const face of visible)if(face.cut&&face.strength>.03){
+    poly(ctx,face.v,null,'#190d29',2.6);
+    poly(ctx,face.v,null,red>.45?'#ffb773':p[5],.87+beat*.42)
+   }
+   ctx.restore()
+  }
   const energy=shine*(.73+.15*sin(t*3));
   light(ctx,0,-1,36,p[3],energy,1.46);
   light(ctx,0,0,17,d>.63?'#ff9a4f':p[4],energy,1.7);
@@ -395,6 +405,43 @@ const Cores=(()=>{
   if(image&&!image.complete)waiting.add(s)
  }
  const damage=(hp,total=30)=>1-clamp(hp/(total||30));
+ // Use the same normalized thresholds as the HUD and score. A double
+ // pulse accelerates near collapse and unwinds when the Core is healed.
+ function stress(d,t){
+  const load=smooth((d-.25)/.58),red=smooth((d-.62)/.22);
+  const phase=t*(.73+.54*red)%1;
+  const beat=expPulse(phase,.16)+.57*expPulse(phase,.39);
+  return {load,red,beat:load*beat,count:Math.floor(load*6.99)}
+ }
+ const expPulse=(x,c)=>Math.exp(-(((x-c)*14)**2));
+ function leakage(ctx,p,t,d,heal){
+  const {load,red,beat,count}=stress(d,t);
+  if(!count)return;
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(let i=0;i<count;i++){
+   const a=i*2.39996+.17,bend=sin(17*i)*.21;
+   const reach=42+28*load+beat*6,hot=red>.5?'#ff8736':p[3];
+   ctx.save();ctx.rotate(a);
+   // Branches terminate at fixed clips on the inside of the housing.
+   ctx.beginPath();ctx.moveTo(13,0);
+   for(let j=1;j<=9;j++){
+    const u=j/9,x=13+u*(reach-13);
+    const y=sin(i*7+j*17)*4+sin(u*PI)*(bend*40+sin(t*9+i+j)*2);
+    ctx.lineTo(x,y);
+    if(j===5){ctx.lineTo(x+3,y-6);ctx.lineTo(x+12,y-8);ctx.moveTo(x,y)}
+   }
+   ctx.globalAlpha=.24+.39*load+.32*beat;
+   ctx.strokeStyle=hot+'66';ctx.lineWidth=4;ctx.stroke();
+   ctx.lineWidth=.85+beat;ctx.strokeStyle=heal?'#adffda':p[5];ctx.stroke();
+   light(ctx,reach,0,9+10*beat,hot,.66);
+   for(let k=0;k<3;k++){
+    const f=(i*.37+k/3+t*(.42+.36*red))%1;
+    light(ctx,reach+(heal?-1:1)*f*22,sin(i+f*3)*7,1.5+f*2,hot,sin(PI*f))
+   }
+   ctx.restore()
+  }
+  ctx.restore()
+ }
  function flux(ctx,p,t,d){
   ctx.save();ctx.globalCompositeOperation='lighter';
   for(let j=0;j<3;j++){
@@ -435,17 +482,10 @@ const Cores=(()=>{
    light(ctx,0,1,99,p[3],.18+.05*sin(2*t));
    if(critical)light(ctx,0,40,79,'#ff4623',critical*(.53+.3*cos(7*t)),.56);
    // Keep the aperture clear. HP is visible in the fracture and the HUD.
-   if(d>.24){
-    ctx.save();ctx.globalCompositeOperation='lighter';
-    for(let k=0;k<6;k++){
-     const intensity=clamp((d-.24)*2)*(.52+.46*sin(t*5+k*13));
-     const a=k*TAU/6-t*.36,reach=31+d*24;
-     ctx.save();ctx.rotate(a);ctx.beginPath();ctx.moveTo(0,0);
-     for(let j=1;j<10;j++)ctx.lineTo(reach*j/10,5*sin(j*51+k*18+Math.floor(t*12)));
-     ctx.lineTo(reach,0);ctx.globalAlpha=intensity;ctx.strokeStyle=p[3]+'66';ctx.lineWidth=3;ctx.stroke();
-     ctx.lineWidth=.92;ctx.strokeStyle=critical>.65?'#ffb76d':p[4];ctx.stroke();ctx.restore()
-    }
-    ctx.restore()
+   if(d>.24)leakage(ctx,p,t,d,heal&&h<1);
+   if(heal&&h<1){
+    ctx.save();ctx.strokeStyle='#a3ffe0';ctx.globalAlpha=sin(h*PI);
+    ctx.beginPath();ctx.arc(0,0,76*(1-h)+3,0,TAU);ctx.lineWidth=2;ctx.stroke();ctx.restore()
    }
    particles(ctx,s.particles,p,t);
    ctx.save();suspend(ctx,s.housing,s.crystal,t);glass(ctx,p,d,t,burst,death,null,s.crystal,s.yaw);ctx.restore();
@@ -744,5 +784,5 @@ const Cores=(()=>{
   ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,300,500);
   ctx.translate(150,209);field(ctx,id,amber,t,true)
  }
- return {update,damage,suspension,pose,solid,chunks,preview,closeup,sample,design,model,cutIcon,particleIcon}
+ return {update,damage,stress,suspension,pose,solid,chunks,preview,closeup,sample,design,model,cutIcon,particleIcon}
 })();
