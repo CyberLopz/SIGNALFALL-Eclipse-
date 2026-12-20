@@ -6,7 +6,34 @@ const audio=(()=>{
   level=next;
   adaptive?.change(next)
  }
- function scene(id){
+ // Acoustic response of the arena. Each pair of early reflections
+ // follows the strike from the target side to the opposite wall.
+ const spaces={
+  harbor:[.096,1180,.13],citadel:[.143,1950,.17],network:[.061,2780,.16],
+  frozen:[.159,3150,.15],celestial:[.208,2450,.15],drowned:[.118,510,.23],
+  singularity:[.235,980,.2],hollow:[.103,870,.17],riftgate:[.073,1540,.21],
+  grove:[.087,740,.12],athenaeum:[.172,1830,.19]
+ };
+ let space='harbor',room;
+ function acoustic(){
+  if(!ctx||!ctx.createDelay)return;
+  const [time,hz,amount]=spaces[space],now=ctx.currentTime;
+  if(!room){
+   const entry=ctx.createBiquadFilter(),send=ctx.createGain();
+   entry.type='lowpass';entry.Q.value=.35;entry.connect(send);
+   const taps=[-1,1].map((side,j)=>{
+    const delay=ctx.createDelay(1),pan=ctx.createStereoPanner(),gain=ctx.createGain();
+    gain.gain.value=j?.57:1;pan.pan.value=side*.74;
+    send.connect(delay).connect(pan).connect(gain).connect(fx);return delay
+   });
+   room={entry,send,taps}
+  }
+  room.entry.frequency.setTargetAtTime(hz,now,.045);
+  room.send.gain.setTargetAtTime(amount,now,.036);
+  room.taps.forEach((tap,j)=>tap.delayTime.setTargetAtTime(time*(1+j*.69),now,.035))
+ }
+ function scene(id,board=id){
+  if(board!==space&&spaces[board]){space=board;acoustic()}
   if(arena===id)return;
   arena=id;adaptive?.cue(id)
  }
@@ -25,7 +52,7 @@ const audio=(()=>{
   if(document.getElementById('field-gallery')){
    analyser=ctx.createAnalyser();analyser.fftSize=512;limiter.connect(analyser)
   }
-  volumes();
+  volumes();acoustic();
   if(prefs.sound&&prefs.motion&&prefs.movies!==false)breakTrack(ctx);
   for(const n of names)tracks[n]=files[n].then(b=>b&&ctx.decodeAudioData(b)).catch(()=>null);
   adaptive=Adaptive.create(ctx,music,'audio/',status=>document.dispatchEvent(new CustomEvent('scorestate',{detail:status})));
@@ -49,7 +76,14 @@ const audio=(()=>{
   prepare(n);
   const buf=await tracks[n];if(!buf||!prefs.sound||token?.cancelled)return;
   const src=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner();g.gain.value=volume;p.pan.value=Math.max(-1,Math.min(1,pan));
-  src.buffer=buf;src.playbackRate.value=rate*(n.startsWith('summon-')?1:.976+Math.random()*.048);src.connect(g).connect(p).connect(fx);src.start();
+  src.buffer=buf;src.playbackRate.value=rate*(n.startsWith('summon-')?1:.976+Math.random()*.048);src.connect(g).connect(p).connect(fx);
+  if(room&&['deploy','pierce','rift','strike','vortex','shatter','nova','blast'].includes(n)){
+   p.connect(room.entry);
+   // The nearby reflection arrives first. The far wall answers later.
+   const dt=spaces[space][0];
+   room.taps.forEach((tap,j)=>tap.delayTime.setTargetAtTime(dt*(1.26+(j?-1:1)*p.pan.value*.45+j*.13),ctx.currentTime,.025))
+  }
+  src.start();
   if(n.startsWith('summon-')||['rift','vortex','pierce','nova','blast','victory','defeat','strike','charge','deploy'].includes(n)){
    let t=ctx.currentTime;duck.gain.cancelScheduledValues(t);duck.gain.setTargetAtTime(n.startsWith('summon-')?.26:.62,t,.026);duck.gain.setTargetAtTime(1,t+(n.startsWith('summon-')?1.93:n==='charge'?.75:.23),.26);
   }
