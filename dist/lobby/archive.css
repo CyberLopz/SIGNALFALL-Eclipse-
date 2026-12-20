@@ -118,3 +118,9 @@
  #archive .pedestals>div{width:min(28vw,31dvh)}
  #archive .acIntro img{max-height:52dvh}
 }
+
+/* Leave the entire game-mode rail tappable on short landscape screens. */
+@media(orientation:landscape) and (max-width:1100px){
+ #operations .side-links{gap:.65vw;max-width:59%}
+ #operations .side-links button{font-size:clamp(11px,1.52vw,15px);gap:.38em;padding:.55em;min-height:36px;justify-content:center}
+}

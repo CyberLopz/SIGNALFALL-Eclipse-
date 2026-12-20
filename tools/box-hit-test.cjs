@@ -1,6 +1,8 @@
 /* Run node tools/box-hit-test.cjs > dist/box-check.html for a local layout
    check. Load box-check.html in a preview and remove it before packaging. */
-const html=require('fs').readFileSync('dist/index.html','utf8');
+// This local fixture renders the inner page directly, outside the orientation frame.
+const html=require('fs').readFileSync('dist/game.html','utf8')
+ .replace(/^if\(self===top\)location\.replace.*$/m,'');
 console.log(html.replace('</body>',`<script>
 window.addEventListener('load',()=>{
   const query=new URLSearchParams(location.search),product=query.get('set')||'e1';

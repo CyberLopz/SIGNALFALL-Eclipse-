@@ -79,7 +79,7 @@ function get(path,range){
  assert.equal((await message('status')).state,'ready');
  for(const [url,count] of saved)assert.equal(hits.get(url),count,'re-downloaded '+url);
  online=false;
- for(const [path,file] of [['?source=home','index.html'],['?resonance=preview','index.html'],['manifest.webmanifest','manifest.webmanifest'],['icons/eclipse-512.png','icons/eclipse-512.png'],['battle.html','battle.html'],['art/38.webp','art/38.webp']]){
+ for(const [path,file] of [['?source=home','index.html'],['?resonance=preview','index.html'],['manifest.webmanifest','manifest.webmanifest'],['icons/eclipse-512.png','icons/eclipse-512.png'],['game.html?backs','game.html'],['landscape.js','landscape.js'],['battle.html','battle.html'],['art/38.webp','art/38.webp']]){
   assert.deepEqual(Buffer.from(await (await get(path)).arrayBuffer()),fs.readFileSync('dist/'+file))
  }
  for(const path of ['art/63.mp4','audio/core-break.mp3','audio/blast.mp3','audio/sable-v4.mp3','audio/griever-v4.mp3']){

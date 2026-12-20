@@ -5,12 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SIGNALFALL • Eclipse</title>
 <link rel="stylesheet" href="landscape.css">
-<style>body{margin:0;background:#040818;overflow:hidden}</style>
 </head>
-<body class="playing">
-<iframe id="playfield" title="Eclipse battle" data-standalone allow="autoplay; fullscreen"></iframe>
-<script>
- document.getElementById('playfield').src='battle.html'+location.search+location.hash;
-</script>
+<body>
+<main id="viewport">
+ <iframe id="playfield" title="Eclipse battle" data-standalone allow="autoplay; fullscreen" data-page="battle.html"></iframe>
+</main>
+<script src="landscape.js"></script>
 </body>
 </html>

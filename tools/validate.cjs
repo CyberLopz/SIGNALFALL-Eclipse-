@@ -36,7 +36,7 @@ for(let a of types)for(let b of types)for(let k=0;k<12;k++){
 }
 console.log({matches:n,moves:t,results,allMoves,art:media.length});
 
-const page=fs.readFileSync('dist/index.html','utf8');
+const page=fs.readFileSync('dist/game.html','utf8');
 const ids=[...page.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 for(const action of ['profile','battle','campaign','tutorial','guide','trials','resume','collection','decks','packs','profile-menu','online','account','announce','gauntlet']){
  assert.equal(ids.filter(id=>id==='m-'+action).length,1,action);
