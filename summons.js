@@ -227,6 +227,50 @@ const Summons=(()=>{
   }
   c.restore()
  }
+ // Each seal has its own number of trails, winding, inclination and
+ // release point. The same pattern regathers at its actual board seat.
+ const arrivals={
+  shield:[6,0,.82,.67],bastion:[4,.16,.68,.62],solar:[12,-.38,1,.56],
+  wings:[2,1.25,.58,.62],dirge:[7,-.66,.47,.57],scythe:[3,-1.5,.81,.67],
+  roots:[9,.3,.58,.56],current:[5,1.16,.36,.59],pressure:[8,-.66,.61,.65],
+  echo:[3,.84,.46,.58],organ:[11,0,.5,.65],signal:[6,1,.85,.57],
+  clock:[12,.25,.73,.64],constellation:[8,.43,.86,.57],twins:[2,-1.33,.74,.56],
+  rewrite:[4,-1,.96,.64],surge:[7,1.25,.54,.58],fall:[5,.18,.64,.65],eclipse:[13,-.33,.98,.54]
+ };
+ function procession(c,s,k,center,dest,size){
+  const [count,turn,tilt,start]=arrivals[byId[s.n].kind];
+  if(k<start)return;
+  const u=smooth((k-start)/(1-start)),travel=smooth((k-.8)/.19);
+  const [x,y]=center.map((v,i)=>v+(dest[i]-v)*travel);
+  const r=size*(.46-.32*u),angle=turn*tau*u;
+  c.save();c.translate(x,y);c.globalCompositeOperation='lighter';
+  c.globalAlpha=sin(PI*u)*.84;
+  for(let j=0;j<count;j++){
+   const a=j*tau/count+angle,points=[];
+   for(let m=0;m<=12;m++){
+    const f=m/12,b=a-turn*f*1.18,d=r*(1+f*.35);
+    points.push(d*cos(b),d*tilt*sin(b)-size*f*.12*(1-travel))
+   }
+   path(c,points,j%2?s.gold:s.light,size*.003);
+   glow(c,points[0],points[1],size*.041,s.gold);
+   glow(c,points[0],points[1],size*.013,'#ffffff')
+  }
+  c.restore()
+ }
+ function land(c,n,f,width){
+  const spec=byId[n];if(!spec)return;
+  const [count,turn,tilt]=arrivals[spec.kind],u=1-(1-f)**3;
+  c.save();c.scale(width/600,width/600);
+  c.globalAlpha=(1-f)**1.5*.88;c.rotate(turn*f*.43);
+  signature(c,spec,3.4+f);
+  c.scale(1,tilt);
+  for(let j=0;j<count;j++){
+   const a=tau*j/count+turn*u;
+   arc(c,285+155*u,j%2?spec.light:spec.gold,5,a,a+tau/count*.72);
+   glow(c,cos(a)*(285+155*u),sin(a)*(285+155*u),21,spec.light)
+  }
+  c.restore()
+ }
  function atmosphere(c,s,k,t,w,h,x,y,size){
   c.save();
   c.translate(x,y);c.globalCompositeOperation='lighter';
@@ -274,7 +318,7 @@ const Summons=(()=>{
   const flight=stage.querySelector('.sm-flight'),arena=$('#arena'),prior=arena.inert;
   const paused=$$('#board video').filter(v=>!v.paused);
   const start=performance.now();
-  let done=false,raf,limit,voiceTimer,voice,flash=false;
+  let done=false,landing,raf,limit,voiceTimer,voice,flash=false;
   const token={cancelled:false};
   // Match the perceived level of the processed cast while preserving clean speech dynamics.
   const dialogue=!!d.voiceClip;
@@ -288,6 +332,7 @@ const Summons=(()=>{
     if(video){video.onplaying=video.onerror=null;video.pause();video.removeAttribute('src');video.load()}
     stage.remove();document.body.classList.remove('summoning');arena.inert=prior;
     for(const v of paused)if(v.isConnected&&!document.hidden)v.play().catch(()=>{});
+    if(!skipped&&landing&&motion&&target?.isConnected)VFX.landing(center(target),n,target.offsetWidth);
     resolve(true)
    }
    function visibility(){if(document.hidden)end()}
@@ -315,6 +360,7 @@ const Summons=(()=>{
      // Paint the card at twice its base size so the flying text and foil stay crisp.
      const frame=(p,k,angle,alpha,offset)=>({transform:'translate3d('+p[0]+'px,'+p[1]+'px,0) translate(-50%,-50%) perspective(800px) rotateY('+angle+'deg) scale('+(k/2)+')',opacity:alpha,offset});
      const lift=[w*.5,h*.47],dest=target?center(target):lift;
+     landing=true;
      const unit=target?2*target.getBoundingClientRect().width/flight.offsetWidth:1;
      flight.animate([frame(source,.84,side?108:-28,1,0),frame(lift,1.51,3,1,.112),frame(lift,2.63,-13,0,.19),
        frame([x,y],2.43,17,0,.784),frame([x,y],1.52,-5,1,.87),frame(dest,unit,0,1,.991),frame(dest,unit,0,1,1)],{duration:ms,fill:'both'});
@@ -330,7 +376,8 @@ const Summons=(()=>{
        }
        if(c){
         c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h);
-        atmosphere(c,spec,k,t,w,h,x,y,size)
+        atmosphere(c,spec,k,t,w,h,x,y,size);
+        procession(c,spec,k,[x,y],dest,size)
        }
        raf=requestAnimationFrame(draw)
       }catch(e){console.warn('Summon stopped',e);end()}
@@ -386,5 +433,5 @@ const Summons=(()=>{
   };
   bar.firstElementChild.focus({preventScroll:true})
  }
- return {profiles,gallery,byId,length,play,skip,menu,setup,signature}
+ return {profiles,gallery,byId,length,play,skip,menu,setup,signature,land,procession}
 })();
