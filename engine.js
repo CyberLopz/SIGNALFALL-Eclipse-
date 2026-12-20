@@ -209,6 +209,8 @@
     // in flight (set in perform, cleared per dispatch) — the record erases
     // it. Closure state only; never serialized.
     let lastStriker = null;
+    // Each blow of an attack, in order, so the board can show two strikes as two.
+    let strikeLog = null;
     function falseRecordSave(side) {
       const ed = side.field.find(
         (c) => defOf(c).fx === "falseRecord" && !c.falseUsed,
@@ -668,12 +670,15 @@
 
       const targetsHit = [];
       const hitCreature = (t, dmg) => {
+        const shieldBefore = t.shield || 0;
         const loss = dealHit(inst, t, dmg);
         blog(`⚔ <b>${d.name}</b> hits ${defOf(t).name} for ${loss}.`);
         targetsHit.push(t);
+        strikeLog?.push({ side: B.sides.indexOf(foe), uid: t.uid, amount: loss, shieldLost: Math.max(0, shieldBefore - (t.shield || 0)) });
       };
       const hitCore = (dmg) => {
         const loss = hitCrystal(side, foe, dmg);
+        strikeLog?.push({ side: B.sides.indexOf(foe), uid: null, amount: loss });
         siphonHeal(B.sides.indexOf(side), inst, dmg);
         blog(`💢 <b>${d.name}</b> hits the enemy Core for ${loss}.`);
         coreHitFx(side, inst);
@@ -1689,6 +1694,7 @@
           const hpBefore = t?.hp,
             coreBefore = foe.core;
           lastStriker = c;
+          strikeLog = [];
           if (a.overclock && defOf(c).oc?.k === "ocRewrite") {
             const anyT = (uid) =>
               uid == null
@@ -1697,6 +1703,8 @@
             resolveAttack(side, c, anyT(a.targetUid), true, anyT(a.targetUid2));
           } else
             resolveAttack(side, c, t, !!a.overclock, a.targetUid2 != null ? target(foe, a.targetUid2) : null);
+          if (["doubleHit", "splitHit"].includes(defOf(c).fx) && strikeLog.length > 1) attackEvent.strikes = strikeLog;
+          strikeLog = null;
           // Public board deltas drive presentation, including shields, splash and KOs.
           B.sides.forEach((s, sideIndex) => {
             const old = before[sideIndex];
