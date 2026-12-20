@@ -315,7 +315,8 @@
       tgtInst.hp -= dmg;
       const loss = landed(hpBefore, dmg);
       addStat(srcIdx, "dmg", loss);
-      siphonHeal(srcIdx, srcInst, Math.max(0, hpBefore - tgtInst.hp));
+      // SIPHON counts only HP actually removed, never overkill.
+      siphonHeal(srcIdx, srcInst, loss);
       // Survival triggers: NO ENTRY and the PALIMPSEST relic grow the ATK
       // of a creature that takes damage and lives through it.
       if (owner && tgtInst.hp > 0 && hpBefore - tgtInst.hp > 0) {
@@ -523,8 +524,13 @@
             checkKO(o, inst);
           }
         }
-      } else if (d.fx === "sparkImp") {
-        side.signal++;
+      } else {
+        // A Core hit is still a hit: effects that need no enemy creature fire.
+        if (d.fx === "onHitSignal" || d.fx === "sparkImp") side.signal++;
+        if (d.fx === "onHitBuffAlly10") {
+          const ally = side.field.find((a) => a !== inst);
+          if (ally) ally.buffNext = 10;
+        }
       }
     }
     function resolveAttack(side, inst, tgt, oc, tgt2) {
@@ -679,7 +685,7 @@
       const hitCore = (dmg) => {
         const loss = hitCrystal(side, foe, dmg);
         strikeLog?.push({ side: B.sides.indexOf(foe), uid: null, amount: loss });
-        siphonHeal(B.sides.indexOf(side), inst, dmg);
+        siphonHeal(B.sides.indexOf(side), inst, loss);
         blog(`💢 <b>${d.name}</b> hits the enemy Core for ${loss}.`);
         coreHitFx(side, inst);
       };
@@ -837,6 +843,7 @@
         } else {
           hitCore(dmg);
           sfx("corehit");
+          afterHitEffects(side, inst, null);
         }
       }
       if (ocK === "ocOverlook") inst.overlook = true;
