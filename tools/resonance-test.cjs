@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 require('../dist/cards.js');
+require('../dist/breach.js');
 require('../dist/lobby/profile.js');
 require('../dist/resonance.js');
 require('../dist/friends.js');
@@ -41,7 +42,7 @@ assert.deepEqual(Friends.style({resonance:{1:-4,2:'4',3:99,4:5}},[1,2,3]).resona
 const store=new Map(),calls={};
 const dlg={addEventListener(k,fn){calls[k]=fn},querySelector(){return {style:{setProperty(){}}}},setAttribute(){},showModal(){},dataset:{}};
 const profile=SFProfile.fresh();SFProfile.choose(profile,'bulwark');
-const ctx={PROFILE:SFProfile,Resonance,SF_SECRET,SF_ART:{},CARD:Object.fromEntries(catalog.map(d=>[d.n,d])),
+const ctx={Breach,queueBackup(){},PROFILE:SFProfile,Resonance,SF_SECRET,SF_ART:{},CARD:Object.fromEntries(catalog.map(d=>[d.n,d])),
  document:{createElement:()=>dlg,body:{append(){}}},$:()=>({classList:{add(){}}}),matchMedia:()=>({addEventListener(){}}),
  S:{settings:{mute:true}},SFUI:{prefs:{}},onlineUser:null,currentScreen:'title',esc:String,
  preferredPrint:()=>'std',ownedCount:n=>SFProfile.count(profile,n),

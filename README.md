@@ -36,7 +36,15 @@ Relay, Ion and Nova parts are free. Eight more sets follow existing Core milesto
 
 Every third boss turn, the boss strikes for 12 damage. At 650 HP it gains 1 Signal per turn and strikes for 18. At 300 HP its defenders also gain 5 ATK at the start of its turns and the strike rises to 24. Block the entire strike to avoid Sable's Signal theft or the Drowned Root's shield.
 
-Griever, Sable, and the Drowned Root rotate each Monday at 00:00 UTC. The previous fight expires at reset. Their Ruin, Echo and Abyss Core skins remain available in Player profile. Defeating Griever grants one playable Griever · Ruin Foil with an exclusive summon and Twin Fall animation. Saves with the Ruin Core receive the print automatically. Open Breach to view it or choose a Battle print in Collection. Sable and the Drowned Root still apply a cosmetic foil to owned copies. Progress belongs to this browser profile and travels with its exported save. Test with `node tools/breach-test.cjs`.
+Griever, Sable, and the Drowned Root rotate each Monday at 00:00 UTC. The previous fight expires at reset. Their Ruin, Echo and Abyss Core skins remain available in Player profile. The first clear for each boss grants a playable Legendary foil with its own art and summon animation. Griever awards Ruin, Sable awards Echo and the Drowned Root awards Abyss. A saved boss Core also unlocks the corresponding print retroactively. No base copy is required. Open Breach to see your rewards or select a Battle print in Collection. Test with `node tools/breach-test.cjs`.
+
+## Battle reactions, replays and backups
+
+Ten rival pairs exchange lines when they meet on opposing sides. The Core sockets crack in stages, pilot portraits react to hits and match outcomes, and a Legendary delivering the final strike gets a skippable finishing sequence. At critical health the phoenix becomes restless. The Black Network eye follows Legendary arrivals and the Frozen Protocol dragon roars as a Core breaks.
+
+In **Player profile → Recent matches**, select **Replay** on a recorded solo battle. Play, pause, step, scrub or switch between normal and double speed. The viewer reconstructs the board from recorded actions and checks the final state before playback. Incomplete or incompatible recordings keep their match reports. Watching a replay never awards progress.
+
+In **Settings**, use **Export backup** or **Share backup** where supported. For automatic guest backups in supported browsers, choose **Link backup file** and select a new, empty file. The link lasts until reload. If another app changes the file, the game stops writing. To transfer progress, save to a synced folder and choose **Import guest backup** on the destination device. This requires a manual import even when the folder syncs automatically. Run `node tools/continuity-test.cjs` to verify replays and backup recovery.
 
 ## Core Resonance
 
@@ -104,18 +112,23 @@ Run `python -B tools/adaptive.py` to regenerate the 30 new recordings. Run `node
 
 ## Dynamic battlefields
 
-[Try all six battlefields](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/battle.html?fields). Select Listen to start the music and ambient sound. Test duel puts you in a playable turn five encounter, even in a locked arena. Arenas returns to the gallery. Test matches leave saved games and progression untouched.
+[Browse all eleven battlefields](https://cyberlopz.github.io/SIGNALFALL-Eclipse-/battle.html?fields). Select Listen to start the music and ambient sound. Test duel starts a turn-five encounter on an unlocked home arena. Mode exclusives activate in their respective modes. Arenas returns to the gallery. Test matches leave saved games and progression untouched.
 
 In the main game, open Settings → Battlefields or visit your profile. Equip an unlocked battlefield to use it in the Eclipse arena. Existing career progress counts. Direct friend duels use the host’s equipped battlefield.
 
 | Battlefield | Unlock | Music |
 | --- | --- | --- |
-| Eclipse Citadel | Available immediately | Signal Collapse |
+| Relay Harbor | Standard arena | Signal Collapse |
+| Eclipse Citadel | Win five battles | Signal Collapse |
 | The Black Network | Play one match | Blackout Sequence |
 | Frozen Protocol | Open three packs | White Silence |
 | Celestial Firewall | Win three battles | Crown of Light |
 | The Drowned Grid | Play ten matches | Below the Signal |
 | Singularity | Clear Network Recovery | Event Horizon |
+| Solar Grave | Claim free tier 10 in The Hollow Sun | Crown of Light |
+| Rift Crucible | Breach only | Blackout Sequence |
+| Root of Memory | Network Recovery only | Below the Signal |
+| Astral Vault | Relic Draft only | Event Horizon |
 
 Run `node tools/fields-test.cjs` to verify arena unlocks, assets and preview saves. Run `python tools/fields.py` from the repo root to render the new audio with NumPy, SciPy and FFmpeg. Regenerate the offline inventory with `node tools/offline.cjs` after changing assets.
 
@@ -194,7 +207,7 @@ Drag to deploy or attack. When the rival has no defenders, drag a ready creature
 
 In the local Eclipse arena, each pilot can shatter one equipped relic per match. The pilot loses that relic's passive effect. The Fracture panel describes the effect and any unmet conditions. Low Core HP drives visual and audio layers at 20, 10 and 5 HP. Legendary entrances and finishers use the existing cinema and reduced motion settings.
 
-The Collector's Vault stores display choices, mastery counts, crowns and the current draft in browser storage alongside the profile. Career backups include play counts, Resonance finishes and alternate art choices. Showcase pins, crowns and draft runs stay on the device. Five plays of an owned card outside Draft unlock a cosmetic foil. Five cards with alternate artwork also support switching the art. Draft cards expire at the end of a run. Scripted Academy exercises and friend matches retain the standard rules.
+The Collector's Vault stores display choices, mastery counts, crowns and the current draft in browser storage alongside the profile. Version 3 career backups include play counts, Resonance finishes, alternate art choices, showcase pins and theme, crowns and active draft runs. Older backups leave the extra local Vault and Draft fields intact where possible. Five plays of an owned card outside Draft unlock a cosmetic foil. Five cards with alternate artwork also support switching the art. Draft cards expire at the end of a run. Scripted Academy exercises and friend matches retain the standard rules.
 
 Run `node tools/fracture-test.cjs` for Fracture, draft persistence, deck and media checks. `python -B tools/legends.py` reuses the Sable and Griever masters and regenerates the rest of the synthetic voice bank, danger layers and cinematic cues with NumPy, SciPy and a Flite-enabled FFmpeg.
 

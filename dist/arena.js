@@ -68,7 +68,7 @@ function tools(){
 }
 function battlePrint(n,side){
  if(friend)return friend.looks[side].prints[n]||'std';
- if(side===0&&bridge&&!isDraft&&!academy&&!fieldDemo&&(career||n===153&&bridge.prints?.[n]==='ruin'&&['free','gauntlet'].includes(bridge.mode)))return bridge.prints?.[n]||'std';
+ if(side===0&&bridge&&!isDraft&&!academy&&!fieldDemo&&(career||Breach.prints.includes(bridge.prints?.[n])&&['free','gauntlet'].includes(bridge.mode)))return bridge.prints?.[n]||'std';
  return 'std'
 }
 function card(n,c=null,hand=false,loop=false,owner=c&&B.sides[1].field.includes(c)?1:0){
@@ -76,9 +76,9 @@ function card(n,c=null,hand=false,loop=false,owner=c&&B.sides[1].field.includes(
  const resonance=friend?friend.looks[owner].resonance?.[n]:owner===0?bridge?.resonance?.[n]:0;
  const useAlt=finish==='fa'&&['the-eleventh-day','subject-zero','saint-of-small-hours','duplex-wraith-legendary','the-drowned-root'].includes(D[n].art);
  const d=D[n], name=d.name, stats=d.t==='C', atk=c?game.damage(B.sides[0].field.includes(c)?0:1,c,null):d.atk;
- const image=finish==='ruin'?Breach.ruinArt(prefs.motion&&prefs.animated!==false):
+ const image=Breach.edition(n,finish)?Breach.foilArt(Breach.edition(n),prefs.motion&&prefs.animated!==false):
   '<img alt="" draggable="false" src="'+(useAlt?'lobby/'+d.art+'-fa.webp':art(n))+'">'+(loop&&!useAlt&&prefs.animated!==false&&vids.includes(n)&&prefs.motion?'<video autoplay muted loop playsinline preload="metadata" poster="'+art(n)+'" src="art/'+n+'.mp4"></video>':'');
- return '<div class="card print-'+finish+' '+(d.r==='L'?'legend ':'')+(hand?'handcard':'unit')+'"><div class="face">'+image+'<div class="trim"></div>'+Resonance.frame(n,resonance)+(owner===0?Breach.mark(n,bridge?.marks):"")+'<div class="cardname" style="font-size:'+Math.min(12.1,145/name.length)+'cqw">'+name+'</div><div class="stats">'+(stats?'<b>'+icon('sword')+atk+'</b><b>'+icon('heart')+(c?c.hp:d.hp)+'</b>':'<strong>'+kind[d.t]+'</strong>')+'</div></div>'+(hand?'<div class="cost">'+d.cost+'</div>':'')+(c?'<div class="effects">'+(c.shield?'<span>'+icon('shield')+c.shield+'</span>':'')+(c.corr?'<span class="corrupt">! '+c.corr+'</span>':'')+(c.depth?'<span>D '+c.depth+'</span>':'')+(c.quar?'<span>Lock</span>':'')+(c.sick?'<span>ZZ</span>':c.attacked?'<span>Used</span>':'')+'</div>':'')+'</div>';
+ return '<div class="card print-'+finish+' '+(d.r==='L'?'legend ':'')+(hand?'handcard':'unit')+'"><div class="face">'+image+'<div class="trim"></div>'+Resonance.frame(n,resonance)+'<div class="cardname" style="font-size:'+Math.min(12.1,145/name.length)+'cqw">'+name+'</div><div class="stats">'+(stats?'<b>'+icon('sword')+atk+'</b><b>'+icon('heart')+(c?c.hp:d.hp)+'</b>':'<strong>'+kind[d.t]+'</strong>')+'</div></div>'+(hand?'<div class="cost">'+d.cost+'</div>':'')+(c?'<div class="effects">'+(c.shield?'<span>'+icon('shield')+c.shield+'</span>':'')+(c.corr?'<span class="corrupt">! '+c.corr+'</span>':'')+(c.depth?'<span>D '+c.depth+'</span>':'')+(c.quar?'<span>Lock</span>':'')+(c.sick?'<span>ZZ</span>':c.attacked?'<span>Used</span>':'')+'</div>':'')+'</div>';
 }
 // Physical slots are independent of engine field order, which determines some passive effects.
 function seatField(s,preferred,uid){
@@ -263,6 +263,7 @@ function render(){
  B.fractureEnabled=true;
  if(!summonDemo&&prefs.summons!=='off')for(const n of B.sides[0].hand)if(legends[n])audio.prepare('summon-'+n);
  B.sides.forEach(refreshSide);
+ Theatre.sync();
  updateHand($('#enemyhand'),B.sides[1].hand.map((n,i,h)=>'<div class="back" style="--r:'+(i-(h.length-1)/2)*6+'deg;--x:'+(i-(h.length-1)/2)*Math.min(69,335/h.length)+'%">'+sleeve(1)+'</div>').join(''));
  updateHand($('#hand'),B.sides[0].hand.map((n,i,h)=>{let x=i-(h.length-1)/2,gap=Math.min(102,530/h.length);return '<button class="held" data-idx="'+i+'" data-n="'+n+'" aria-label="'+D[n].name+'" style="--r:'+x*Math.min(4,22/h.length)+'deg;--x:'+x*gap+'%;--y:'+Math.pow(x*gap/95,2)*1.55+'%">'+card(n,null,true)+'</button>'}).join(''));
  pulse.sync();
@@ -397,9 +398,10 @@ function floating(el,text,color){
 }
 async function cinematic(n,d,actor){
  let m=$('#movie');m.hidden=false;m.style.setProperty('--c',paint(actor));m.style.backgroundImage='linear-gradient(90deg,#040617e6,#0e1125aa,#040617f2),url('+art(n)+')';
- if(battlePrint(n,actor)==='ruin'){
-  m.style.backgroundImage='linear-gradient(90deg,#110404ed,#5c120984,#110404ed),url(art/153-ruin.webp)';
-  m.innerHTML='<div class="ruinStrike">'+Breach.ruinArt(prefs.animated!==false)+'</div><div class="caption"><small>GRIEVER · RUIN FOIL</small><h2>'+d.an+'</h2></div><button class="small">Skip</button>';
+ const foil=Breach.edition(n,battlePrint(n,actor));
+ if(foil){
+  m.style.backgroundImage='linear-gradient(90deg,#110404ed,#5c120984,#110404ed),url('+Breach.poster(foil)+')';
+  m.innerHTML='<div class="ruinStrike '+foil.skin+'" >'+Breach.foilArt(foil,prefs.animated!==false)+'</div><div class="caption"><small>'+Breach.label(foil).toUpperCase()+'</small><h2>'+d.an+'</h2></div><button class="small">Skip</button>';
   audio.play('charge',0,.78);
   await new Promise(done=>{
    const timer=setTimeout(done,2150);
@@ -421,6 +423,7 @@ async function execute(a,preferred,packet){
  let s=B.sides[i],n=a.type==='fracture'?a.n:a.type==='play'?s.hand[a.handIndex]:getUnit(a.uid)?.n,d=D[n],src=a.uid?$('#u'+a.uid):null;
  const isAtk=a.type==='attack',isPlay=a.type==='play',leg=isAtk&&d.r==='L',col=a.overclock?'#ffcb5f':paint(i),move=prefs.motion;
  const oldPhase=raid?Breach.phase(B.sides[1].core):0;
+ const beforeHP=B.sides.map(side=>side.core);
  const oldPiles=B.sides.map(side=>side.pile.length);
  const out=game.dispatch(i,a,preferred,packet);if(!out.ok){say(out.error);return}
  const destroyed=B.over&&!academy&&a.type!=='concede'?B.sides.findIndex(side=>side.core<=0):-1;
@@ -432,8 +435,8 @@ async function execute(a,preferred,packet){
  const strikes=out.events.find(e=>e.type==='attack')?.strikes;
  let source=center(src),victim=a.targetUid?$('#u'+a.targetUid):$('#reactor'+(1-i));
  try{
-  const movieKey=n===153&&battlePrint(n,i)==='ruin'?'153-ruin':n;
-  if(leg&&vids.includes(n)&&prefs.movies&&move&&(!seen.has(movieKey)||a.overclock)){seen.add(movieKey);await cinematic(n,d,i)}
+  const foil=Breach.edition(n,battlePrint(n,i)),movieKey=foil?foil.skin:n;
+  if(!closeup&&leg&&vids.includes(n)&&prefs.movies&&move&&(!seen.has(movieKey)||a.overclock)){seen.add(movieKey);await cinematic(n,d,i)}
   if(isAtk){
    const strong=leg||a.overclock||B.over, power=strong?1.43:1, duration=closeup?610:strong?465:330;
    const p=center(victim)||[innerWidth/2,innerHeight*.46],v=impacts.length>1&&a.targetUid==null&&!impacts.some(imp=>imp.side!==i&&imp.uid==null)?[innerWidth/2,innerHeight*(i?.63:.29)]:p;
@@ -443,7 +446,7 @@ async function execute(a,preferred,packet){
    if(move&&src){
     const [dx,dy]=[v[0]-source[0],v[1]-source[1]];
     const slab=document.createElement('div');slab.className='attackTitle'+(i?' rival':'');
-    slab.style.setProperty('--beam',color);slab.style.setProperty('--art','url('+(battlePrint(n,i)==='ruin'?'art/153-ruin.webp':art(n))+')');
+    slab.style.setProperty('--beam',color);slab.style.setProperty('--art','url('+(foil?Breach.poster(foil):art(n))+')');
     slab.innerHTML='<small>'+(a.overclock?'OVERCLOCK  /  ':'')+d.name+'</small><b>'+(d.an||'Strike')+'</b>';
     document.body.append(slab);
     slab.animate([{transform:'translateX(-60%)',opacity:0},{transform:'translateX(0)',opacity:1,offset:.14},{transform:'translateX(4%)',opacity:1,offset:.73},{transform:'translateX(30%)',opacity:0}],duration+435).onfinish=()=>slab.remove();
@@ -506,7 +509,9 @@ async function execute(a,preferred,packet){
     splash.animate([key(origin,.72,i?95:8),key([innerWidth/2,innerHeight*.46],1.24,0),key(pt,field?1:.25,0)],{duration:i?660:355,easing:'ease-in-out',fill:'forwards'});
     audio.play('draw',pan(origin));await wait(i?650:350);splash.remove()
    }
-   Guardians.notice(pt,field ? .66 : .48);
+   if(d.r==='L'&&field){
+    Guardians.notice(pt,1,3.5);Theatre.exchange(n,i)
+   }else Guardians.notice(pt,field ? .66 : .48);
    if(!field)say(s.name+'  ·  '+d.name,1020);
    audio.play(field?'deploy':'magic',pan(pt),d.r==='L'?.74:1);VFX.burst(entrance&&t?center(t):pt,entrance?Summons.byId[n].light:col,entrance?1.9:field?1.2:.85)
   }else if(a.type==='end'){
@@ -530,7 +535,14 @@ async function execute(a,preferred,packet){
    if(hit)await RaidFX.play('strike',hit.amount);
    if(!B.over&&Breach.phase(B.sides[1].core)>oldPhase)await RaidFX.play('phase')
   }
+  Theatre.portraits(beforeHP);
   if(closeup){
+   if(Theatre.motion()&&prefs.movies)await wait(prefs.speed===2?155:360);
+   if(leg&&destroyed!==i&&B.winner===i)await Theatre.finish(n,i,destroyed,foil);
+   if(Fields.current==='frozen'&&Theatre.motion()){
+    Guardians.notice(center($('#reactor'+destroyed)),1,1.75);
+    audio.roar();await wait(480)
+   }
    await CoreBreak.play(destroyed);
    pulse.impact(true);
    return

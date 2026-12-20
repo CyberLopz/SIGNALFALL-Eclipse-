@@ -13,7 +13,7 @@ globalThis.Friends=(()=>{
   for(const n of deck){
    const print=raw?.prints?.[n],code=raw?.resonance?.[n];
    if(code&&globalThis.Resonance?.valid(code))look.resonance[n]=code;
-   if(['holo','fa','secret'].includes(print)||(n===153&&print==='ruin'&&(!owner||owner.collection?.[n]?.ruin)))look.prints[n]=print
+   if(['holo','fa','secret'].includes(print)||(print&&globalThis.Breach?.edition(n,print)&&(!owner||owner.collection?.[n]?.[print])))look.prints[n]=print
   }
   return look
  }

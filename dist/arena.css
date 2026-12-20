@@ -218,3 +218,24 @@ label{display:flex;align-items:center;gap:1em;justify-content:space-between;marg
  #action .gold{font-size:clamp(12px,3.6vw,17px);padding:.5em}
  .resource-tip{font-size:13px}
 }
+.sfScars{pointer-events:none;position:absolute;inset:0;width:100%;height:100%}
+.sfExchange{position:fixed;z-index:28;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;width:min(92vw,136dvh);gap:1vw;pointer-events:none}
+.sfExchange>div{width:50%;display:flex;align-items:center;gap:.7vw;border:1px solid color-mix(in srgb,var(--ink) 70%,transparent);border-radius:5px;overflow:hidden;background:linear-gradient(105deg,#050c1cf5,#090919f5);box-shadow:0 4px 16px #000a;animation:sfSpeak 4.55s ease both}
+.sfExchange>div+div{flex-direction:row-reverse;text-align:right;animation-duration:3.85s;animation-delay:.68s}
+.sfExchange img{height:clamp(38px,8dvh,82px);width:clamp(36px,8dvh,82px);object-fit:cover;object-position:50% 18%}
+.sfExchange span{font:clamp(10px,min(1.45vw,2.65dvh),21px)/1.18 Space;color:white;padding:0 .3vw}
+.sfExchange b{display:block;font:1.24em/1 Bar;color:var(--ink);letter-spacing:.06em;margin-bottom:.1em}
+@keyframes sfSpeak{0%,100%{opacity:0;translate:0 8%}6%,92%{opacity:1;translate:0 0}}
+.sfFatal{position:fixed;inset:0;z-index:92;overflow:hidden;isolation:isolate;color:white;background:radial-gradient(ellipse at 70% 45%,color-mix(in srgb,var(--ink) 24%,#080c18da),#030513f9 78%);animation:sfSpeak 1.32s both}
+.sfFatal>div{position:absolute;inset:0 38% 0 0;background:linear-gradient(transparent 58%,#030211db),var(--face) center 13%/cover;mask-image:linear-gradient(105deg,#000 55%,transparent 90%);animation:sfFocus 1.4s ease-out both}
+.sfFatal article{position:absolute;left:6%;bottom:12%;transform:skew(-7deg);text-shadow:0 3px 15px black;font:clamp(14px,3.3dvh,30px) Bar;letter-spacing:.09em;color:var(--ink)}
+.sfFatal b{display:block;text-transform:uppercase;font:3em/.97 Bar;letter-spacing:0;color:white}
+.sfFatal button{position:absolute;right:3%;bottom:5%;color:white;padding:.65em 1.2em;border-radius:6px;background:#071021d9;border:1px solid var(--ink);font:16px Space}
+@keyframes sfFocus{from{scale:1.18;translate:-12% 0;filter:brightness(1.8)}to{scale:1;translate:0 0;filter:brightness(1)}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.calm,.exploring) .bust div:not(:has(video)){animation:sfBreathe 5.6s ease-in-out infinite}
+ body:not(.calm,.exploring) .foe .bust div{animation-delay:-2.1s}
+ .sfCritical .sfScars{animation:sfHeat 2.1s ease-in-out infinite}
+}
+@keyframes sfHeat{50%{filter:brightness(1.35)}}
+@keyframes sfBreathe{50%{background-size:193%;background-position-y:11%}}

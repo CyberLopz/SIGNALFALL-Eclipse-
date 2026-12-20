@@ -175,7 +175,28 @@ const Summons=(()=>{
     for(const s of [-1,1]){
      bolt(c,s*314,-201,s*133,94,t,l);bolt(c,s*133,94,s*260,301,t+.35,g);glow(c,s*133,94,38,l)
     }break;
-   case 'ruin':
+   case 'breach-echo':
+    for(let j=0;j<18;j++){
+     c.rotate(tau/18);
+     const r=175+36*cos(j*5+t*4),x=r+50+30*sin(t*2+j);
+     const points=[r,0,x,-34,x+36,14,r,0];
+     c.beginPath();c.moveTo(r,0);c.lineTo(x,-34);c.lineTo(x+36,14);
+     c.fillStyle='#b168ff46';c.fill();path(c,points,g,1.2);
+     path(c,[r,0,x,1,x+36,14],l,2);glow(c,x,-34,24,l)
+    }break;
+   case 'breach-abyss':
+    for(let j=0;j<12;j++){
+     const side=j%2?1:-1,r=155+13*j;
+     c.beginPath();c.moveTo(side*75,345);
+     for(let k=1;k<=60;k++){
+      const f=k/60,x=side*(70+(r-70)*sin(f*2.1)+18*sin(7*f+j+t*3)),y=345-f*(380+j*23);
+      c.lineTo(x,y)
+     }
+     c.strokeStyle=l+'7a';c.lineWidth=7;c.stroke();c.strokeStyle=g;c.lineWidth=1;c.stroke();
+     const q=(j*.324+t*.46)%1;
+     glow(c,side*r,330-q*630,12,g,sin(PI*q))
+    }break;
+   case 'breach-ruin':
     // Two counter-rotating, broken solar rings shed burning fragments.
     for(const dir of [-1,1]){
      c.save();c.rotate(dir*t*.38);
@@ -232,20 +253,20 @@ const Summons=(()=>{
  }
  let cancel=null;
  function play(n,side,source,target,mode){
-  const ruin=n===153&&battlePrint(n,side)==='ruin';
-  const spec=ruin?{...byId[n],kind:'ruin',light:'#ff5019',gold:'#ffca57',focus:.04}:byId[n],d=D[n],line=legends[n]?.[0];
+  const foil=[61,135,153].includes(n)&&typeof battlePrint==='function'&&Breach.edition(n,battlePrint(n,side));
+  const spec=foil?{...byId[n],kind:'breach-'+foil.skin,light:foil.color,gold:n===153?'#ffca57':n===135?'#ffe0ff':'#a3fff7',focus:.04}:byId[n],d=D[n],line=legends[n]?.[0];
   if(!spec||mode==='off'||document.hidden)return false;
   cancel?.();
   const ms=length(mode,n),motion=prefs.motion,quick=mode==='quick',stage=document.createElement('section');
   stage.id='summoning';stage.className=motion?'':'still';
   stage.setAttribute('role','dialog');stage.setAttribute('aria-label',d.name+' summoned');
-  const poster=ruin?'art/153-ruin.webp':art(n),name=spec.title.replace('|','<br>');
+  const poster=foil?Breach.poster(foil):art(n),name=spec.title.replace('|','<br>');
   stage.style.cssText='--light:'+spec.light+';--accent:'+spec.gold+';--art:url('+poster+');--focus:'+spec.focus*100+'%;--scale:'+widthFor(spec.title)+';--ms:'+ms+'ms';
   stage.innerHTML='<div class="sm-light"></div><div class="sm-scene"><div class="sm-wall"></div><div class="sm-art"><img src="'+poster+'" alt="">'+
-   (!ruin&&motion&&prefs.animated!==false?'<video muted playsinline preload="auto" poster="'+poster+'" src="art/summons/'+n+'.mp4"></video>':'')+
+   (!foil&&motion&&prefs.animated!==false?'<video muted playsinline preload="auto" poster="'+poster+'" src="art/summons/'+n+'.mp4"></video>':'')+
    '</div><div class="sm-fade"></div></div><canvas aria-hidden="true"></canvas>'+
    '<div class="sm-text"><div class="sm-seal"><svg viewBox="-5 -5 110 110"><path d="'+pulse.seal(n)+'"/></svg></div>'+
-   '<div class="sm-rank">'+d.f+' <i></i> '+(ruin?'Breach · Ruin Foil':d.secret?'Secret Rare':'Legendary')+'</div><h1>'+name+'</h1>'+
+   '<div class="sm-rank">'+d.f+' <i></i> '+(foil?'Breach · '+foil.reward+' Foil':d.secret?'Secret Rare':'Legendary')+'</div><h1>'+name+'</h1>'+
    '<div class="sm-rule"></div><p>“'+line+'”</p></div><div class="sm-frame"></div>'+
    (motion?'<div class="sm-flight">'+card(n,null,true,false,side)+'</div>':'')+
    '<button type="button" class="small sm-skip" aria-label="Skip summon">Skip »</button>';

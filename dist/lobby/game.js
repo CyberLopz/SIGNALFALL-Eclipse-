@@ -66,6 +66,7 @@ function save() {
       const serialized = JSON.stringify(S);
       localStorage.setItem(SAVE_KEY, serialized);
       localStorage.setItem(RECOVERY_KEY, serialized);
+      queueBackup();
     }
     saveFailed = false;
   } catch (e) {
@@ -553,7 +554,8 @@ function recordMatch(won, trial, extra = {}) {
 function preferredPrint(n) {
   const v = S.prints[n];
   if (v && ownedCount(n, v)) return v;
-  if (ownedCount(n, "ruin")) return "ruin";
+  const foil=Breach.edition(n);
+  if (foil && ownedCount(n,foil.skin)) return foil.skin;
   if (ownedCount(n, "fa")) return "fa";
   if (ownedCount(n, "holo")) return "holo";
   if (ownedCount(n, "secret")) return "secret";
@@ -697,8 +699,8 @@ document.addEventListener(
 
 /* ================= CARD FACE ================= */
 function artHTML(def, opts = {}) {
-  if (def.n === 153 && opts.variant === "ruin")
-    return Breach.ruinArt(S.settings.animatedArt !== false && !SFUI.prefs.motion);
+  if (opts.variant && Breach.edition(def.n,opts.variant))
+    return Breach.foilArt(Breach.edition(def.n), S.settings.animatedArt !== false && !SFUI.prefs.motion);
   // Full Art prints may carry their own painting + loop under "<art>-fa".
   const artKey =
     opts.variant === "fa" && window.SF_ART && SF_ART[def.art + "-fa"]
@@ -776,9 +778,9 @@ function cardFace(def, opts = {}) {
     def.t === "C"
       ? `COST <b>${def.cost}</b> \u2022 ATK <b>${def.atk}</b> \u2022 HP <b>${hp}${inst ? "/" + def.hp : ""}</b>`
       : `COST <b>${def.cost}</b> \u2022 ${typeWord}`;
-  return `<div class="${["sfcard", "r" + def.r, "fac-" + def.f, def.secret ? "rSR" : "", v === "holo" ? "holo" : "", v === "ruin" ? "fa ruin" : v === "fa" ? "fa" : "", fitClassFor(def), def.name.length >= 18 ? "longname" : "", opts.notowned ? "notowned" : "", opts.cls || ""].filter(Boolean).join(" ")}"
+  return `<div class="${["sfcard", "r" + def.r, "fac-" + def.f, def.secret ? "rSR" : "", v === "holo" ? "holo" : "", Breach.prints.includes(v) ? "fa ruin" : v === "fa" ? "fa" : "", fitClassFor(def), def.name.length >= 18 ? "longname" : "", opts.notowned ? "notowned" : "", opts.cls || ""].filter(Boolean).join(" ")}"
       style="--fac:var(--f${def.f})" data-num="${def.n}">
-    ${Resonance.frame(def.n,opts.resonance)}${opts.resonance!=null&&ownedCount(def.n)?Breach.mark(def.n,S.breach?.cores):""}<img class="frameimg" src="frame-gold.png" alt="">
+    ${Resonance.frame(def.n,opts.resonance)}<img class="frameimg" src="frame-gold.png" alt="">
     <div class="chead"><span class="cname">${esc(def.name)}</span></div>
     <div class="crarity"><i>\u25c6</i>${RAR_NAME[def.r].toUpperCase()} \u2022 ${def.f}${def.secret ? " \u2022 \u2605 SECRET" : ""}</div>
     <div class="cart">${artHTML(def, opts)}${flag}${status}${opts.count != null ? `<span class="own-count">\u00d7${opts.count}</span>` : ""}<div class="dmgflash"></div></div>
@@ -790,7 +792,7 @@ function cardFace(def, opts = {}) {
     </div>
     <div class="cfoot">
       <span class="cbrand">SIGNALFALL</span>
-      <span class="cnum">${RAR_NAME[def.r].toUpperCase()} \u00b7 SF-${num}${v === "ruin" ? " · RUIN FOIL" : v === "fa" ? " \u00b7 FULL ART" : ""}</span>
+      <span class="cnum">${RAR_NAME[def.r].toUpperCase()} \u00b7 SF-${num}${Breach.prints.includes(v) ? " · "+v.toUpperCase()+" FOIL" : v === "fa" ? " \u00b7 FULL ART" : ""}</span>
       <span class="ced">${def.ed === "FT" ? "FT" : def.ed === "RW" ? "RW" : "ED. 1"}</span>
     </div>
   </div>`;
@@ -1025,7 +1027,7 @@ function renderCollection() {
     if (colFilter === "FT" && c.ed !== "FT") return false;
     if (colFilter === "RW" && c.ed !== "RW") return false;
     if (colFilter === "L" && !["L","SR"].includes(c.r)) return false;
-    if (colQuery && ![c.name,c.ab,c.an,c.f,c.oc?.t,ownedCount(c.n,"ruin")?"Breach Ruin Foil":""].filter(Boolean).join(" ").toLowerCase().includes(colQuery)) return false;
+    if (colQuery && ![c.name,c.ab,c.an,c.f,c.oc?.t,Breach.edition(c.n)&&ownedCount(c.n,Breach.edition(c.n).skin)?"Breach "+Breach.edition(c.n).reward+" Foil":""].filter(Boolean).join(" ").toLowerCase().includes(colQuery)) return false;
     return true;
   });
   const order = $("#col-sort").value, rank = { C:0,U:1,R:2,L:3,SR:4 };
@@ -1070,7 +1072,7 @@ function openInspect(num, anchorEl) {
   $("#inspect-meta").innerHTML =
     `<div class="im-row"><b>${esc(def.name)}</b></div>
      <div class="im-row">${RAR_NAME[def.r]} · ${def.f} · ${def.t === "C" ? "Creature" : def.t === "P" ? "Protocol" : "Relic"}</div>
-     <div class="im-row">${e.ruin ? "Breach · Ruin Foil ×1 · " : ""}Standard ×${e.std || 0} · Holo ×${e.holo || 0}${def.r === "L" ? ` · Full Art ×${e.fa || 0}` : ""}${def.secret ? ` · Secret ×${e.secret || 0}` : ""}</div>`;
+     <div class="im-row">${Breach.edition(num)&&e[Breach.edition(num).skin] ? "Breach · "+Breach.edition(num).reward+" Foil ×1 · " : ""}Standard ×${e.std || 0} · Holo ×${e.holo || 0}${def.r === "L" ? ` · Full Art ×${e.fa || 0}` : ""}${def.secret ? ` · Secret ×${e.secret || 0}` : ""}</div>`;
   const craftBtn = $("#btn-craft");
   if (def.secret) {
     $("#inspect-note").textContent =
@@ -1100,11 +1102,11 @@ function openInspect(num, anchorEl) {
     (def.ab || "") + (def.oc ? " " + def.oc.t : "") + (def.t==="R" ? " Fracture · "+SFEngine.fractureText(def.n) : "");
   $("#inspect-keywords").innerHTML = SFUI.keywordHTML($("#inspect-rules").textContent);
   const printSelect = $("#inspect-print");
-  printSelect.innerHTML = ["ruin", "std", "holo", "fa", "secret"]
+  printSelect.innerHTML = [...Breach.prints, "std", "holo", "fa", "secret"]
     .filter((v) => ownedCount(num, v))
     .map(
       (v) =>
-        `<option value="${v}" ${v === variant ? "selected" : ""}>${{ ruin: "Breach · Ruin Foil", std: "Standard", holo: "Holo", fa: "Full Art", secret: "Secret Rare" }[v]}</option>`,
+        `<option value="${v}" ${v === variant ? "selected" : ""}>${{ ruin: "Breach · Ruin Foil", echo: "Breach · Echo Foil", abyss: "Breach · Abyss Foil", std: "Standard", holo: "Holo", fa: "Full Art", secret: "Secret Rare" }[v]}</option>`,
     )
     .join("");
   printSelect.disabled = !ownedCount(num);
@@ -1118,7 +1120,7 @@ function openInspect(num, anchorEl) {
   $("#inspect-use").hidden = true;
   const printLabel = $("#inspect-print")?.closest("label");
   if (printLabel) printLabel.style.display = "";
-  if (num===153 && ownedCount(num)) printSelect.focus();
+  if (Breach.edition(num) && ownedCount(num)) printSelect.focus();
   else $("#inspect-close").focus();
   kickVideos();
 }
@@ -1391,7 +1393,7 @@ function renderBuilder() {
         .sort((a, b) => a - b)
         .map((n) => {
           const d = n === 0 ? SF_SECRET : CARD[n];
-          return `<div class="b-row"><button class="b-view" data-view="${n}" aria-label="View ${esc(d.name)}">${OPTIC}</button><button class="b-main" data-remove="${n}" aria-label="Remove ${esc(d.name)}"><img src="${n===153 && preferredPrint(n)==="ruin" ? "../art/153-ruin.webp" : SF_ART[d.art] || ""}" alt="">
+          return `<div class="b-row"><button class="b-view" data-view="${n}" aria-label="View ${esc(d.name)}">${OPTIC}</button><button class="b-main" data-remove="${n}" aria-label="Remove ${esc(d.name)}"><img src="${Breach.edition(n,preferredPrint(n)) ? "../"+Breach.poster(Breach.edition(n)) : SF_ART[d.art] || ""}" alt="">
       <span class="b-name">${esc(d.name)}</span><span class="b-meta">×${counts[n]} · ${RAR_NAME[d.r]} · ⚡${d.cost}</span></button></div>`;
         })
         .join("")
@@ -1416,7 +1418,7 @@ function renderBuilder() {
         (x) => (x === 0 ? 73 : x) === groupN,
       ).length;
       const maxed = inD >= total || grouped >= 2;
-      return `<div class="b-row ${maxed ? "maxed" : ""}"><button class="b-view" data-view="${n}" aria-label="View ${esc(def.name)}">${OPTIC}</button><button class="b-main" data-add="${n}" ${maxed ? "disabled" : ""} aria-label="Add ${esc(def.name)}"><img src="${n===153 && preferredPrint(n)==="ruin" ? "../art/153-ruin.webp" : SF_ART[def.art] || ""}" alt="">
+      return `<div class="b-row ${maxed ? "maxed" : ""}"><button class="b-view" data-view="${n}" aria-label="View ${esc(def.name)}">${OPTIC}</button><button class="b-main" data-add="${n}" ${maxed ? "disabled" : ""} aria-label="Add ${esc(def.name)}"><img src="${Breach.edition(n,preferredPrint(n)) ? "../"+Breach.poster(Breach.edition(n)) : SF_ART[def.art] || ""}" alt="">
         <span class="b-name">${esc(def.name)}</span><span class="b-meta">${inD}/${total} · ${RAR_NAME[def.r]} · ⚡${def.cost}${def.t === "C" ? ` · ${def.atk}⚔` : ""}</span></button></div>`;
     })
     .join("");
@@ -3393,31 +3395,76 @@ async function refreshTrades() {
   }
 }
 /* ================= BACKUPS / HELP / BOOT ================= */
-function exportSave() {
-  const blob = new Blob(
-      [
-        JSON.stringify(
-          {
-            format: "SIGNALFALL",
-            version: 2,
-            exportedAt: new Date().toISOString(),
-            profile: S,
-            resonance: Archive.backup(),
-            deckStats,
-          },
-          null,
-          2,
-        ),
-      ],
-      { type: "application/json" },
-    ),
-    url = URL.createObjectURL(blob),
-    a = document.createElement("a");
-  a.href = url;
-  a.download =
-    "SIGNALFALL-backup-" + new Date().toISOString().slice(0, 10) + ".json";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+// The file stays in a location selected by the player. A changed file stops
+// mirroring until the player imports it or explicitly chooses a fresh file.
+var saveMirror;
+function backupText(){
+  return JSON.stringify({format:'SIGNALFALL',version:3,exportedAt:new Date().toISOString(),
+    profile:S,resonance:Archive.backup(),deckStats});
+}
+function backupFile(){
+  return new File([backupText()],'SIGNALFALL-'+new Date().toISOString().slice(0,10)+'.json',{type:'application/json'});
+}
+function exportSave(){
+  const file=backupFile(),a=document.createElement('a');
+  a.href=URL.createObjectURL(file);a.download=file.name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function mirrorStatus(msg){
+  $('#sf-copy-state').textContent=msg;
+  $('#sf-copy').textContent=saveMirror?'Stop file backup':'Link backup file'
+}
+function stopMirror(message){
+  clearTimeout(saveMirror?.timer);saveMirror=null;mirrorStatus(message)
+}
+function queueBackup(){
+  const link=saveMirror;
+  if(!link||onlineUser)return;
+  link.pending=true;clearTimeout(link.timer);
+  link.timer=setTimeout(()=>writeBackup(link),450)
+}
+async function writeBackup(link){
+  if(link!==saveMirror||link.writing||!link.pending||onlineUser)return;
+  link.writing=true;link.pending=false;
+  let out;
+  try{
+    const next=backupText();
+    out=await link.handle.createWritable({keepExistingData:false,mode:'exclusive'});
+    const file=await link.handle.getFile();
+    if(link!==saveMirror||onlineUser){await out.abort();return}
+    if(file.size>8000000||await file.text()!==link.last)throw Error('File changed elsewhere. Import it or link a new file.');
+    await out.write(next);
+    if(link!==saveMirror){await out.abort();return}
+    await out.close();link.last=next;
+    if(link===saveMirror)mirrorStatus('Saved to '+link.handle.name+' · '+new Date().toLocaleTimeString()+' · Linked until reload.')
+  }catch(e){
+    try{await out?.abort()}catch{}
+    if(link===saveMirror){
+      stopMirror(e.message||'File backup paused.');toast('File backup stopped. Check Settings.',5500)
+    }
+  }finally{link.writing=false;if(link.pending&&link===saveMirror)queueBackup()}
+}
+function installBackups(){
+  const anchor=$('#btn-import');
+  anchor.insertAdjacentHTML('afterend','<button class="mini-btn" id="sf-copy" hidden>Link backup file</button><button class="mini-btn" id="sf-share" hidden>Share backup</button><p class="fineprint" role="status" id="sf-copy-state">Export to Files or your cloud drive. Import on the other device to continue.</p>');
+  if(window.showSaveFilePicker){
+    $('#sf-copy').hidden=false;
+    mirrorStatus('Link a new file for automatic backups until reload. Choose a synced folder to transfer saves, then import on your other device.');
+    $('#sf-copy').onclick=async()=>{
+      if(saveMirror)return stopMirror('File unlinked. Your last copy is still in the selected folder.');
+      if(onlineUser)return toast('Guest saves only.');
+      try{
+        const handle=await window.showSaveFilePicker({suggestedName:'SIGNALFALL-'+Date.now()+'.json',types:[{description:'Eclipse save',accept:{'application/json':['.json']}}]});
+        if((await handle.getFile()).size)return mirrorStatus('Select a new, empty file to protect your existing backup.');
+        saveMirror={handle,last:'',pending:true};await writeBackup(saveMirror)
+      }catch(e){if(e.name!=='AbortError')mirrorStatus('File access unavailable. Use Export backup.')}
+    };
+    document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveMirror)writeBackup(saveMirror)})
+  }
+  if(navigator.canShare?.({files:[new File(['{}'],'backup.json',{type:'application/json'})]})){
+    $('#sf-share').hidden=false;
+    $('#sf-share').onclick=async()=>{try{await navigator.share({files:[backupFile()]})}catch(e){if(e.name!=='AbortError')toast('Use Export backup to save a copy.')}}
+  }
 }
 function bindSettings() {
   $$("[data-display]").forEach((el) => {
@@ -3477,6 +3524,7 @@ $("#btn-settings").onclick = () => {
 $$("[data-close-settings]").forEach(
   (b) => (b.onclick = () => $("#settings").classList.add("hidden")),
 );
+installBackups();
 $("#btn-export").onclick = exportSave;
 $("#btn-import").onclick = () => $("#save-import").click();
 $("#save-import").onchange = async (e) => {
@@ -3487,16 +3535,18 @@ $("#save-import").onchange = async (e) => {
     toast("Sign out to restore a guest backup.");
     return;
   }
-  if (f.size > 2000000) {
+  if (f.size > 8000000) {
     toast("Backup is too large.");
     return;
   }
   try {
-    const data = JSON.parse(await f.text()),
-      profile = PROFILE.migrate(data.profile || data);
+    const data=JSON.parse(await f.text()),raw=data.profile||data;
+    if(!raw?.collection||Array.isArray(raw.collection)||(data.format&&data.format!=='SIGNALFALL')||data.version>3&&data.profile)throw Error('Unsupported Eclipse backup.');
+    const profile=PROFILE.migrate(raw),archive=Archive.prepareRestore(data.resonance,profile);
+    const stats=PROFILE.sanitizeDeckStats(data.deckStats||{});
     if (
       !confirm(
-        "Replace this device’s guest progress with the validated backup? Export first if you want to keep both.",
+        `Restore ${Object.keys(profile.collection).length} card entries and ${archive.clears} Draft crowns${archive.run&&!archive.run.result?" with a Draft in progress":""}? This replaces guest progress and stops linked backups. Export first to keep both.`,
       )
     )
       return;
@@ -3504,22 +3554,28 @@ $("#save-import").onchange = async (e) => {
     clearTimeout(pollTimer);
     SFCinematics.cancel();
   SFBattleFX.cancel();
+    if(saveMirror)stopMirror('File unlinked after restore.');
+    const previous=localStorage.getItem(SAVE_KEY);
+    localStorage.setItem(SAVE_KEY,JSON.stringify(profile));
+    try{Archive.install(archive)}catch(err){
+      if(previous===null)localStorage.removeItem(SAVE_KEY);else localStorage.setItem(SAVE_KEY,previous);
+      throw err
+    }
     S = profile;
-    if(data.resonance)Archive.restore(data.resonance);
     try {
       localStorage.setItem(
         PROFILE.historyKey(onlineUser?.username),
         JSON.stringify(PROFILE.sanitizeHistory(profile.matchHistory || [])),
       );
     } catch {}
-    deckStats = PROFILE.sanitizeDeckStats(data.deckStats || {});
+    deckStats = stats;
     saveDeckStats();
     B = null;
     engine = null;
     save();
     $("#settings").classList.add("hidden");
     show("title");
-    toast("Backup restored.");
+    toast(saveFailed?"Restored, but browser storage is full. Keep your backup.":"Backup restored.");
   } catch (e) {
     toast("Backup was not changed: " + e.message, 6000);
   }
@@ -3775,6 +3831,51 @@ function mountCoreShowcase(root) {
   });
   select(equipped);
 }
+function watchMatch(entry){
+  const frames=PROFILE.replay(entry);
+  if(!frames)return toast("This recording could not be verified. Its match report is still available.",5000);
+  const pane=document.createElement('dialog');
+  pane.id='sfReplay';pane.setAttribute('aria-label','Match replay');
+  pane.innerHTML=`<header><b>REPLAY</b><span></span><button>Close</button></header>
+    <main></main><p aria-live="polite"></p>
+    <footer><button data-step="-1" aria-label="Previous action">‹</button>
+    <button data-play>Play</button><button data-step="1" aria-label="Next action">›</button>
+    <input type="range" min="0" max="${frames.length-1}" value="0" aria-label="Replay position">
+    <output></output><button data-speed>1×</button></footer>`;
+  const get=q=>pane.querySelector(q),play=get('[data-play]'),slider=get('input');
+  let pos=0,timer,speed=1;
+  function draw(){
+    const frame=frames[pos],last=pos===frames.length-1;
+    slider.value=pos;
+    get('header span').textContent='Turn '+frame.turn+' · '+entry.foe;
+    get('output').textContent=pos+' / '+slider.max;
+    get('main').innerHTML=[1,0].map(i=>{
+      const s=frame.sides[i];
+      return `<section><aside><b>${i?'Opponent':'You'}</b><strong>♥ ${s.core}</strong>
+        <small>${s.bw} BW · ${s.signal} Signal</small></aside><div>${[0,1,2].map(k=>{
+        const u=s.units[k];
+        return u?`<figure style="background-image:url(../art/${u.n}.webp)">
+          <figcaption>${esc((u.n===0?SF_SECRET:CARD[u.n]).name)}<b>⚔ ${u.atk}　♥ ${u.hp}${u.shield?'　◇ '+u.shield:''}</b></figcaption></figure>`:'<figure></figure>'
+       }).join('')}</div><aside><small>Hand · ${s.hand.length}</small><div>${s.hand.map(n=>`<img src="../art/${n}.webp" alt="${esc((n===0?SF_SECRET:CARD[n]).name)}">`).join('')}</div></aside></section>`
+    }).join('');
+    get('p').textContent=(pos?(frame.actor?'Opponent':'You')+' · ':'')+frame.action+(last?' · '+({W:'Victory',L:'Defeat',D:'Draw'})[entry.result]:'');
+    get('[data-step="-1"]').disabled=!pos;get('[data-step="1"]').disabled=last;
+    if(last)pause()
+  }
+  function pause(){clearInterval(timer);timer=null;play.textContent=pos===frames.length-1?'Restart':'Play'}
+  function resume(){
+    if(pos===frames.length-1){pos=0;draw()}
+    play.textContent='Pause';timer=setInterval(()=>{if(!document.hidden){pos++;draw()}},1550/speed)
+  }
+  play.onclick=()=>timer?pause():resume();
+  slider.oninput=()=>{pos=+slider.value;pause();draw()};
+  for(const b of pane.querySelectorAll('[data-step]'))b.onclick=()=>{pos+=Number(b.dataset.step);pause();draw()};
+  get('[data-speed]').onclick=e=>{speed=speed===1?2:1;e.target.textContent=speed+'×';if(timer){pause();resume()}};
+  get('header button').onclick=()=>pane.close();
+  pane.onclose=()=>{pause();pane.remove()};
+  document.body.append(pane);draw();pane.showModal()
+}
+
 function renderProfile() {
   PROFILE.evaluate(S);
   const idn = identityOf();
@@ -3840,7 +3941,8 @@ ${nextUnlockHTML()}
       const cur = Math.min(ac.goal, ac.cur(S));
       return `<div class="ach-row ${un ? "unlocked" : ""}"><span class="ach-ico">${un ? "\u{1F3C6}" : "\u{1F512}"}</span><span class="ach-text"><b>${esc(ac.name)}</b> <span class="ach-cat">${ac.cat}</span><small>${esc(ac.desc)}${ac.reward?' · '+ac.reward+' card back':''}</small>${un ? "" : `<span class="ach-bar sm"><span style="width:${Math.round((cur / ac.goal) * 100)}%"></span></span><small>${cur}/${ac.goal}</small>`}</span><span class="ach-pts">${ac.pts} PTS</span></div>`;
     }).join("")}</div>
-  <div class="panel pf-sec"><h3>RECENT MATCHES</h3>${(S.matchHistory || []).length ? (S.matchHistory || []).slice(0, 10).map((h, i) => `<div class="mh-row"><b class="mh-${h.result}">${h.result}</b><span>${esc(h.foe)}${h.foeFaction ? " · " + esc(h.foeFaction) : ""}<small>${esc(h.myFaction)} · ${h.turns} turns · ${new Date(h.at).toLocaleDateString()}</small></span><button class="mini-btn" data-report="${i}">REPORT</button></div>`).join("") : '<p class="fineprint">No matches recorded yet. Finished matches land here with their statistics and a one-tap problem report.</p>'}<p class="fineprint">Developer: <a href="replay.html" target="_blank" rel="noopener">match replay tool</a> — import a report and step through it.</p></div>${deckPerfHTML()}${deckStatsHTML()}`;
+  <div class="panel pf-sec"><h3>RECENT MATCHES</h3>${(S.matchHistory || []).length ? (S.matchHistory || []).slice(0, 10).map((h, i) => `<div class="mh-row"><b class="mh-${h.result}">${h.result}</b><span>${esc(h.foe)}${h.foeFaction ? " · " + esc(h.foeFaction) : ""}<small>${esc(h.myFaction)} · ${h.turns} turns · ${new Date(h.at).toLocaleDateString()}</small></span>${h.replayable&&!h.incomplete?'<button class="mini-btn" data-watch="'+i+'">Replay</button>':''}<button class="mini-btn" data-report="${i}">Report</button></div>`).join("") : '<p class="fineprint">No matches recorded yet. Finished matches land here with their statistics and a one-tap problem report.</p>'}<p class="fineprint">Replay complete solo recordings. Reports remain available for all matches.</p></div>${deckPerfHTML()}${deckStatsHTML()}`;
+  root.querySelectorAll("[data-watch]").forEach(b=>b.onclick=()=>watchMatch(S.matchHistory[+b.dataset.watch]));
   root.querySelectorAll("[data-report]").forEach((b) => (b.onclick = () => exportMatchReport((S.matchHistory || [])[+b.dataset.report])));
   const field = PROFILE.FIELDS.find(c=>c.id===idn.field && c.test(S)) || PROFILE.FIELDS[0];
   const fieldButton = root.querySelector("#pf-field");
