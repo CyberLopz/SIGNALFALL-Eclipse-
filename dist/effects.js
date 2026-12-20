@@ -167,7 +167,7 @@ const VFX=(()=>{
   events=events.filter(e=>(now-e.start)<e.len);
   for(let e of events){
    let f=Math.max(0,(now-e.start)/e.len),[x,y]=e.p;g.save();g.globalAlpha=(1-f)**1.55;
-   if(e.type==='shards'){if(now>=e.start)debris(e,f)}else if(e.type==='wind'||e.type==='contact'||e.type==='guard')wave(e,f);else if(e.type==='cast'){
+   if(e.type==='landing'){g.translate(x,y);Summons.land(g,e.n,f,e.width)}else if(e.type==='shards'){if(now>=e.start)debris(e,f)}else if(e.type==='wind'||e.type==='contact'||e.type==='guard')wave(e,f);else if(e.type==='cast'){
     const rad=Math.min(w,h)*.17*(.4+Math.sin(f*Math.PI)*.66);g.globalAlpha=Math.sin(f*Math.PI);
     // Put the glow on each ring, not every tiny face of its satellites.
     g.shadowColor=e.color;
@@ -193,5 +193,5 @@ const VFX=(()=>{
    }g.restore();
   }
  }
- requestAnimationFrame(loop);return{refresh:()=>{stamp=-1},combat,shatter,burst,bolt,cast:(p,color)=>{if(p)events.push({type:'cast',start:performance.now(),len:650,p,color})},aim:(p,q)=>aim=p?{p,q}:null}
+ requestAnimationFrame(loop);return{refresh:()=>{stamp=-1},landing:(p,n,width)=>events.push({type:'landing',p,n,width,start:performance.now(),len:560}),combat,shatter,burst,bolt,cast:(p,color)=>{if(p)events.push({type:'cast',start:performance.now(),len:650,p,color})},aim:(p,q)=>aim=p?{p,q}:null}
 })();

@@ -41,6 +41,10 @@ for(const {n,name,voiceClip} of roster){
  const [num,den]=clip.avg_frame_rate.split('/').map(Number);
  assert(num/den>=23.9);
  for(const t of [.15,.67,1.6,2.1,3])Summons.signature(ctx,p,t);
+ for(const k of [.05,.6,.72,.88,.99]){
+  Summons.procession(ctx,p,k,[628,151],[415,279],360);
+  Summons.land(ctx,n,k,78)
+ }
  for(const actor of [0,1])for(const seat of [0,1,2]){
   const c=run(n,actor,seat);assert.equal(c.n,n);assert.equal(c.seat,seat)
  }
