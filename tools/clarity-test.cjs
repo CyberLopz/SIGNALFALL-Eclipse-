@@ -83,3 +83,20 @@ for(const free of [false,true]){
   assert.equal(S.collection[0].secret,1);
 }
 console.log('Verified confirmation, cancellation and isolated save-slot removal.');
+
+// A Core emptied at the start of a turn is lost before Spare Core or The First Word can repair it.
+{
+  const E=require('../dist/engine.js'),deck=SF_DECKS.bulwark.cards,relic=fx=>SF_CARDS.find(c=>c.fx===fx);
+  const table=()=>{const g=E.create({decks:[deck,deck],seed:9});for(const i of [0,1])g.dispatch(i,{type:'mulligan',indices:[]});return g};
+  const g=table(),me=g.state.active,foe=g.state.sides[1-me];
+  foe.core=1;foe.pile=[];foe.fatigue=0;foe.relics.spareCore=relic('spareCore');
+  g.dispatch(me,{type:'end'});
+  assert.equal(g.state.over,true);assert.equal(g.state.winner,me);
+  // Backup Drive never lifts a 20 HP token above its maximum.
+  const h=table(),a=h.state.active,s=h.state.sides[a],t=h.state.sides[1-a];
+  const unit=(n,uid,hp)=>({uid,n,hp,maxhp:hp,corr:0,shield:0,depth:0,sick:false,attacked:false,quar:false,usedOc:false,buffNext:0,debuff:0,amp:false,tbuff:0,pbuff:0,errata:0});
+  s.field=[unit(13,900,80)];t.field=[unit(25,901,20)];t.relics.backupDrive=relic('backupDrive');
+  assert(h.dispatch(a,{type:'attack',uid:900,targetUid:901}).ok);
+  assert.equal(t.field[0].hp,20);
+}
+console.log('Verified lethal turn starts and Backup Drive limits.');

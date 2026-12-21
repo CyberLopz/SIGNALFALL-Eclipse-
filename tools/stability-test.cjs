@@ -26,4 +26,13 @@ for(let i=0;i<5&&frames.length;i++)frames.shift()(1000+i*16);
 assert.equal(frames.length,0);
 doc.hidden=true;visible();fx.cast([1,1],'#fff');assert.equal(frames.length,0);
 doc.hidden=false;visible();assert.equal(frames.length,1);
+// Animated art off, a hidden tab or an open match must pause videos without throwing mid-render.
+const kick=game.slice(game.indexOf('function kickVideos()'),game.indexOf('document.addEventListener("visibilitychange", kickVideos)'));
+for(const clips of [[],[{id:'a',paused:false},{id:'cine-video',paused:false},{id:'b',paused:true}]])for(const state of ['art','hidden','match']){
+ let paused=0;for(const v of clips)v.pause=()=>paused++;
+ const env={document:{hidden:state==='hidden',querySelector:()=>null},window:{eclipseView:state==='match'?{}:null},
+  S:{settings:{animatedArt:state!=='art'}},$:()=>clips[0]??null,$$:()=>clips};
+ vm.runInNewContext(kick.slice(0,kick.lastIndexOf('}')+1)+';kickVideos()',env);
+ assert.equal(paused,clips.length?1:0)
+}
 console.log('Save fallback, Vault recovery, frame coalescing and idle sleep verified.');

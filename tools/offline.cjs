@@ -16,7 +16,9 @@ const index=files.map(record);
 // game always reads it from the live site. The date only moves when the game's files do.
 const live=path.join(root,'version.json'),build=hash(JSON.stringify(index)+source).slice(0,8);
 let version;try{version=JSON.parse(fs.readFileSync(live,'utf8'))}catch{}
-if(version?.build!==build)version={build,date:new Date().toLocaleDateString('en-CA')};
+// Friend duels compare this fingerprint, so both players always run identical rules and cards.
+const rules=hash(['engine.js','cards.js'].map(f=>hash(fs.readFileSync(path.join(root,f)))).join()).slice(0,8);
+if(version?.build!==build||version.rules!==rules)version={build,date:new Date().toLocaleDateString('en-CA'),rules};
 fs.writeFileSync(live,JSON.stringify(version)+'\n');
 fs.writeFileSync(path.join(root,'version.js'),'window.SF_VERSION='+JSON.stringify(version)+';\n');
 index.push(record('version.js'));
