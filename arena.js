@@ -260,6 +260,7 @@ function acceptsExercise(a){
 }
 
 function render(){
+ Battlefield.sync(B,matchID,Fields.current);
  B.fractureEnabled=true;
  if(!summonDemo&&prefs.summons!=='off')for(const n of B.sides[0].hand)if(legends[n])audio.prepare('summon-'+n);
  B.sides.forEach(refreshSide);
@@ -459,6 +460,10 @@ async function execute(a,preferred,packet){
  if(deploy)seatField(B.sides[i],preferred,deploy.uid);
  busy=true;const progress=bridge?.commit(i,a,out,n,B);$('#end').disabled=true;$('#fracture').hidden=true;persist();
  const impacts=out.events.flatMap(e=>e.impacts||[]),id=matchID;
+ const terrain=()=>{
+  if(academy||id!==matchID||Fields.browsing||closeup)return;
+  Battlefield.resolve(B,a,d,i,beforeHP,impacts,uid=>(center($('#u'+uid))?.[0]??innerWidth/2)/innerWidth,move)
+ };
  const strikes=out.events.find(e=>e.type==='attack')?.strikes;
  let source=center(src),victim=a.targetUid?$('#u'+a.targetUid):$('#reactor'+(1-i));
  try{
@@ -486,6 +491,7 @@ async function execute(a,preferred,packet){
    const impactSound=strong?'nova':({FIREWALL:'rift',GLITCH:'vortex',DEEP:'nova',CHOIR:'pierce',REWRITTEN:'vortex'}[d.f]||'rift');
    Guardians.notice(v,strong?1.35:.95);
    if(!closeup)Scenery.react(v,strong||impacts.some(hit=>hit.destroyed));
+   terrain();
    if(!closeup)pulse.impact();
    audio.play(impactSound,pan(v),a.overclock?.88:1);
    if(strong)audio.play('strike',pan(v),.82,.55);
@@ -575,7 +581,7 @@ async function execute(a,preferred,packet){
    pulse.impact(true);
    return
   }
-  if(!isAtk)pulse.impact();
+  if(!isAtk){terrain();pulse.impact()}
   let ko=false;
   for(let imp of impacts){
    let el=imp.uid==null?$('#reactor'+imp.side):$('#u'+imp.uid);if(!el)continue;
@@ -814,7 +820,7 @@ function operation(str){
  case 'runInfo':return aboutRun();
  case 'start':myDeck=$('#player').value;theirDeck=$('#enemy').value;prefs.level=$('#level').value;write('preferences',prefs);return start();
  case 'intro':return start(true);
- case 'history':return openPanel('Battle log','<div class="logs">'+B.log.slice().reverse().map(t=>'<p>'+t.replace(/<(?!\/?b>)[^>]*>/g,'')+'</p>').join('')+'</div>'+button('close','Close','','small'));
+ case 'history':return openPanel('Battle log','<div class="logs">'+Battlefield.history()+B.log.slice().reverse().map(t=>'<p>'+t.replace(/<(?!\/?b>)[^>]*>/g,'')+'</p>').join('')+'</div>'+button('close','Close','','small'));
  case 'close':if($('#modal').classList.contains('run-setup'))return leave();if($('.recover'))reset();if($('#modal').classList.contains('required'))return friend?operation('home'):career?leave():duel();closePanel();if(B.phase==='mulligan')mulligan();return;
  case 'seasonEmote':{
   closePanel();if(!bridge?.seasonEmote)return;

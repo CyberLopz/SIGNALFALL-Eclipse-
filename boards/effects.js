@@ -29,6 +29,7 @@ const VFX=(()=>{
   const x=w/2,y=h*(table ? .5 : .46),k=Math.min(w*.022,h*(table ? .022 : .034));s.clearRect(0,0,w,h);s.save();s.globalCompositeOperation='lighter';
   Fields.paint(s,w,h,t,dust,flare);
   if(Fields.browsing){s.restore();return}
+  if(table&&typeof prefs!=='undefined')Battlefield.paint(s,w,h,t,flare,prefs.motion);
   s.globalAlpha=table ? .48 : .8;flare(s,x,y,k*2.8,'#6f68ffce');
   for(let i=-1;i<2;i+=2){
    let loc=x+i*w*(table ? .24 : .29)*((t*.23)%1);flare(s,loc,y,k*.56,'#99dffffe');
