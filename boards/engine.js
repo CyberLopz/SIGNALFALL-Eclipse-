@@ -1821,6 +1821,39 @@
       if (!actions.length) return null;
       if (B.tutorial && actor === 1 && side.turn % 2 === 0)
         return { type: "end" };
+      // Use the public starter identity, or infer a style from our own visible cards.
+      const counts = {};
+      for (const card of [...side.field, ...side.hand.map(n => ({ n }))]) {
+        const f = defOf(card).f;
+        counts[f] = (counts[f] || 0) + 1;
+      }
+      const style = (actor === 1 && B.fairness && root.SF_DECKS?.[B.aiDeckId]?.faction) ||
+        Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+      function preference(a) {
+        if (difficulty === "trial" || B.tutorial) return 0;
+        const d = a.type === "play" ? defOf({ n: side.hand[a.handIndex] }) :
+          a.type === "attack" ? defOf(target(side, a.uid)) : null;
+        if (a.type === "heal" && ["CHOIR", "FIREWALL"].includes(style)) return 4;
+        if (!d) return 0;
+        const t = target(foe, a.targetUid);
+        switch (style) {
+          case "FIREWALL":
+            if (/taunt|doorWard|vaultShield|summonShield/.test(d.fx)) return side.core <= 15 ? 12 : 5;
+            return d.fx === "signalBattery" && side.field.length ? 8 : 0;
+          case "GLITCH":
+            if (t && /onHitCorr|scrambler/.test(d.fx)) return t.corr ? 2 : 7;
+            return /doubleHit|koSignalSteal|onHitSignal/.test(d.fx) ? 5 : 0;
+          case "DEEP":
+            if (a.overclock && target(side, a.uid).depth) return 8;
+            return /sonarBuoy|summonDepth1|crushDepth/.test(d.fx) ? 7 : 0;
+          case "CHOIR":
+            if (d.fx === "goldenHour" && side.field.length === 3) return 15;
+            return /onHitBuffAlly|summonShield|koCoreHeal/.test(d.fx) && side.field.length ? 6 : 0;
+          case "SYSTEM": return d.fx === "ocSurge" && side.signal < 3 ? 9 : 0;
+          case "REWRITTEN": return /koDraw|attackSignal|noEntry/.test(d.fx) ? 5 : 0;
+          default: return 0;
+        }
+      }
       const score = (a) => {
         if (a.type === "fracture") {
           const urgent = side.core <= 10;
@@ -1920,7 +1953,7 @@
         return v;
       };
       const ranked = actions
-        .map((a) => ({ a, s: score(a) }))
+        .map((a) => ({ a, s: score(a) + preference(a) }))
         .sort((a, b) => b.s - a.s);
       // TWICE-BORN: when the chosen attack comes from the split striker,
       // send the second strike somewhere it is not wasted — a KO snipe, or
@@ -1945,7 +1978,61 @@
         B.actionCount % 4 === 0
       )
         return withSplit(ranked[Math.min(2, ranked.length - 1)].a);
-      return withSplit(ranked[0].a);
+      // At most eight first moves and five continuations. Branches are disposable
+      // copies with no access to the real shuffle, opponent hand or future RNG.
+      function shortlist(limit) {
+        const picks = ranked.filter(x => x.a.type !== "end");
+        const list = [];
+        const seen = new Set();
+        for (const x of picks) {
+          const key = x.a.type === "play" ? "play:" + side.hand[x.a.handIndex] :
+            x.a.type + ":" + x.a.uid + ":" + !!x.a.overclock;
+          if (!seen.has(key)) list.push(x);
+          seen.add(key);
+        }
+        return [...list, ...picks.filter(x => !list.includes(x))].slice(0,limit)
+          .map(x => ({ a: withSplit(x.a), s: x.s }));
+      }
+      if (options.forecast) return shortlist(5);
+      if (difficulty !== "expert" || B.tutorial || ranked.length === 1)
+        return withSplit(ranked[0].a);
+      const view = {
+        ...B, seed: 31973, log: [], playerCards: [], uidSeq,
+        sides: B.sides.map((sd,i) => ({
+          ...sd, hand: i === actor ? sd.hand : Array(sd.hand.length).fill(1),
+          pile: Array(sd.pile.length).fill(1),
+        })),
+      };
+      function value(sd) {
+        return sd.core * 4 + sd.signal * 1.5 + sd.hand.length * 2 +
+          Object.keys(sd.relics).length * 6 +
+          sd.field.reduce((sum,c) => sum + 10 + c.hp * .22 + c.shield * .16 +
+            (defOf(c).atk + c.pbuff + c.buffNext) * .45 + c.depth * 2 - c.corr * 3, 0);
+      }
+      function evaluate(state) {
+        if (state.over) return state.winner === actor ? 10000 : state.winner == null ? 0 : -10000;
+        return value(state.sides[actor]) - value(state.sides[1-actor]);
+      }
+      let best = ranked[0].a, high = evaluate(view);
+      for (const first of shortlist(8)) {
+        const sim = create({ state: view, forecast: true });
+        if (!sim.dispatch(actor, first.a).ok) continue;
+        const after = sim.state;
+        if (after.over && after.winner === actor) return first.a;
+        const bonus = Math.max(-3,Math.min(4,first.s * .14));
+        let result = evaluate(after) + bonus;
+        if (!after.over && after.active === actor) {
+          const known = side.hand.length - Number(first.a.type === "play");
+          for (const second of sim.chooseAI(actor)) {
+            if (second.a.type === "play" && second.a.handIndex >= known) continue;
+            const follow = create({ state: after });
+            if (!follow.dispatch(actor, second.a).ok) continue;
+            result = Math.max(result, evaluate(follow.state) + bonus + Math.min(2,second.s * .07));
+          }
+        }
+        if (result > high) { high = result; best = first.a; }
+      }
+      return withSplit(best);
     }
     function preview(actor, action) {
       const error = legal(actor, action);

@@ -621,11 +621,21 @@ function drainFriend(){
  execute(packet.a,packet.seat,packet)
 }
 let openingPending=true;
+// Training content and fixed runs have their own difficulty.
+function adjustableAI(){
+ return !friend&&!raid&&!academy&&!isDraft&&!B.trialDeck&&!B.tutorial&&!B.campaignNode&&!(B.stage>=0)
+}
+function aiLevel(){
+ if(B.trialDeck||B.tutorial)return 'trial';
+ if(!adjustableAI())return 'standard';
+ if(career)return prefs.soloLevel==='expert'?'expert':'standard';
+ return prefs.level||'standard'
+}
 function schedule(){
  if(friend){queueMicrotask(drainFriend);return}
  if(academy||summonDemo)return;
  clearTimeout(aiTimer);
- if(B.active===1&&!B.over&&B.phase==='battle'&&!busy&&$('#shade').hidden)aiTimer=setTimeout(()=>execute(game.chooseAI(1,career?(B.trialDeck||B.tutorial?'trial':'standard'):prefs.level||'standard')||{type:'end'}),prefs.speed===2?160:620)
+ if(B.active===1&&!B.over&&B.phase==='battle'&&!busy&&$('#shade').hidden)aiTimer=setTimeout(()=>execute(game.chooseAI(1,aiLevel())||{type:'end'}),prefs.speed===2?160:620)
 }
 function finish(){
  if(career&&!raid&&!isDraft&&!bridge.exhibition){
@@ -677,7 +687,7 @@ function inspect(n,u,msg){
 }
 function duel(){
  const line=(id,title,allow)=>'<label>'+title+'<select id="'+id+'">'+deckKeys.concat(allow&&!SFEngine.validateDeck(custom).length?['custom']:[]).map(k=>'<option value="'+k+'" '+(k===(allow?myDeck:theirDeck)?'selected':'')+'>'+(SF_DECKS[k]?.name||'CUSTOM DECK')+'</option>').join('')+'</select></label><div id="'+id+'Desc" class="desc"></div>';
- openPanel('New duel',line('player','Your deck',true)+line('enemy','AI opponent',false)+'<label>Difficulty<select id="level"><option value="standard">Standard</option><option value="trial">Training</option></select></label><p>Starting a duel replaces the current match.</p><div class="buttons">'+button('start','Start duel','','primary')+button('intro','Turn 5 showcase','','small')+'</div><div class="run">'+button('runInfo','Eclipse Gauntlet','duel')+'<span>Win four duels to earn the gold card back.</span></div>');
+ openPanel('New duel',line('player','Your deck',true)+line('enemy','AI opponent',false)+'<label>Difficulty<select id="level"><option value="standard">Standard</option><option value="trial">Training</option><option value="expert">Expert · plans combos</option></select></label><p>Starting a duel replaces the current match.</p><div class="buttons">'+button('start','Start duel','','primary')+button('intro','Turn 5 showcase','','small')+'</div><div class="run">'+button('runInfo','Eclipse Gauntlet','duel')+'<span>Win four duels to earn the gold card back.</span></div>');
  $('#level').value=prefs.level||'standard';
  for(const id of ['player','enemy']){
   let el=$('#'+id);el.onchange=()=>{let deck=SF_DECKS[el.value];$('#'+id+'Desc').innerHTML='<img src="'+art(deck?leaders[deckKeys.indexOf(el.value)]:custom[0])+'"><p>'+(deck?.desc||'Your 20-card Deck Lab build.')+'</p>'};el.onchange()
@@ -732,10 +742,12 @@ function mulligan(){
 function settings(){
  const range=(k,t)=>'<label>'+t+' <input type="range" data-key="'+k+'" min="0" max="100" value="'+prefs[k]+'"><output>'+prefs[k]+'</output></label>';
  const toggle=(k,t)=>'<label>'+t+'<input type="checkbox" data-key="'+k+'" '+(prefs[k]?'checked':'')+'></label>';
- openPanel('Settings',toggle('sound','Audio')+range('music','Music')+range('fx','Sound effects')+toggle('movies','Attack & Core cinematics')+'<label>Legendary summons<select data-key="summons"><option value="full">Full</option><option value="quick">Quick</option><option value="off">Off</option></select></label>'+toggle('motion','Motion and particles')+toggle('fast','Fast AI turns')+(prefs.unlocked?toggle('gilded','Gold card back'):'')+'<div class="buttons">'+button('sample','Test impact','sound','small')+button('close','Done','','primary')+'</div><p class="note">Music · Collapse, 148 BPM in Drop C<br>Progress saves on this device.</p>');
+ const challenge=adjustableAI()?'<label>AI difficulty<select data-key="'+(career?'soloLevel':'level')+'">'+(career?'':'<option value="trial">Training</option>')+'<option value="standard">Standard</option><option value="expert">Expert · plans combos</option></select></label>':'';
+ openPanel('Settings',challenge+toggle('sound','Audio')+range('music','Music')+range('fx','Sound effects')+toggle('movies','Attack & Core cinematics')+'<label>Legendary summons<select data-key="summons"><option value="full">Full</option><option value="quick">Quick</option><option value="off">Off</option></select></label>'+toggle('motion','Motion and particles')+toggle('fast','Fast AI turns')+(prefs.unlocked?toggle('gilded','Gold card back'):'')+'<div class="buttons">'+button('sample','Test impact','sound','small')+button('close','Done','','primary')+'</div><p class="note">Music · Collapse, 148 BPM in Drop C<br>Progress saves on this device.</p>');
+ if(challenge)$('[data-key='+(career?'soloLevel':'level')+']').value=aiLevel();
  $('[data-key=summons]').value=prefs.summons;
  $$('[data-key]').forEach(el=>el.oninput=()=>{
-  let key=el.dataset.key;prefs[key]=key==='summons'?el.value:el.type==='checkbox'?el.checked:+el.value;if(el.nextElementSibling)el.nextElementSibling.textContent=el.value;
+  let key=el.dataset.key;prefs[key]=['summons','level','soloLevel'].includes(key)?el.value:el.type==='checkbox'?el.checked:+el.value;if(el.nextElementSibling)el.nextElementSibling.textContent=el.value;
   prefs.speed=prefs.fast?2:1;write('preferences',prefs);bridge?.sync(prefs);audio.volumes();tools();if(academy)updateCoach();if(key==='motion'||key==='gilded'){reset();render();VFX.refresh()}
  })
 }
