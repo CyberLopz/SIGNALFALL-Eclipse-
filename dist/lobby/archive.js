@@ -23,7 +23,9 @@ const Archive=(()=>{
   if(!Array.isArray(data.pins)||data.pins.length!==3)data.pins=[null,null,null];
   if(!Number.isSafeInteger(data.clears)||data.clears<0)data.clears=0;
   if(!Number.isInteger(data.theme)||!skin[data.theme]||data.theme===3&&!data.clears)data.theme=0;
-  Object.assign(data,Resonance.backup(data,all))
+  const safe=Resonance.backup(data,all);
+  delete data.combat;
+  Object.assign(data,safe)
  }
  function persist(k,value){
   const raw=JSON.stringify(value);
@@ -136,14 +138,14 @@ const Archive=(()=>{
   save()
  }
  // The preview has its own inventory and never writes to the Vault.
- let forging,preview=false,previewData,shown=0,fromStudy=false;
+ let forging,master=false,preview=false,previewData,shown=0,fromStudy=false;
  const source=()=>preview?previewData:data;
  const plays=x=>x+(x===1?' play':' plays');
  const resonance=n=>{load();return Resonance.state(data,n)};
  const equipped=n=>ownedCount(n)?resonance(n).equipped:0;
  function forge(n,trial=false,back=false){
   load();voice?.pause();
-  preview=trial;fromStudy=back;
+  preview=trial;fromStudy=back;master=false;
   if(preview)previewData={xp:{},resonance:{}};
   const candidates=all.filter(d=>ownedCount(d.n)).sort((a,b)=>resonance(b.n).xp-resonance(a.n).xp);
   forging=def(n)?.n??candidates[0]?.n??13;
@@ -151,31 +153,37 @@ const Archive=(()=>{
  }
  function chooseCard(n){
   forging=n;
-  if(preview&&previewData.xp[n]==null)previewData.xp[n]=50;
-  const {level,equipped}=Resonance.state(source(),n);
+  if(preview&&previewData.xp[n]==null)previewData.xp[n]=500;
+  const {level,equipped,mastery}=Resonance.state(source(),n);
+  if(Resonance.isMaster(equipped))master=true;
   shown=preview?(previewData.resonance[n]??-5):Math.abs(equipped)===level?equipped:level;
+  if(master)shown=Resonance.isMaster(equipped)?equipped:10+Math.max(1,mastery);
   forgeView()
  }
  function forgeView(pulse=false){
   const n=forging,d=def(n),s=Resonance.state(source(),n),r=Math.abs(shown);
-  const [min,title,desc]=Resonance.phases[r],have=preview||ownedCount(n)>0,locked=!have||r>s.level;
+  const path=master?Resonance.tiers:Resonance.phases,index=master?r-11:r;
+  const [min,title,desc]=path[index],have=preview||ownedCount(n)>0,locked=!have||min>s.xp;
+  const next=master?path[s.mastery]?.[0]:s.next;
+  const progress=master?Math.max(0,s.mastery-1)*25:s.level*20;
   const solar=shown>0,active=s.equipped===shown;
   const choices=all.slice().sort((a,b)=>Number(!!ownedCount(b.n))-Number(!!ownedCount(a.n))||resonance(b.n).xp-resonance(a.n).xp||a.name.localeCompare(b.name));
   const picker='<select aria-label="Choose a card" id="rsPick">'+choices.map(c=>'<option value="'+c.n+'" '+(c.n===n?'selected':'')+'>'+esc(c.name)+(preview?'':ownedCount(c.n)?' · '+plays(resonance(c.n).xp):' · Unowned')+'</option>').join('')+'</select>';
-  const track=Resonance.phases.map(([goal,name],i)=>'<button data-ac="phase:'+i+'" aria-pressed="'+(r===i)+'" class="'+(i<=s.level&&have?'earned':'')+'" aria-label="'+name+', '+plays(goal)+(s.level<i?', locked':'')+'"><i></i><b>'+goal+'</b></button>').join('');
+  const track=path.map(([goal,name],i)=>'<button data-ac="phase:'+(master?i+11:i)+'" aria-pressed="'+(index===i)+'" class="'+(goal<=s.xp&&have?'earned':'')+'" aria-label="'+name+', '+plays(goal)+(s.xp<goal||!have?', locked':'')+'"><i></i><b>'+goal+'</b></button>').join('');
   const grade=preview?'Preview only · No saves':!have?'Unowned':plays(s.xp);
-  const action=locked?have?(min-s.xp)+' more '+(min-s.xp===1?'play':'plays')+' needed':'Collect this card first':active?(preview?'Preview applied':'Equipped'):preview?'Try this finish':r>Math.abs(s.equipped)?'Upgrade card':'Equip finish';
+  const action=locked?have?(min-s.xp)+' more '+(min-s.xp===1?'play':'plays')+' needed':'Collect this card first':active?(preview?'Preview applied':'Equipped'):preview?'Try this finish':master?'Equip mastery':r>Math.abs(s.equipped)?'Upgrade card':'Equip finish';
   const artPath=!preview&&Breach.edition(n,finish(n))?'../'+Breach.poster(Breach.edition(n)):!preview&&finish(n)==='fa'&&altSource(d)||art(n);
   const panel='<div class="rsBench '+(shown<0?'isMoon':r>=3?'isSun':'')+(pulse?' rsForged':'')+'">'+
    '<div class="rsAltar"><div class="rsDial"></div><div class="rsRays"></div><div class="rsHero acCard" style="--metal:var(--aura)"><img src="'+artPath+'" alt="'+esc(d.name)+'">'+Resonance.frame(n,shown)+'<b>'+esc(d.name)+'</b><small>'+esc(d.f)+' &nbsp; / &nbsp; '+kind[d.t]+'</small></div></div>'+
-   '<section class="rsControls"><div class="rsMeta"><small>'+grade+'</small><span>'+(preview?'All phases open':s.next!=null?'Next at '+s.next+' plays':'Max resonance')+'</span></div>'+picker+
-   '<div class="rsTrack" role="group" aria-label="Preview by play count" style="--progress:'+(have?s.level*20:0)+'%">'+track+'</div>'+
-   '<div class="rsStatus" aria-live="polite"><small>Phase 0'+r+(locked?' &nbsp; / &nbsp; Locked preview':active?' &nbsp; / &nbsp; Equipped':' &nbsp; / &nbsp; Available')+'</small><h3>'+title+'</h3><p>'+desc+'</p></div>'+
-   (r>=3?'<div class="rsTone">'+btn('solar','☀ &nbsp; Solar',solar?'chosen':'')+btn('lunar','☾ &nbsp; Lunar',!solar?'chosen':'')+'</div>':'')+
+   '<section class="rsControls"><div class="rsMeta"><small>'+grade+'</small><span>'+(preview?'All finishes open':next!=null?'Next at '+next+' plays':master?'Max mastery':'Max resonance')+'</span></div>'+picker+
+   '<div class="rsTrack'+(master?' isMaster':'')+'" role="group" aria-label="Preview by play count" style="--progress:'+(have?progress:0)+'%">'+track+'</div>'+
+   '<div class="rsStatus" aria-live="polite"><small>'+(master?'Mastery 0'+(index+1):'Phase 0'+r)+(locked?' &nbsp; / &nbsp; Locked preview':active?' &nbsp; / &nbsp; Equipped':' &nbsp; / &nbsp; Available')+'</small><h3>'+title+'</h3><p>'+desc+'</p></div>'+
+   (!master&&r>=3?'<div class="rsTone">'+btn('solar','☀ &nbsp; Solar',solar?'chosen':'')+btn('lunar','☾ &nbsp; Lunar',!solar?'chosen':'')+'</div>':'')+
+   (master&&!preview&&have?'<div class="rsRecord">'+(s.mastery?path[s.mastery-1][1]:'Unranked')+(d.t==='C'?' &nbsp; · &nbsp; '+s.attacks+' attacks &nbsp; · &nbsp; '+s.kos+' KOs':'')+'</div>':'')+
    '<button class="rsApply" data-ac="attune" '+(locked||active?'disabled':'')+'>'+action+'</button>'+
    '<div class="rsHelp">'+(preview?'Try any card here. Your collection and play counts stay unchanged.':'Play owned cards in Quick Battle, campaign, trials, Gauntlet or Free Play. All copies share progress. Upgrades are cosmetic.')+'</div></section></div>';
-  view('forge','Core resonance',preview?'Simulation':'Collector’s Vault',panel,
-   btn(preview?'real':fromStudy?'study':'binder',preview?'My cards':fromStudy?'‹ Card study':'‹ Vault'));
+  view('forge',master?'Card mastery':'Core resonance',preview?'Simulation':'Collector’s Vault',panel,
+   btn('track',master?'Resonance':'Mastery','lit')+btn(preview?'real':fromStudy?'study':'binder',preview?'My cards':fromStudy?'‹ Card study':'‹ Vault'));
   const hero=find('.rsHero');
   hero.style.setProperty('--nameSize',Math.min(10,146/d.name.length)+'cqw');
   if(pulse){
@@ -209,9 +217,16 @@ const Archive=(()=>{
    case 'real':return forge(ownedCount(forging)?forging:undefined);
    case 'tune':return forge(n,false,true);
    case 'study':return detail(forging);
-   case 'phase':shown=n>=3&&shown<0?-n:n;return forgeView();
-   case 'solar':shown=Math.abs(shown);return forgeView();
-   case 'lunar':shown=-Math.abs(shown);return forgeView();
+   case 'track':{
+    master=!master;
+    const s=Resonance.state(source(),forging);
+    shown=master?(Resonance.isMaster(s.equipped)?s.equipped:10+Math.max(1,s.mastery)):
+     Resonance.isMaster(s.equipped)?s.level:s.equipped;
+    return forgeView()
+   }
+   case 'phase':shown=!master&&n>=3&&shown<0?-n:n;return forgeView();
+   case 'solar':if(master)return;shown=Math.abs(shown);return forgeView();
+   case 'lunar':if(master)return;shown=-Math.abs(shown);return forgeView();
    case 'attune':return attune();
    case 'prev':case 'next':{const d=op==='prev'?-1:1;page+=d;sfx('draw');return vault(d)}
    case 'filter':filter=filters[n];page=0;return vault();
@@ -280,7 +295,12 @@ const Archive=(()=>{
    return {...Resonance.backup(raw||data,all),pins,clears,theme:extra.theme,run:RelicRun.restore(extra.run)}
   },
   install(next){persist(key(),next);data=next;storeKey=key();unreadable=false},
-  stage(){load();return (data.run?.wins||0)+1},match,saveMatch,play(n){
+  stage(){load();return (data.run?.wins||0)+1},match,saveMatch,
+  strike(n,event){
+   load();
+   if(def(n)&&ownedCount(n)&&Resonance.strike(data,n,event))save()
+  },
+  play(n){
   load();if(def(n)&&ownedCount(n)){
    const progress=Resonance.play(data,n);save();
    if(progress.unlocked)$('#m-vault').classList.add('resonance-ready');

@@ -30,3 +30,20 @@
 @keyframes rsGlint{0%,15%{background-position:95% 50%}62%,100%{background-position:-18% 50%}}
 @keyframes rsPulse{to{filter:brightness(1.55);opacity:.83}}
 @media(prefers-reduced-motion:reduce){.rsFrame *{animation:none!important}}
+/* Mastery crests stay inside the trim. The center remains clear for illustrations. */
+.rsPrestige{--beam:#78f5ff;--rim:#087ac9;box-shadow:inset 0 0 0 1.2cqw var(--beam),inset 0 0 1.7cqw 1.5cqw #020817,inset 0 0 5cqw 2cqw var(--rim)}
+.rsPrestige.m2{--beam:#80ffdc;--rim:#00ad98}
+.rsPrestige.m3{--beam:#e5bcff;--rim:#8c3cfb}
+.rsPrestige.m4{--beam:#ffe2b6;--rim:#fc547a}
+.rsPrestige.m5{--beam:#ffeab6;--rim:#ba54ff;box-shadow:inset 0 0 0 1.3cqw #ffedc1,inset 0 0 0 2cqw #75442b,inset 0 0 3cqw 2.7cqw #ff9a2c,inset 0 0 10cqw 4cqw #963bfc}
+.rsCrest{position:absolute;inset:0 16% auto;height:10%;display:flex;align-items:center;justify-content:center;gap:3cqw;background:linear-gradient(180deg,#060720e6,transparent);animation:rsPulse 2.4s ease-in-out alternate infinite}
+.rsFrame .rsCrest i{position:relative;width:4cqw;height:4cqw;transform:rotate(45deg);border:.5cqw solid #fff6d3;background:conic-gradient(white,var(--rim),var(--beam),#221334,white);box-shadow:0 0 2cqw var(--beam)}
+.rsRail{inset:0 auto auto .7%;width:2.3%;height:31%;background:linear-gradient(transparent,var(--beam),white,transparent);box-shadow:0 0 2cqw var(--rim);animation:rsRise 3.2s linear infinite}
+.rsRail.east{right:.7%;left:auto;animation-direction:reverse}
+.rsPrestige .rsOrb.reverse{animation-direction:reverse;animation-delay:-3.5s}
+.rsCrown,.rsBlackSun{right:6%;top:4%;width:16%;aspect-ratio:1;border-radius:50%}
+.rsCrown{background:repeating-conic-gradient(#fff 0deg 2deg,#ffbc54 4deg,transparent 7deg 15deg);animation:rsCorona 18s linear infinite}
+.rsBlackSun{width:11%;right:8.5%;margin-top:2.5%;background:radial-gradient(circle at 60% 60%,#140530,#03020a 61%,#ffef9c 65%,white 71%);box-shadow:0 0 2cqw #fff4c7,0 0 4cqw 1cqw #ff9917,0 0 8cqw 2cqw #933dff}
+@keyframes rsCorona{to{transform:rotate(360deg)}}
+@keyframes rsRise{from{transform:translateY(330%)}to{transform:translateY(-110%)}}
+#col-grid .rsPrestige *,.spread .rsPrestige *,.calm .rsPrestige *,.quiet .rsPrestige *{animation:none}
