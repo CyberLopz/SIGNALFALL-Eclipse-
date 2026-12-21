@@ -69,3 +69,37 @@ for(const mode of ['draft','fields','friend','career','gauntlet','free']){
  assert.equal(archive.resonance(1).xp,before+Number(['career','gauntlet','free'].includes(mode)))
 }
 console.log('All 154 cards, five unlocks, two polarities, preview isolation, saves, friend styles and eligible plays verified.');
+// Prestige milestones share historical play counts but never replace chosen foil finishes.
+for(const {n} of catalog){
+ const item={xp:{},resonance:{}};
+ for(const [i,count] of [25,75,150,300,500].entries()){
+  item.xp[n]=count-1;
+  const code=11+i;
+  assert(!R.equip(item,n,code));
+  assert(!R.equip(item,n,-code));
+  const reward=R.play(item,n);
+  assert.equal(reward.mastery,i+1);
+  assert(reward.unlocked.includes(R.title(code)));
+  assert(R.equip(item,n,code));
+  assert.equal(R.state(R.backup(item,[{n}]),n).equipped,code);
+  assert(R.frame(n,code).includes('rsPrestige m'+(i+1)));
+  assert.equal(R.frame(n,code).includes('rsBlackSun'),count===500);
+ }
+ assert(R.equip(item,n,-5));
+ assert.equal(R.state(item,n).equipped,-5)
+}
+assert(!R.valid(16));assert(!R.valid(10));
+assert.deepEqual(Friends.style({resonance:{1:15,2:16}},[1,2]).resonance,{1:15});
+const strike={type:'attack',actor:0,n:1,impacts:[{side:1,destroyed:true},{side:1,destroyed:true},{side:0,destroyed:true}]};
+const rec={xp:{1:20}};
+assert(!R.strike(rec,1,{...strike,actor:1}));assert(R.strike(rec,1,strike));
+assert.deepEqual(R.backup(rec,catalog).combat,{1:{attacks:1,kos:2}});
+const xp=archive.resonance(1).xp;
+archive.forge(1,true);click('track');click('phase:15');click('attune');
+assert(dlg.innerHTML.includes('rsBlackSun'));assert.equal(archive.resonance(1).xp,xp);
+archive.forge(1);click('track');click('phase:15');click('attune');
+assert.notEqual(archive.equipped(1),15);
+while(archive.resonance(1).xp<25)archive.play(1);
+click('phase:11');click('attune');assert.equal(archive.equipped(1),11);
+click('track');click('phase:3');click('lunar');click('attune');assert.equal(archive.equipped(1),-3);
+console.log('Mastery locks, prestige art, card records, backups and Vault switching verified.');
