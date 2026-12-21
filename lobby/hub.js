@@ -61,6 +61,10 @@ function openEclipse(mode,practice,friend,board){
     return
    }
    let gain;
+   if(actor===0&&action.type==='attack'&&mode!=='draft'&&!this.engine?.state.tutorial){
+    const hit=result.events?.find(e=>e.type==='attack'&&e.actor===0);
+    if(hit)Archive.strike(n,hit)
+   }
    if(actor===0&&action.type==='play'&&mode!=='draft'&&mode!=='fields'&&!this.engine?.state.tutorial){
     gain=Archive.play(n);
     if(gain){this.resonance[n]=gain.equipped;this.prints[n]=Archive.finish(n)}

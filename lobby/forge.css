@@ -79,3 +79,19 @@
 }
 @media(prefers-reduced-motion:reduce){.rsDial,.rsForged *{animation:none!important}}
 #m-vault.resonance-ready{border-color:#ffcf85;box-shadow:0 0 14px #ff996064;color:#ffe5a6}
+#archive .rsTrack.isMaster{grid-template-columns:repeat(5,1fr)}
+#archive .rsTrack.isMaster:before{left:10%;right:10%}
+.rsRecord{font:clamp(14px,2dvh,20px) Bar;letter-spacing:.055em;color:var(--aura)}
+@media(max-height:560px) and (orientation:landscape){
+ #archive.forge .acHead small,#archive.forge .rsHelp{display:none}
+ #archive.forge .acHead{flex-wrap:nowrap}
+ #archive.forge .acHead h2{font-size:clamp(17px,4.4dvh,24px)}
+ #archive.forge .acHead .acBtn{padding:5px 9px;font-size:13px;min-height:32px}
+ #archive.forge .rsApply{padding:8px}
+ #archive.forge .rsTrack button{padding-top:7px;gap:5px}
+ #archive.forge .rsTrack:before{top:15px}
+ #archive.forge .rsTone button{padding:6px}
+ #archive.forge #rsPick{font-size:16px;padding:5px}
+ #archive.forge .rsStatus p{line-height:1.18}
+ #archive.forge .rsAltar{width:min(100%,72dvh)}
+}

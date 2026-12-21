@@ -61,6 +61,10 @@ function openEclipse(mode,practice,friend,board){
     return
    }
    let gain;
+   if(actor===0&&action.type==='attack'&&mode!=='draft'&&!this.engine?.state.tutorial){
+    const hit=result.events?.find(e=>e.type==='attack'&&e.actor===0);
+    if(hit)Archive.strike(n,hit)
+   }
    if(actor===0&&action.type==='play'&&mode!=='draft'&&mode!=='fields'&&!this.engine?.state.tutorial){
     gain=Archive.play(n);
     if(gain){this.resonance[n]=gain.equipped;this.prints[n]=Archive.finish(n)}
@@ -101,7 +105,7 @@ function openEclipse(mode,practice,friend,board){
   }
  };
  if(mode==='career'||friend||raid)currentScreen='eclipse';
- $('#app').inert=true;document.body.classList.add('playing');frame.src=mode==='fields'?'../battle.html?v=6e7fd0f1&fields'+(board!=null?'='+encodeURIComponent(board)+'&play':''):'../battle.html?v=6e7fd0f1';document.body.append(frame);frame.focus()
+ $('#app').inert=true;document.body.classList.add('playing');frame.src=mode==='fields'?'../battle.html?v=95ff1cad&fields'+(board!=null?'='+encodeURIComponent(board)+'&play':''):'../battle.html?v=95ff1cad';document.body.append(frame);frame.focus()
 }
 (function atmosphere(){
  let cv=$('#flecks'),c=cv.getContext('2d'),p=Array.from({length:110},()=>[Math.random(),Math.random(),Math.random(),Math.random()]),last=-50;
