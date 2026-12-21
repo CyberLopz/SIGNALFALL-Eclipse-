@@ -16,22 +16,38 @@ const Battlefield=(()=>{
   grove:['Heartwood bloom','#8aff9a','magic'],
   athenaeum:['Astral alignment','#daacff','charge']
  };
- // Independent masks in table space, so a rotation or viewport change keeps
- // every fault on its original side. One damage surface per battle iframe.
- const resolution=1024;
- let surface,stone,loaded=false,match,field,storm,round,redraw;
+ // The slate is always underneath. The transparent fault illustration remains
+ // visible while the WebP loads, or if the device cannot decode the texture.
+ let halves,match,field,storm,round,redraw;
  let marks=[],vents=[],bursts=[],chronicle=[],lastSound=-Infinity;
+ function faultArt(){
+  const seams='M10 390l61 15 26-14 40 16 47-9 33-34 38 7 47-34 74-24 22-47 26-13 17-36 73-42 54 6 37 33 38-7 24 32 75 50 50 20 61 56 94 46 M184 398l16 59 40 54 60 15 57-5 47 60 102-22 27-31 39 47 17 60 44 19 27 45 95 29 66-31 36-32 75-15 65-53 M533 528l-28-41 13-41-16-29 38-40 65-163 M792 309l-33 62-38 23-34 80 22 43-28 39-48 98 M357 521l-8-54-55-51 8-79 M41 748l70-37 32-45 36 6 55-39 47-18 44-51 32-43 M234 633l26 90 115 11 29-20 69-8 34-40 82-31 M755 728l30 48 -32 103 M71 405l37-94-38-34-9-56 M137 407l48-120 62-27 22-52 M932 650l-52-68-40-9-41-68 38-85 16-55';
+  const veins='M137 407l47-9 33-34 M302 337l74-24 22-47 M441 217l73-42 54 6 M792 309l61 56 M179 672l55-39 47-18 M540 377l-38 40 16 29 M404 714l69-8 34-40 M589 635l44 19 27 45 M755 728l66-31';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none" stroke-linejoin="bevel">'+
+   '<path d="'+seams+'" transform="translate(2 3)" stroke="#ffdcbb" stroke-opacity=".65" stroke-width="5"/>'+
+   '<path d="'+seams+'" stroke="#21182e" stroke-width="7"/>'+
+   '<path d="'+veins+'" stroke="#b54eff" stroke-width="16" stroke-opacity=".42"/>'+
+   '<path d="'+veins+'" stroke="#e8adff" stroke-width="3"/></svg>';
+  return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")'
+ }
  function prepare(){
+  if(halves)return;
   const table=document.querySelector('.cast-table');
-  if(!table||surface)return;
-  surface=document.createElement('canvas');
-  surface.width=surface.height=resolution;
+  if(!table)return;
+  const surface=document.createElement('div');
   surface.setAttribute('aria-hidden','true');
-  surface.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
-  table.append(surface);
-  stone=new Image();
-  stone.onload=()=>{loaded=true;redraw=true;VFX.refresh()};
-  stone.src='atelier/fracture.webp'
+  surface.className='battle-damage';
+  surface.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;clip-path:polygon(2.8% 15%,10% 13.5%,17% 15.1%,27% 14%,37% 16.3%,50% 21.4%,63% 16.3%,73% 14%,83% 15.1%,90% 13.5%,97.2% 15%,97.2% 85%,90% 86.5%,83% 84.9%,73% 86%,63% 83.7%,50% 78.6%,37% 83.7%,27% 86%,17% 84.9%,10% 86.5%,2.8% 85%)';
+  const art='url("atelier/fracture.webp"),'+faultArt();
+  halves=[0,1].map(i=>{
+   const el=document.createElement('div');
+   el.style.cssText='position:absolute;inset:0;display:none;background-size:100% 100%;background-repeat:no-repeat;clip-path:inset('+(i?'0 0 50%':'50% 0 0')+')';
+   el.style.backgroundImage=art;
+   surface.append(el);
+   return el
+  });
+  // Keep the center slice second and the right rail last in the table grid.
+  table.insertBefore(surface,table.lastElementChild)
  }
  function scar(key,x,y,r,power,at){
   const mark=marks.find(m=>m.key===key);
@@ -44,7 +60,7 @@ const Battlefield=(()=>{
  function breach(i,loss,t){
   if(loss<=0)return;
   const y=i ? .25 : .75;
-  scar('core'+i,.5,y,.17+.46*loss,.89,t);
+  scar('core'+i,.5,y,.22+.44*loss,.96,t);
   // Lateral stress fans out towards both rails as the socket collapses.
   if(loss>.25)for(const x of [.12,.88]){
    scar('rail'+i+x,x,i?.32:.68,.29*loss,.91,t)
@@ -55,7 +71,8 @@ const Battlefield=(()=>{
  function sync(b,id,map){
   if(id===match&&field===map)return;
   match=id;field=map;marks=[];vents=[];bursts=[];storm=null;chronicle=[];lastSound=-Infinity;
-  surface?.getContext('2d').clearRect(0,0,resolution,resolution);
+  redraw=false;
+  if(halves)for(const el of halves)el.style.display='none';
   round=max(...b.sides.map(s=>s.turn));
   for(const [i,s] of b.sides.entries()){
    breach(i,distress(b,i),-Infinity);
@@ -68,26 +85,27 @@ const Battlefield=(()=>{
   VFX.refresh()
  }
  function settle(t,motion){
-  if(!redraw||!loaded)return;
-  const c=surface.getContext('2d');
-  c.clearRect(0,0,resolution,resolution);redraw=false;
-  c.save();c.scale(resolution,resolution);
-  // Follow the lip of the gold rails and the two recessed housings.
-  c.beginPath();
-  for(const [x,y] of [[.028,.15],[.10,.135],[.17,.151],[.27,.14],[.37,.163],[.5,.214],[.63,.163],[.73,.14],[.83,.151],[.9,.135],[.972,.15],
-   [.972,.85],[.90,.865],[.83,.849],[.73,.86],[.63,.837],[.5,.786],[.37,.837],[.27,.86],[.17,.849],[.10,.865],[.028,.85]])c.lineTo(x,y);
-  c.closePath();c.clip();
+  if(!redraw||!halves)return;
+  redraw=false;
+  const masks=[[],[]];
   for(const m of marks){
    const f=motion?clamp((t-m.at)*2.25):1;
    if(f<1)redraw=true;
    const r=m.prev+(m.r-m.prev)*(1-(1-f)**3);
-   if(!r)continue;
-   c.save();c.beginPath();c.rect(0,m.y<.5?0:.5,1,.5);c.clip();
-   const mask=c.createRadialGradient(m.x,m.y,0,m.x,m.y,r);
-   mask.addColorStop(0,'#000');mask.addColorStop(.6,'#000f');mask.addColorStop(1,'#0000');
-   c.fillStyle=mask;c.globalAlpha=m.power;c.fillRect(m.x-r,m.y-r,2*r,2*r);c.restore()
+   if(!(r>0))continue;
+   const pct=(100*r).toFixed(2)+'%';
+   const alpha='rgba(255,255,255,'+m.power.toFixed(2)+')';
+   masks[m.y<.5?1:0].push('radial-gradient(ellipse '+pct+' '+pct+' at '+(m.x*100)+'% '+(m.y*100)+'%, '+alpha+' 0%, '+alpha+' 63%, transparent 100%)')
   }
-  c.globalCompositeOperation='source-in';c.drawImage(stone,0,0,1,1);
+  // Alpha gradients only control visibility. No solid fill is ever painted
+  // onto the play surface, even if a browser drops a compositing operation.
+  halves.forEach((el,i)=>{
+   const mask=masks[i].join(',');
+   if(!mask){el.style.display='none';return}
+   el.style.webkitMaskImage=mask;
+   el.style.maskImage=mask;
+   el.style.display='block'
+  });
   // Fissure coordinates on the 1254px slate. Recalculate exposure only while
   // the mask changes. Sparks originate on actual glowing minerals.
   vents=[];
@@ -97,7 +115,6 @@ const Battlefield=(()=>{
    const intensity=max(0,...marks.map(m=>((m.y<.5)===(v<.5))?clamp((1-Math.hypot(u-m.x,v-m.y)/m.r)*2)*m.power:0));
    if(intensity>.18)vents.push([u,v,intensity,x<230&&y>900])
   }
-  c.restore()
  }
  function impact(x,y,k,t){
   bursts.push({x:.23+x*.54,y,k,t});
@@ -120,7 +137,7 @@ const Battlefield=(()=>{
    const x=clamp((locate(hit.uid)-.23)/.54),y=i ? .345 : .655;
    const lane=x<.39?0:x>.61?2:1,k=dead?1:min(.78,loss/65);
    const key='lane'+i+lane,old=marks.find(m=>m.key===key);
-   scar(key,x,y,min(.29,max(.122+.108*k,(old?.r||0)+.04)),.46+.44*k,t);
+   scar(key,x,y,min(.31,max(.175+.075*k,(old?.r||0)+.04)),.70+.27*k,t);
    if(motion)impact(x,y,k,t);
    if(dead){ko++;focus=i}
   }
@@ -191,11 +208,15 @@ const Battlefield=(()=>{
  function tempest(c,w,h,t,flare,age,force){
   const [,tone]=climate[field],a=anchors[field];
   const k=h/800,high=storm.focus===1;
-  // Drop exposure around the painted edges only. The board and HUD stay readable.
+  // Never draw weather shadows across the playing surface.
   c.save();c.globalCompositeOperation='source-over';c.globalAlpha=force;
-  const shade=c.createLinearGradient(0,0,w,0);
-  for(const p of [0,.22,.31,.69,.78,1])shade.addColorStop(p,p===0||p===1?'#03051794':p<.3||p>.7?'#0b0d2533':'#0000');
-  c.fillStyle=shade;c.fillRect(0,0,w,h);c.restore();
+  for(const edge of [0,1]){
+   const x=edge?w:0,span=w*.223*(edge?-1:1);
+   const shade=c.createLinearGradient(x,0,x+span,0);
+   shade.addColorStop(0,'rgba(3,5,23,.42)');shade.addColorStop(1,'rgba(3,5,23,0)');
+   c.fillStyle=shade;c.fillRect(x,0,span,h)
+  }
+  c.restore();
   for(let side=0;side<2;side++){
    const dir=side?-1:1,x=w*a[2*side],y=h*a[2*side+1];
    const local=age-(high===!!side ? .28 : 0);
