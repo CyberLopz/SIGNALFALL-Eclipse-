@@ -5,15 +5,35 @@ const Archive=(()=>{
  const find=q=>dlg.querySelector(q);
  const key=()=>PROFILE.historyKey(onlineUser?.username)+'-eclipse-v1';
  let storeKey,data,failed=false,voice;
+ function readVault(k){
+  const raw=boardStore.getItem(k);
+  if(raw==null)return null;
+  let record;
+  try{record=JSON.parse(raw)}catch{return null}
+  if(!record||typeof record!=='object'||Array.isArray(record)||
+     !record.xp||typeof record.xp!=='object'||Array.isArray(record.xp))return null;
+  return record
+ }
+ let unreadable=false;
  function load(){
   if(storeKey===key())return;
-  storeKey=key();data=null;
-  try{data=JSON.parse(boardStore.getItem(storeKey))}catch{}
-  data||={xp:{},pins:[null,null,null],alt:{},theme:0,clears:0};
+  storeKey=key();data=null;unreadable=failed=false;
+  try{data=readVault(storeKey)||readVault(storeKey+'-recovery')}catch{unreadable=failed=true}
+  data||={};
+  if(!Array.isArray(data.pins)||data.pins.length!==3)data.pins=[null,null,null];
+  if(!Number.isSafeInteger(data.clears)||data.clears<0)data.clears=0;
+  if(!Number.isInteger(data.theme)||!skin[data.theme]||data.theme===3&&!data.clears)data.theme=0;
   Object.assign(data,Resonance.backup(data,all))
  }
+ function persist(k,value){
+  const raw=JSON.stringify(value);
+  boardStore.setItem(k,raw);
+  try{boardStore.setItem(k+'-recovery',raw);failed=false}
+  catch{failed=true;try{boardStore.removeItem(k+'-recovery')}catch{}}
+ }
  function save(){
-  try{boardStore.setItem(storeKey,JSON.stringify(data));failed=false;queueBackup()}catch{failed=true}
+  if(unreadable)return;
+  try{persist(storeKey,data);queueBackup()}catch{failed=true}
  }
  const btn=(cmd,name,style='',off=false)=>'<button class="acBtn '+style+'" data-ac="'+cmd+'" '+(off?'disabled':'')+'>'+name+'</button>';
  const reduced=()=>SFUI.prefs.motion||matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -259,7 +279,7 @@ const Archive=(()=>{
    const pins=extra.pins.map(n=>Number.isInteger(n)&&all.some(d=>d.n===n)&&PROFILE.count(profile,n)?n:null);
    return {...Resonance.backup(raw||data,all),pins,clears,theme:extra.theme,run:RelicRun.restore(extra.run)}
   },
-  install(next){boardStore.setItem(key(),JSON.stringify(next));data=next;storeKey=key();failed=false},
+  install(next){persist(key(),next);data=next;storeKey=key();unreadable=false},
   stage(){load();return (data.run?.wins||0)+1},match,saveMatch,play(n){
   load();if(def(n)&&ownedCount(n)){
    const progress=Resonance.play(data,n);save();

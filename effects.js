@@ -41,12 +41,12 @@ const VFX=(()=>{
  }
  function burst(p,color='#54eeff',power=1){
   if(!p||!prefs.motion)return;
-  events.push({type:'burst',p,color,power,start:performance.now(),len:680,parts:Array.from({length:Math.round(40*power)},()=>[rnd()*tau,rnd(),rnd()])});
+  enqueue({type:'burst',p,color,power,start:performance.now(),len:680,parts:Array.from({length:Math.round(40*power)},()=>[rnd()*tau,rnd(),rnd()])});
  }
- function bolt(p,q,color){if(p&&q&&(!sky||prefs.motion))events.push({type:'bolt',p,q,color,start:performance.now(),len:330})}
+ function bolt(p,q,color){if(p&&q&&(!sky||prefs.motion))enqueue({type:'bolt',p,q,color,start:performance.now(),len:330})}
  // Two independent phases keep contact, shockfront and sound locked together.
  function combat(type,p,q,color,faction,power,len){
-  if(p&&q&&(!sky||prefs.motion))events.push({type,p,q,color,faction,power,len,start:performance.now(),
+  if(p&&q&&(!sky||prefs.motion))enqueue({type,p,q,color,faction,power,len,start:performance.now(),
    parts:Array.from({length:Math.round(54*power)},(_,j)=>[j*2.39996,rnd(),rnd(),rnd()])});
  }
  // Split one captured card face into a fan of contiguous polygons. Never
@@ -64,7 +64,7 @@ const VFX=(()=>{
    const [u,v]=edge[(j+1)%edge.length];
    return {x,y,u,v,dx:(x+u)*.55+Math.cos(angle)*.45,dy:(y+v)*.55+Math.sin(angle)*.45,spin:(j%2?-1:1)*(1+rnd()*3)}
   });
-  events.push({type:'shards',p,color,size,high,texture,pieces,start:performance.now()+55,len:510})
+  enqueue({type:'shards',p,color,size,high,texture,pieces,start:performance.now()+55,len:510})
  }
  function debris(e,t){
   const {size:w,high:h,texture,pieces,p,color}=e,dist=t*(2-t);
@@ -172,9 +172,21 @@ const VFX=(()=>{
   }
  }
  const background=cadence();
+ let scheduled=false;
+ function wake(){
+  if(!scheduled&&!document.hidden&&(sky||events.length||dirty||aim)){
+   scheduled=true;requestAnimationFrame(loop)
+  }
+ }
+ function enqueue(effect){events.push(effect);wake()}
+ document.addEventListener?.('visibilitychange',()=>{
+  if(document.hidden){events.length=0;aim=null}
+  else{stamp=-1;wake()}
+ });
  function loop(now){
-  requestAnimationFrame(loop);if(document.hidden)return;
-  if(!sky&&!events.length&&!dirty)return;
+  scheduled=false;
+  if(document.hidden)return;
+  wake();
   if(sky&&(document.body?.classList.contains('showing-verdict')||document.body?.classList.contains('core-breaking')||document.body?.classList.contains('core-browsing')||document.body?.classList.contains('summoning')||!document.getElementById('movie').hidden))return;
   let motion=typeof prefs==='undefined'||prefs.motion;
   const budget=sky&&motion?background(now):32;
@@ -212,5 +224,5 @@ const VFX=(()=>{
    }g.restore();
   }
  }
- requestAnimationFrame(loop);return{refresh:()=>{stamp=-1},landing:(p,n,width)=>events.push({type:'landing',p,n,width,start:performance.now(),len:560}),combat,shatter,burst,bolt,cast:(p,color)=>{if(p)events.push({type:'cast',start:performance.now(),len:650,p,color})},aim:(p,q)=>aim=p?{p,q}:null}
+ wake();return{refresh:()=>{stamp=-1},landing:(p,n,width)=>enqueue({type:'landing',p,n,width,start:performance.now(),len:560}),combat,shatter,burst,bolt,cast:(p,color)=>{if(p)enqueue({type:'cast',start:performance.now(),len:650,p,color})},aim:(p,q)=>{aim=p?{p,q}:null;wake()}}
 })();

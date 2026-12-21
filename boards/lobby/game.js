@@ -107,7 +107,8 @@ async function flushPreferences() {
 function load() {
   try {
     const raw = boardStore.getItem(SAVE_KEY);
-    S = raw ? PROFILE.migrate(JSON.parse(raw)) : defaultProfile();
+    if (raw === null && boardStore.getItem(RECOVERY_KEY) === null) S = defaultProfile();
+    else S = PROFILE.migrate(JSON.parse(raw));
   } catch (e) {
     try {
       S = PROFILE.migrate(JSON.parse(boardStore.getItem(RECOVERY_KEY)));
@@ -654,6 +655,10 @@ function kickVideos() {
     if (v.closest(".hand-card")) return 2;
     return 3;
   };
+  if (document.hidden || window.eclipseView || !S?.settings.animatedArt) {
+    for (const v of $("video")) if (v.id !== "cine-video" && !v.paused) v.pause();
+    return;
+  }
   const inBattle = !!document.querySelector(".combat-slot");
   const cap = inBattle ? 6 : 4;
   let playing = 0;
@@ -666,7 +671,7 @@ function kickVideos() {
         !document.hidden &&
         !v.closest(".hidden") &&
         rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth;
-      if (!S?.settings.animatedArt || !visible || playing >= cap) {
+      if (!visible || playing >= cap) {
         v.pause();
         return;
       }
@@ -3586,6 +3591,9 @@ $("#btn-wipe").onclick = () => {
     boardStore.removeItem(SAVE_KEY);
     boardStore.removeItem(RECOVERY_KEY);
     boardStore.removeItem(PROFILE.historyKey(null));
+    const vaultKey = PROFILE.historyKey(null) + "-eclipse-v1";
+    boardStore.removeItem(vaultKey);
+    boardStore.removeItem(vaultKey + "-recovery");
     boardStore.removeItem(PROFILE.deckStatsKey(null));
     location.reload();
   }
