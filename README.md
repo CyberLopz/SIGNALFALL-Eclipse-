@@ -75,15 +75,48 @@ Run `node tools/starter-balance.cjs 300` to compare all six matchups with altern
 | Matchup | Standard before | Standard now | Eclipse before | Eclipse now |
 | --- | ---: | ---: | ---: | ---: |
 | Bulwark vs Requiem | 251 | 115 | 267 | 143 |
-| Bulwark vs Deep | 145 | 160 | 126 | 127 |
-| Bulwark vs Choir | 237 | 106 | 257 | 156 |
-| Requiem vs Deep | 67 | 152 | 43 | 126 |
-| Requiem vs Choir | 163 | 185 | 177 | 181 |
-| Deep vs Choir | 202 | 130 | 257 | 146 |
+| Bulwark vs Deep | 145 | 157 | 126 | 136 |
+| Bulwark vs Choir | 237 | 102 | 257 | 150 |
+| Requiem vs Deep | 67 | 155 | 43 | 136 |
+| Requiem vs Choir | 163 | 176 | 177 | 166 |
+| Deep vs Choir | 202 | 111 | 257 | 121 |
 
 These figures compare deck recipes under the same engine, seeds and AI. They do not predict human win rates.
 
 The December 21 pass swaps four starter cards. Bulwark trades Emergency Patch for Wardhound. Requiem trades Bad Backup for a second Duplex Wraith. Choir trades both copies of Amplify for Glass Cantor and Psalm Weaver. Deep is unchanged. Players who already own a starter receive the new cards and keep the old ones. Lattice Stag moves from 30 ATK and 70 HP to 20 ATK and 80 HP, because Expert play used it to win races with Bulwark. The corruption trial in the Academy uses the new numbers.
+
+A second pass measured every card in random custom decks at Standard and Expert, then changed the ATK and HP of 25 creatures. Abilities and costs stay the same. Creatures in play in a saved battle keep their HP.
+
+| Weaker | Before | Now |
+| --- | ---: | ---: |
+| Twin Paradox | 25/65 | 20/65 |
+| Nullharvest | 40/130 | 40/120 |
+| Trench Hunter | 25/70 | 25/60 |
+| Crushbehemoth | 25/120 | 20/115 |
+| Grandfathom | 35/145 | 35/125 |
+| Sandbox Golem | 25/95 | 20/90 |
+| Archive Titan | 30/120 | 30/105 |
+
+| Stronger | Before | Now |
+| --- | ---: | ---: |
+| Aegis Acolyte | 25/65 | 30/70 |
+| Heliodor | 40/120 | 45/125 |
+| Requiem Prime | 45/110 | 45/130 |
+| Pressure Saint | 30/125 | 40/140 |
+| Glass Saint | 20/55 | 25/65 |
+| Vesper Knight | 30/85 | 30/95 |
+| Saint Frequency | 30/115 | 40/135 |
+| Kernel Bot | 10/50 | 15/55 |
+| Cache Wraith | 20/60 | 25/65 |
+| Rootkit Hydra | 25/100 | 30/100 |
+| Low Band Pilgrim | 15/55 | 20/60 |
+| First Harmonic | 25/70 | 25/90 |
+| Answering Chorus | 25/75 | 25/90 |
+| Sable, First Revision | 40/85 | 45/100 |
+| Subject Zero | 55/70 | 60/130 |
+| Seamworker | 20/50 | 25/55 |
+| Margin Walker | 25/55 | 25/65 |
+| Copy Of A Copy | 20/80 | 25/95 |
 
 ## Friend duels
 
