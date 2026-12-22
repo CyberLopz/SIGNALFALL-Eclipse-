@@ -27,7 +27,7 @@
       version: 2,
       chosenDeck: "",
       grantedDecks: [],
-      starterRevision: 1,
+      starterRevision: 2,
       season: Season.restore(),
       breach: root.Breach?.restore(null),
       credits: 0,
@@ -1007,7 +1007,7 @@
     }
     // Rebuilt starters include the previous Choir refresh. Earlier claimers are
     // topped up with the new pieces (cards are only ever added).
-    if(input.starterRevision!==1)for(const id of p.grantedDecks)supplyStarter(p,id);
+    if(input.starterRevision!==2)for(const id of p.grantedDecks)supplyStarter(p,id);
     // FIRST TRANSMISSION launch grant: two FT packs the first time any
     // profile loads after release (existing players and new ones alike).
     if (!p.ftWelcome) {

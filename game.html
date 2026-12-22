@@ -84,9 +84,9 @@ if(self===top)location.replace(new URL("./",location.href).href+location.search+
    <button id="objectives"><span data-icon="trophy"></span>Daily Objectives <b id="q-total"></b></button>
   </div>
   <nav id="arsenal" aria-label="Your arsenal">
-   <button id="m-collection"><div class="tileart fan"><img src="../art/35.webp"><img src="../art/61.webp"><img src="../art/85.webp"></div><div class="tilecap"><span data-icon="cards"></span><b>Collection</b></div><small id="col-count"></small></button>
-   <button id="m-decks"><div class="tileart boxart"><img src="../art/10.webp"></div><div class="tilecap"><span data-icon="deck"></span><b>Deck Builder</b></div><small id="deck-hint"></small></button>
-   <button id="m-packs"><div class="tileart packets"><img src="pack-ft.webp"><img src="pack-rw.webp"><img src="pack-art.webp"></div><div class="tilecap"><span data-icon="pack"></span><b>Booster Packs</b></div><small id="pack-badge"></small></button>
+   <button id="m-collection"><div class="tileart fan"><img alt="" src="../art/35.webp"><img alt="" src="../art/61.webp"><img alt="" src="../art/85.webp"></div><div class="tilecap"><span data-icon="cards"></span><b>Collection</b></div><small id="col-count"></small></button>
+   <button id="m-decks"><div class="tileart boxart"><img alt="" src="../art/10.webp"></div><div class="tilecap"><span data-icon="deck"></span><b>Deck Builder</b></div><small id="deck-hint"></small></button>
+   <button id="m-packs"><div class="tileart packets"><img alt="" src="pack-ft.webp"><img alt="" src="pack-rw.webp"><img alt="" src="pack-art.webp"></div><div class="tilecap"><span data-icon="pack"></span><b>Booster Packs</b></div><small id="pack-badge"></small></button>
   </nav>
  </section>
  <section id="progress-panel">
@@ -206,7 +206,7 @@ if(self===top)location.replace(new URL("./",location.href).href+location.search+
     <h2 class="scr-title">DECK BUILDER</h2>
     <p class="scr-sub">Build your own 20-card deck from your collection. Your starter deck is always ready to play — or load it as a template below and make it yours.</p>
     <div class="builder-bar">
-      <select id="builder-select"></select>
+      <select id="builder-select" aria-label="Choose a deck to edit"></select>
       <button class="mini-btn" id="btn-deck-new">+ New</button>
       <button class="mini-btn" id="btn-deck-dup">Duplicate</button>
       <button class="mini-btn danger" id="btn-deck-del">Delete</button>
@@ -322,7 +322,7 @@ if(self===top)location.replace(new URL("./",location.href).href+location.search+
       <select id="set-speed"><option value="1">1×</option><option value="2">2×</option></select></label>
     <button class="mini-btn ghost" data-close-settings>Close</button>
     <hr>
-    <button class="mini-btn" id="btn-export">Export backup</button><button class="mini-btn" id="btn-import">Import guest backup</button><input id="save-import" type="file" accept="application/json,.json" hidden>
+    <button class="mini-btn" id="btn-export">Export backup</button><button class="mini-btn" id="btn-import">Import guest backup</button><button class="mini-btn" id="btn-damaged" hidden>Download damaged save</button><input id="save-import" type="file" accept="application/json,.json" hidden>
     <button class="mini-btn danger" id="btn-wipe">Erase saved game</button>
   </div>
 </div>

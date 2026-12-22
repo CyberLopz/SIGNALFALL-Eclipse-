@@ -176,10 +176,10 @@ globalThis.SF_CARDS = [
 globalThis.SF_SECRET = { n: 0, name: "THE ELEVENTH DAY", f: "SYSTEM", t: "C", r: "L", cost: 5, hp: 135, atk: 35, an: "Redaction", ab: "FALSIFIED RECORD: once per battle, a destroyed Core survives at 1 HP instead, and the creature that struck it is destroyed.", fx: "falseRecord", oc: { c: 3, t: "Overclock 3 Signal: REWRITE — swap the current HP of any two creatures.", k: "ocRewrite" }, art: "the-eleventh-day", secret: true, sr: "SR-01" };
 /* Starter decks (exact compositions from the locked sims) */
 globalThis.SF_DECKS = {
-bulwark:{name:"BULWARK PROTOCOL",faction:"FIREWALL",legendary:"AEGIS PRIME",desc:"Firewall control. Shields, cleanses, and the immovable Aegis Prime.",cards:[1,1,2,2,7,4,3,6,10,11,12,13,16,16,19,20,17,21,23,24]},
-requiem:{name:"STATIC REQUIEM",faction:"GLITCH",legendary:"MOTH.EXE",desc:"Glitch aggression. Corruption stacks, mirrors crack, and Chaos Wing sweeps the field.",cards:[25,25,26,26,30,30,31,31,32,35,36,37,40,40,44,41,29,46,47,48]},
+bulwark:{name:"BULWARK PROTOCOL",faction:"FIREWALL",legendary:"AEGIS PRIME",desc:"Firewall control. Shields, cleanses, and the immovable Aegis Prime.",cards:[1,1,2,2,7,4,3,6,10,11,12,13,16,16,19,20,5,21,23,24]},
+requiem:{name:"STATIC REQUIEM",faction:"GLITCH",legendary:"MOTH.EXE",desc:"Glitch aggression. Corruption stacks, mirrors crack, and Chaos Wing sweeps the field.",cards:[25,25,26,26,30,30,31,31,32,35,36,37,40,40,44,41,29,46,47,35]},
 deep:{name:"DEEP PACKET",faction:"DEEP",legendary:"THE DROWNED ROOT",desc:"Pressure from below. Depth counters build quietly, then the whole trench hits at once.",cards:[49,49,50,50,54,54,53,55,51,56,52,61,67,64,68,65,66,51,71,72]},
-choir:{name:"GILDED CHOIR",faction:"CHOIR",legendary:"MOTHER OF ECHOES",desc:"Resonance synergy. A wide board sings +5 louder for every voice beside it.",cards:[73,73,74,74,79,79,77,77,80,83,84,85,88,88,92,110,83,94,95,80]}
+choir:{name:"GILDED CHOIR",faction:"CHOIR",legendary:"MOTHER OF ECHOES",desc:"Resonance synergy. A wide board sings +5 louder for every voice beside it.",cards:[73,73,74,74,79,79,77,77,80,83,84,85,81,78,92,110,83,94,95,80]}
 };
 globalThis.SF_ECON = {packCost:100,winCredits:40,lossCredits:15,questReward:30,
 rarePlus:{rare:0.79,legendary:0.15,fullart:0.05,secret:0.01},holoChance:0.12,

@@ -114,9 +114,14 @@ function load() {
       S = PROFILE.migrate(JSON.parse(localStorage.getItem(RECOVERY_KEY)));
       toast("Recovered your previous valid save.", 6000);
     } catch {
+      // save() below overwrites both slots, so set the unreadable data aside first.
+      try {
+        const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(RECOVERY_KEY);
+        if (raw) localStorage.setItem("eclipse_pilot_damaged", raw);
+      } catch {}
       S = defaultProfile();
       toast(
-        "Save could not be read. Import a backup to recover progress.",
+        "Save could not be read. A copy is in Settings. Import a backup to recover progress.",
         8000,
       );
     }
@@ -3535,6 +3540,13 @@ $$("[data-close-settings]").forEach(
 );
 installBackups();
 $("#btn-export").onclick = exportSave;
+$("#btn-damaged").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([localStorage.getItem("eclipse_pilot_damaged") || ""], { type: "text/plain" }));
+  a.download = "signalfall-damaged-save.txt";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+};
 $("#btn-import").onclick = () => $("#save-import").click();
 $("#save-import").onchange = async (e) => {
   const f = e.target.files[0];
@@ -3596,6 +3608,7 @@ $("#btn-wipe").onclick = () => {
   ) {
     localStorage.removeItem(SAVE_KEY);
     localStorage.removeItem(RECOVERY_KEY);
+    localStorage.removeItem("eclipse_pilot_damaged");
     localStorage.removeItem(PROFILE.historyKey(null));
     const vaultKey = PROFILE.historyKey(null) + "-eclipse-v1";
     localStorage.removeItem(vaultKey);
@@ -4068,6 +4081,7 @@ document.addEventListener("pointerdown", () => {
 window.addEventListener("pagehide", () => { persistBattle(); clearTimeout(pollTimer); SFArena.cancel(); SFBattleFX.cancel(); });
 window.addEventListener("pageshow", e => { if (e.persisted) handleAppVisibility(); });
 load();
+try { $("#btn-damaged").hidden = !localStorage.getItem("eclipse_pilot_damaged"); } catch {}
 renderWallet();
 applyMusicVol();
 if(!localStorage.getItem('eclipse-mix-v2')){
