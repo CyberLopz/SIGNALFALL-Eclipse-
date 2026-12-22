@@ -66,7 +66,7 @@ Run `node tools/resonance-test.cjs` for the unlocks, preview isolation, migratio
 
 ## Battle and collection checks
 
-On a first Quick Battle each starter opens with an early Signal source and a creature with Overclock. The cards come from the regular 20-card deck. A returning player keeps their collection and gets any missing cards from starters they already claimed. Existing saved battles keep their hands. Both players should refresh before starting a friend duel so the rules versions match.
+On a first Quick Battle each starter opens with an early Signal source and a creature with Overclock. The cards come from the regular 20-card deck. A returning player keeps their collection and gets any missing cards from starters they already claimed. Existing saved battles keep their hands. Friend duels compare a fingerprint of the rules and cards. If the two builds differ, the game asks both players to reload instead of starting.
 
 Run `node tools/clarity-test.cjs` to check opening hands, inventory migration, damage after defenses, zero-Signal steals and the training Core. Run `node tools/dice-test.cjs` to check simultaneous match entry, the displayed roll and the first turn.
 
@@ -74,12 +74,12 @@ Run `node tools/starter-balance.cjs 300` to compare all six matchups with altern
 
 | Matchup | Standard before | Standard now | Eclipse before | Eclipse now |
 | --- | ---: | ---: | ---: | ---: |
-| Bulwark vs Requiem | 251 | 175 | 267 | 193 |
-| Bulwark vs Deep | 145 | 166 | 126 | 139 |
-| Bulwark vs Choir | 237 | 121 | 257 | 121 |
-| Requiem vs Deep | 67 | 125 | 43 | 132 |
-| Requiem vs Choir | 163 | 174 | 177 | 188 |
-| Deep vs Choir | 202 | 137 | 257 | 169 |
+| Bulwark vs Requiem | 251 | 181 | 267 | 204 |
+| Bulwark vs Deep | 145 | 166 | 126 | 145 |
+| Bulwark vs Choir | 237 | 116 | 257 | 113 |
+| Requiem vs Deep | 67 | 125 | 43 | 86 |
+| Requiem vs Choir | 163 | 169 | 177 | 188 |
+| Deep vs Choir | 202 | 138 | 257 | 163 |
 
 These figures compare deck recipes under the same engine, seeds and AI. They do not predict human win rates.
 

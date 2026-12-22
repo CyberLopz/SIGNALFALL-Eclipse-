@@ -11,6 +11,11 @@ vm.runInContext(read('resonance')+game.slice(game.indexOf('function load()'),gam
 assert.equal(ctx.S.id,1);
 store.set('backup','{"id":2}');
 for(const bad of [null,'','{','null']){store.set('save',bad);ctx.load();assert.equal(ctx.S.id,2)}
+assert(!store.has('eclipse_pilot_damaged'));
+// With both slots unreadable the raw data is kept before a fresh profile replaces it.
+store.set('save','{cut');store.set('backup','{{');ctx.load();
+assert.equal(ctx.S.id,1);assert.equal(store.get('eclipse_pilot_damaged'),'{cut');
+store.set('backup','{"id":2}');
 vm.runInContext(vault.slice(vault.indexOf(' let storeKey'),vault.indexOf(' const btn='))+';load();data.xp[1]=73;save()',ctx);
 for(const bad of [null,'{','{}','[]','true','{"xp":[]}']){
  store.set('vault',bad);assert.equal(vm.runInContext('storeKey=null;load();data.xp[1]',ctx),73)

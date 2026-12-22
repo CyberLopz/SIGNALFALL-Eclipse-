@@ -1,6 +1,12 @@
 #op-list #m-draft svg,.side-links #m-vault svg{color:#f1b4ff}
 #op-list{gap:.56dvh}#op-list button{height:5.05dvh;min-height:0}#op-list:has(#m-resume:not([hidden])) button:not(#m-resume){height:4.68dvh}
-@media(max-height:590px) and (orientation:landscape){#op-list button{height:5.9dvh}}
+/* Phones: two columns in the same footprint, so every mode is a comfortable tap target. */
+@media(max-height:590px) and (orientation:landscape){
+ #op-list,#op-list:has(#m-resume:not([hidden])){display:grid;grid-template-columns:1fr 1fr;gap:1dvh;width:39vw}
+ #op-list #resume-row,#op-list #resume-row[hidden]~#m-battle,#op-list #resume-row[hidden]~#m-guide{grid-column:1/-1}
+ #op-list #resume-row[hidden]~#m-battle{height:10.2dvh}
+ #op-list #resume-row~button:not(#m-battle),#op-list:has(#m-resume:not([hidden])) #resume-row~button:not(#m-resume){height:9.5dvh;min-height:0;padding:0 .75em;gap:.6em;white-space:nowrap;font-size:3.5dvh}
+}
 @media(max-width:760px){.side-links{gap:4px}.side-links button{font-size:clamp(10px,2.82vw,15px);padding:.54em .59em;gap:.38em}}
 @media(max-width:440px){.side-links button svg{display:none}}
 #archive{--ice:#73eaff;--lit:#3bcbff;--scene:url(vault.webp);color:#f3f7ff;border:0;background:#030818;width:100vw;height:100dvh;max-width:none;max-height:none;inset:0;margin:0;padding:0;overflow:auto;font:clamp(14px,1.14vw,19px)/1.5 'DM Sans',sans-serif;overscroll-behavior:contain}
