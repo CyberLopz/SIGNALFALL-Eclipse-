@@ -10,7 +10,7 @@ globalThis.SF_CARDS = [
 {n:1,name:"SENTIPUP",f:"FIREWALL",t:"C",r:"C",cost:1,hp:50,atk:15,an:"Sniff Out",ab:"On summon: gain 1 Signal.",fx:"summonSignal",art:"sentipup"},
 {n:2,name:"PATCHLING",f:"FIREWALL",t:"C",r:"C",cost:1,hp:45,atk:15,an:"Patch Up",ab:"Instead of attacking, PATCHLING can heal an ally for 25.",fx:"healInstead",art:"patchling"},
 {n:3,name:"SPARK IMP",f:"FIREWALL",t:"C",r:"C",cost:1,hp:40,atk:15,an:"Spark",ab:"On summon and on hit: gain 1 Signal.",fx:"sparkImp",art:"spark-imp"},
-{n:4,name:"LATTICE STAG",f:"FIREWALL",t:"C",r:"U",cost:2,hp:70,atk:30,an:"Lattice Slam",ab:"OVERRUN — When this creature's attack destroys an enemy creature, excess damage hits the enemy Core. Armor: takes 5 less damage from every hit.",fx:"armor",kw:["overrun"],art:"lattice-stag"},
+{n:4,name:"LATTICE STAG",f:"FIREWALL",t:"C",r:"U",cost:2,hp:80,atk:20,an:"Lattice Slam",ab:"OVERRUN — When this creature's attack destroys an enemy creature, excess damage hits the enemy Core. Armor: takes 5 less damage from every hit.",fx:"armor",kw:["overrun"],art:"lattice-stag"},
 {n:5,name:"WARDHOUND",f:"FIREWALL",t:"C",r:"C",cost:1,hp:55,atk:20,an:"Bite",ab:"Deals +10 damage to Corrupted targets.",fx:"bonusVsCorr10",art:"wardhound"},
 {n:6,name:"EMBER SENTRY",f:"FIREWALL",t:"C",r:"C",cost:1,hp:45,atk:15,an:"Ember Shot",ab:"On summon: gain 1 Signal.",fx:"summonSignal",art:"ember-sentry"},
 {n:7,name:"HEX SENTRY",f:"FIREWALL",t:"C",r:"U",cost:2,hp:70,atk:25,an:"Hex Bolt",ab:"On hit: the target gains 1 Corruption.",fx:"onHitCorr",art:"hex-sentry"},

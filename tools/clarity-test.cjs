@@ -112,3 +112,15 @@ for(const [id,out,add] of [['bulwark',[17],[5]],['requiem',[48],[35]],['choir',[
   assert.deepEqual(P.migrate(moved).collection,moved.collection);
 }
 console.log('Verified lethal turn starts and Backup Drive limits.');
+
+// The corruption trial only teaches its rule while an ignored Lattice Stag is exactly lethal.
+{
+  const trial=academy.chapters.find(c=>c.steps.some(s=>s.title==='Glitch them out')),step=trial.steps.findIndex(s=>s.title==='Glitch them out');
+  const g=academy.create(trial.id,step),stag=SF_CARDS.find(c=>c.n===4);
+  assert.equal(g.state.sides[0].core,stag.atk);
+  const end=g.dispatch(0,{type:'end'});academy.after(g,{type:'end'},end.events);
+  assert.equal(g.state.winner,1);assert.match(g.state.academy.failed,new RegExp('for '+stag.atk+'\\.'));
+  const h=academy.create(trial.id,step),play=trial.steps[step].solution[0],r=h.dispatch(0,play);
+  assert(r.ok);academy.after(h,play,r.events);assert.equal(h.state.academy.passed,true);
+}
+console.log('Verified the corruption trial against Lattice Stag.');

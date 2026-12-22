@@ -74,16 +74,16 @@ Run `node tools/starter-balance.cjs 300` to compare all six matchups with altern
 
 | Matchup | Standard before | Standard now | Eclipse before | Eclipse now |
 | --- | ---: | ---: | ---: | ---: |
-| Bulwark vs Requiem | 251 | 121 | 267 | 133 |
-| Bulwark vs Deep | 145 | 164 | 126 | 123 |
-| Bulwark vs Choir | 237 | 101 | 257 | 141 |
+| Bulwark vs Requiem | 251 | 115 | 267 | 143 |
+| Bulwark vs Deep | 145 | 160 | 126 | 127 |
+| Bulwark vs Choir | 237 | 106 | 257 | 156 |
 | Requiem vs Deep | 67 | 152 | 43 | 126 |
 | Requiem vs Choir | 163 | 185 | 177 | 181 |
 | Deep vs Choir | 202 | 130 | 257 | 146 |
 
 These figures compare deck recipes under the same engine, seeds and AI. They do not predict human win rates.
 
-The December 21 pass swaps four starter cards. Bulwark trades Emergency Patch for Wardhound. Requiem trades Bad Backup for a second Duplex Wraith. Choir trades both copies of Amplify for Glass Cantor and Psalm Weaver. Deep is unchanged. Players who already own a starter receive the new cards and keep the old ones.
+The December 21 pass swaps four starter cards. Bulwark trades Emergency Patch for Wardhound. Requiem trades Bad Backup for a second Duplex Wraith. Choir trades both copies of Amplify for Glass Cantor and Psalm Weaver. Deep is unchanged. Players who already own a starter receive the new cards and keep the old ones. Lattice Stag moves from 30 ATK and 70 HP to 20 ATK and 80 HP, because Expert play used it to win races with Bulwark. The corruption trial in the Academy uses the new numbers.
 
 ## Friend duels
 
