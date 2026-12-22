@@ -99,4 +99,16 @@ console.log('Verified confirmation, cancellation and isolated save-slot removal.
   assert(h.dispatch(a,{type:'attack',uid:900,targetUid:901}).ok);
   assert.equal(t.field[0].hp,20);
 }
+// Revision 2 swaps four starter cards. Claimed starters gain the new ones and keep the old ones.
+for(const [id,out,add] of [['bulwark',[17],[5]],['requiem',[48],[35]],['choir',[88,88],[81,78]]]){
+  const owner=P.fresh();P.choose(owner,id);
+  for(const n of add)delete owner.collection[n];
+  for(const n of out)P.grant(owner,n,'std');
+  owner.starterRevision=1;
+  const moved=P.migrate(owner),cards=SF_DECKS[id].cards;
+  assert.equal(moved.starterRevision,2);
+  for(const n of cards)assert(P.count(moved,n)>=cards.filter(c=>c===n).length);
+  for(const n of out)assert(P.count(moved,n)>0);
+  assert.deepEqual(P.migrate(moved).collection,moved.collection);
+}
 console.log('Verified lethal turn starts and Backup Drive limits.');

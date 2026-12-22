@@ -74,14 +74,16 @@ Run `node tools/starter-balance.cjs 300` to compare all six matchups with altern
 
 | Matchup | Standard before | Standard now | Eclipse before | Eclipse now |
 | --- | ---: | ---: | ---: | ---: |
-| Bulwark vs Requiem | 251 | 181 | 267 | 204 |
-| Bulwark vs Deep | 145 | 166 | 126 | 145 |
-| Bulwark vs Choir | 237 | 116 | 257 | 113 |
-| Requiem vs Deep | 67 | 125 | 43 | 86 |
-| Requiem vs Choir | 163 | 169 | 177 | 188 |
-| Deep vs Choir | 202 | 138 | 257 | 163 |
+| Bulwark vs Requiem | 251 | 121 | 267 | 133 |
+| Bulwark vs Deep | 145 | 164 | 126 | 123 |
+| Bulwark vs Choir | 237 | 101 | 257 | 141 |
+| Requiem vs Deep | 67 | 152 | 43 | 126 |
+| Requiem vs Choir | 163 | 185 | 177 | 181 |
+| Deep vs Choir | 202 | 130 | 257 | 146 |
 
 These figures compare deck recipes under the same engine, seeds and AI. They do not predict human win rates.
+
+The December 21 pass swaps four starter cards. Bulwark trades Emergency Patch for Wardhound. Requiem trades Bad Backup for a second Duplex Wraith. Choir trades both copies of Amplify for Glass Cantor and Psalm Weaver. Deep is unchanged. Players who already own a starter receive the new cards and keep the old ones.
 
 ## Friend duels
 
