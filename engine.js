@@ -348,10 +348,10 @@
       }
       if (hasRelic(owner, "backupDrive") && !owner.flags.backupUsed) {
         owner.flags.backupUsed = true;
-        inst.hp = 30;
+        inst.hp = Math.min(30, inst.maxhp);
         inst.shield = 0;
         inst.corr = 0;
-        blog(`💾 <b>BACKUP DRIVE</b> saves ${d.name} at 30 HP!`);
+        blog(`💾 <b>BACKUP DRIVE</b> saves ${d.name} at ${inst.hp} HP!`);
         return;
       }
       if (hasRelic(owner, "lastBackup") && !owner.flags.lastBackupUsed) {
@@ -1208,6 +1208,8 @@
         const loss = hitCrystal(foe, side, 2);
         blog(`💸 RANSOM NOTE: ${side.name}'s Core takes ${loss}.`);
       }
+      // Fatigue or Ransom Note can be lethal. Settle that before any relic or creature repairs the Core.
+      if (checkWin()) return;
       for (const a of side.field)
         if (defOf(a).f === "DEEP") a.depth = Math.min(3, a.depth + 1);
       // SUBJECT ZERO's engine wounds him to feed his own surge.

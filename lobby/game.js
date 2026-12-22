@@ -656,7 +656,7 @@ function kickVideos() {
     return 3;
   };
   if (document.hidden || window.eclipseView || !S?.settings.animatedArt) {
-    for (const v of $("video")) if (v.id !== "cine-video" && !v.paused) v.pause();
+    for (const v of $$("video")) if (v.id !== "cine-video" && !v.paused) v.pause();
     return;
   }
   const inBattle = !!document.querySelector(".combat-slot");
@@ -2944,7 +2944,11 @@ let p2pDead = false;
 // Rules-version handshake (P5): bump ONLY when engine rules change. Peers
 // must match exactly or the duel never starts — a silent rules skew would
 // desync the shared simulation.
-const P2P_RULES = "SF-LANDED-RULES-" + (globalThis.SFEngine?.RULES_VERSION ?? "x");
+// The fingerprint of engine.js and cards.js catches rule fixes that keep RULES_VERSION,
+// so saved battles survive them but two different rule sets never share a duel.
+// version.js is deferred, so read it when a duel starts rather than at load.
+const p2pRules = () => "SF-LANDED-RULES-" + (globalThis.SFEngine?.RULES_VERSION ?? "x") +
+  (globalThis.SF_VERSION?.rules ? "-" + SF_VERSION.rules : "");
 let remoteQueue = [];
 const P2P_LOCAL = new URLSearchParams(location.search).has("p2ptest");
 function stateHash() {
@@ -3097,15 +3101,15 @@ function p2pGuestDial() {
   conn.on("close", () => { if (link && p2pLink === link) p2pOnClose(); });
 }
 function p2pSendHello() {
-  p2pSend({ t: "hello", eclipse:Friends.protocol, look:p2p.look, rules: P2P_RULES, name: p2p.myName, cards: p2p.myCards });
+  p2pSend({ t: "hello", eclipse:Friends.protocol, look:p2p.look, rules: p2pRules(), name: p2p.myName, cards: p2p.myCards });
   p2pSetStatus("Connected \u2014 waiting for the host to start the duel\u2026");
 }
 function p2pOnData(o, host) {
   if (!o || typeof o !== "object" || typeof o.t !== "string" || !p2p) return;
   if (o.t === "hello" && host && !p2p.started) {
-    if (o.rules !== P2P_RULES) {
-      p2pSend({ t: "error", msg: "Version mismatch — you are on rules " + (o.rules || "(pre-versioning)") + ", the host is on " + P2P_RULES + ". Both players should reload the game so you're on the same build, then rejoin." });
-      p2pFail("Your friend is on a different game version (rules " + (o.rules || "pre-versioning") + " vs your " + P2P_RULES + "). The duel was not started — both players should reload the game and try again.");
+    if (o.rules !== p2pRules()) {
+      p2pSend({ t: "error", msg: "Version mismatch — you are on rules " + (o.rules || "(pre-versioning)") + ", the host is on " + p2pRules() + ". Both players should reload the game so you're on the same build, then rejoin." });
+      p2pFail("Your friend is on a different game version (rules " + (o.rules || "pre-versioning") + " vs your " + p2pRules() + "). The duel was not started — both players should reload the game and try again.");
       return;
     }
     if ((currentScreen === "battle" || window.eclipseView) && !p2p.awaiting) {
@@ -3123,12 +3127,12 @@ function p2pOnData(o, host) {
     p2p.foeCards = o.cards;
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
     const first = Math.random() < 0.5 ? 0 : 1;
-    p2pSend({ t: "start", eclipse:p2p.eclipse?Friends.protocol:0, look:p2p.look, rules: P2P_RULES, seed, first, hostCards: p2p.myCards, guestCards: o.cards, hostName: p2p.myName, guestName: p2p.foeName });
+    p2pSend({ t: "start", eclipse:p2p.eclipse?Friends.protocol:0, look:p2p.look, rules: p2pRules(), seed, first, hostCards: p2p.myCards, guestCards: o.cards, hostName: p2p.myName, guestName: p2p.foeName });
     startP2PBattle({ seed, first, side0: p2p.myCards, side1: o.cards, names: [p2p.myName, p2p.foeName], host: true });
   } else if (o.t === "start" && !host && (!p2p.started || (o.rematch && B && B.over && p2p.rematchWant))) {
-    if (o.rules !== P2P_RULES) {
-      p2pSend({ t: "error", msg: "Version mismatch — the guest is on rules " + P2P_RULES + ", you are on " + (o.rules || "(pre-versioning)") + ". Both players should reload the game, then rejoin." });
-      p2pFail("The host is on a different game version (rules " + (o.rules || "pre-versioning") + " vs your " + P2P_RULES + "). The duel was not started — both players should reload the game and try again.");
+    if (o.rules !== p2pRules()) {
+      p2pSend({ t: "error", msg: "Version mismatch — the guest is on rules " + p2pRules() + ", you are on " + (o.rules || "(pre-versioning)") + ". Both players should reload the game, then rejoin." });
+      p2pFail("The host is on a different game version (rules " + (o.rules || "pre-versioning") + " vs your " + p2pRules() + "). The duel was not started — both players should reload the game and try again.");
       return;
     }
     if (!Number.isFinite(o.seed) || !(o.first === 0 || o.first === 1) || SFEngine.validateDeck(o.hostCards).length || SFEngine.validateDeck(o.guestCards).length) {
@@ -3238,7 +3242,7 @@ function requestRematch() {
 function hostStartRematch() {
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
   const first = p2p.lastFirst === 0 ? 1 : 0;
-  p2pSend({ t: "start", eclipse:p2p.eclipse?Friends.protocol:0, look:p2p.look, rules: P2P_RULES, seed, first, hostCards: p2p.myCards, guestCards: p2p.foeCards, hostName: p2p.myName, guestName: p2p.foeName, rematch: true });
+  p2pSend({ t: "start", eclipse:p2p.eclipse?Friends.protocol:0, look:p2p.look, rules: p2pRules(), seed, first, hostCards: p2p.myCards, guestCards: p2p.foeCards, hostName: p2p.myName, guestName: p2p.foeName, rematch: true });
   startP2PBattle({ seed, first, side0: p2p.myCards, side1: p2p.foeCards, names: [p2p.myName, p2p.foeName], host: true });
 }
 function startP2PBattle({ seed, first, side0, side1, names, host }) {
